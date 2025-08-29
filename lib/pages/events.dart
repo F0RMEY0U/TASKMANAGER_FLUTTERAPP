@@ -1,0 +1,1504 @@
+import 'dart:async';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../classes/event.dart';
+import '../classes/eventmanager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/image_utils.dart';
+import '../widgets/notif_dialog.dart';
+import '../classes/repeat_settings.dart';
+import '../widgets/event_repeat.dart';
+import '../widgets/events_sidebar.dart';
+import '../widgets/color_picker.dart';
+
+class DateSelector extends StatefulWidget {
+  final Function(DateTime) onDateSelected;
+
+  const DateSelector({super.key, required this.onDateSelected});
+
+  @override
+  State<DateSelector> createState() => _DateSelectorState();
+}
+
+class _DateSelectorState extends State<DateSelector> {
+  DateTime _selectedDate = DateTime.now();
+  final List<DateTime> _dates = [];
+
+  final DateFormat _monthFormatter = DateFormat('MMMM', 'ru');
+  final DateFormat _dayNameFormatter = DateFormat.E('ru');
+
+  @override
+  void initState() {
+    super.initState();
+    _generateDates();
+    final today = DateTime.now();
+    _selectedDate = DateTime(today.year, today.month, today.day);
+  }
+
+  void _generateDates() {
+    _dates.clear();
+    final today = DateTime.now();
+    for (int i = 0; i < 5; i++) {
+      _dates.add(today.add(Duration(days: i)));
+    }
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final monthName = _monthFormatter.format(_selectedDate);
+
+    const double itemWidth = 72.0;
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final double totalItemsWidth = _dates.length * itemWidth;
+    final double horizontalPadding = (totalItemsWidth < screenWidth)
+        ? (screenWidth - totalItemsWidth) / 2
+        : 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 16.0, bottom: 8.0),
+          child: Text(
+            monthName.toUpperCase(),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).textTheme.bodySmall?.color,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 80,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            itemCount: _dates.length,
+            itemBuilder: (context, index) {
+              final date = _dates[index];
+              final isSelected = _isSameDay(date, _selectedDate);
+              final dayName = _dayNameFormatter.format(date);
+              final dayNumber = date.day.toString();
+
+              return GestureDetector(
+                onTap: () {
+                  final newDate = DateTime(date.year, date.month, date.day);
+                  setState(() => _selectedDate = newDate);
+                  widget.onDateSelected(newDate);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  width: 60,
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? Theme.of(context).primaryColor
+                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isSelected
+                          ? Theme.of(context).primaryColorLight
+                          : Theme.of(context).primaryColor,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        dayName.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: isSelected
+                              ? Colors.white
+                              : Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        dayNumber,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected
+                              ? Colors.white
+                              : Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class EventPage extends StatefulWidget {
+  const EventPage({super.key});
+
+  @override
+  State<EventPage> createState() => _EventPageState();
+}
+
+class _EventPageState extends State<EventPage> {
+  final EventManager _eventManager = EventManager();
+  List<Event> _allEvents = [];
+  List<Event> _filteredEvents = [];
+  DateTime _selectedDateForFilter = DateTime.now();
+
+  StreamSubscription? _eventListenerSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _selectedDateForFilter = DateTime(now.year, now.month, now.day);
+    _loadAllEvents();
+    _setupEventListener();
+  }
+
+  @override
+  void dispose() {
+    _eventListenerSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _loadAllEvents() {
+    _allEvents = _eventManager.getAllEvents();
+    _rebuildFilteredList();
+  }
+
+  void _setupEventListener() {
+    _eventListenerSubscription = _eventManager.onChange.listen((_) {
+      if (mounted) {
+        setState(() {
+          _loadAllEvents();
+        });
+      }
+    });
+  }
+
+  void _rebuildFilteredList() {
+    _filteredEvents = _allEvents
+        .where((event) => _isSameDay(event.date, _selectedDateForFilter))
+        .toList();
+    _filteredEvents.sort((a, b) => a.time.compareTo(b.time));
+  }
+
+  void _updateFilterDate(DateTime date) {
+    setState(() {
+      _selectedDateForFilter = date;
+      _rebuildFilteredList();
+    });
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      drawer: AllEventsSidebar(
+        onDateSelected: (date) {
+          _updateFilterDate(date);
+        },
+      ),
+      appBar: AppBar(
+        title: Column(
+          children: [
+            const Text('События'),
+            const SizedBox(height: 4),
+            Container(
+              width: 100,
+              height: 3,
+              decoration: BoxDecoration(
+                color: Theme.of(context).primaryColorLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ],
+        ),
+        centerTitle: true,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () async {
+              final DateTime? picked = await showDatePicker(
+                context: context,
+                initialDate: DateTime.now(),
+                firstDate: DateTime.now(),
+                lastDate: DateTime(2101),
+              );
+              if (picked != null && context.mounted) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => CreateEventPage(
+                      selectedDate: picked,
+                      onEventCreated: (event) async {
+                        await _eventManager.addEvent(event);
+                      },
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          DateSelector(onDateSelected: _updateFilterDate),
+          const Divider(height: 22),
+          Expanded(
+            child: _filteredEvents.isEmpty
+                ? Center(
+                    child: Text(
+                      'Нет событий на этот день',
+                      style: TextStyle(
+                        fontSize: 20,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _filteredEvents.length,
+                    itemBuilder: (context, index) {
+                      final event = _filteredEvents[index];
+                      return _AnimatedEventCard(
+                        key: ValueKey(event.id),
+                        event: event,
+                        onEventCompleted: (eventId) async {
+                          await _eventManager.markEventCompleted(eventId, true);
+                        },
+                        onEventDeleted: (eventId, deleteAll) async {
+                          await _eventManager.deleteEvent(
+                            eventId,
+                            deleteAllSeries: deleteAll,
+                          );
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnimatedEventCard extends StatefulWidget {
+  final Event event;
+  final Function(String)? onEventCompleted;
+  final Future<void> Function(String, bool)? onEventDeleted;
+
+  const _AnimatedEventCard({
+    super.key,
+    required this.event,
+    this.onEventCompleted,
+    this.onEventDeleted,
+  });
+
+  @override
+  State<_AnimatedEventCard> createState() => _AnimatedEventCardState();
+}
+
+class _AnimatedEventCardState extends State<_AnimatedEventCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _animation = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  // НОВЫЙ МЕТОД ДЛЯ СМЕНЫ ЦВЕТА
+  void _changeColor() async {
+    final Color? pickedColor = await showColorSelectionDialog(
+      context,
+      initialColor: Color(widget.event.color),
+    );
+    if (pickedColor != null && mounted) {
+      await EventManager().updateEventDetails(
+        widget.event.id,
+        {'color': pickedColor.toARGB32()},
+      );
+    }
+  }
+
+  // НОВЫЙ МЕТОД ДЛЯ СМЕНЫ ФОНА
+  void _changeBackgroundImage() async {
+    showCupertinoModalPopup(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: const Text('Фоновое изображение'),
+        actions: <CupertinoActionSheetAction>[
+          CupertinoActionSheetAction(
+            child: const Text('Выбрать новое'),
+            onPressed: () async {
+              Navigator.pop(context);
+              final path = await ImageUtils.pickAndResizeImage(context: context);
+              if (path != null && mounted) {
+                await EventManager().updateEventDetails(
+                  widget.event.id,
+                  {'backgroundImagePath': path},
+                );
+              }
+            },
+          ),
+          if (widget.event.backgroundImagePath != null &&
+              widget.event.backgroundImagePath!.isNotEmpty)
+            CupertinoActionSheetAction(
+              isDestructiveAction: true,
+              child: const Text('Удалить фон'),
+              onPressed: () async {
+                Navigator.pop(context); 
+                await EventManager().updateEventDetails(
+                  widget.event.id,
+                  {'backgroundImagePath': null},
+                );
+              },
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          child: const Text('Отмена'),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
+
+  void _showNotificationPicker(Event event) {
+    final currentSetting = event.notificationSetting;
+    int customValue = 10;
+    String customType = 'минут';
+
+    if (currentSetting.isNotEmpty) {
+      final parts = currentSetting.replaceFirst('За ', '').split(' ');
+      if (parts.length == 2 && int.tryParse(parts[0]) != null) {
+        customValue = int.parse(parts[0]);
+        customType = parts[1];
+      }
+    }
+
+    showNotificationSettingsDialog(
+      context,
+      initialSettings: NotificationSettingsData(
+        isEnabled: currentSetting.isNotEmpty,
+        selection: currentSetting.isEmpty ? 'За 10 минут' : currentSetting,
+        customValue: customValue,
+        customType: customType,
+      ),
+      onSettingsChanged: (newSettings) {
+        final newNotificationSetting = newSettings.isEnabled
+            ? newSettings.selection
+            : '';
+        EventManager().updateEventNotification(
+          event.id,
+          newNotificationSetting,
+        );
+      },
+    );
+  }
+
+  void _showDeleteConfirmationDialog(
+    BuildContext context,
+    Event event, {
+    VoidCallback? onDeleted,
+  }) {
+    final eventManager = EventManager();
+    bool isRepeating =
+        event.repeatSettings != null &&
+        event.repeatSettings!.repeatType != RepeatType.none &&
+        event.id.contains('_');
+    bool deleteAllSeries = isRepeating;
+
+    showCupertinoDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return CupertinoAlertDialog(
+              title: const Text(
+                'Удаление события',
+                style: TextStyle(fontSize: 24),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Вы действительно хотите удалить это событие?',
+                    style: TextStyle(fontSize: 16),
+                  ),
+                  if (isRepeating) ...[
+                    const SizedBox(height: 16),
+                    CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () {
+                        setDialogState(() {
+                          deleteAllSeries = !deleteAllSeries;
+                        });
+                      },
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          Icon(
+                            deleteAllSeries
+                                ? CupertinoIcons.checkmark_square_fill
+                                : CupertinoIcons.square,
+                            size: 24,
+                            color: CupertinoTheme.of(context).primaryColor,
+                          ),
+                          const SizedBox(width: 8),
+                          const Flexible(
+                            child: Text(
+                              'Удалить все события?',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: <CupertinoDialogAction>[
+                CupertinoDialogAction(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Отмена'),
+                ),
+                CupertinoDialogAction(
+                  isDestructiveAction: true,
+                  onPressed: () {
+                    eventManager.deleteEvent(
+                      event.id,
+                      deleteAllSeries: deleteAllSeries,
+                    );
+                    Navigator.pop(context);
+                    onDeleted?.call();
+                  },
+                  child: const Text('Удалить'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildStatusBadge({
+    required String text,
+    required Color backgroundColor,
+    required Color textColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: textColor,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final event = widget.event;
+    final isCompleted = event.isCompleted;
+    final hasImage = event.backgroundImagePath != null && event.backgroundImagePath!.isNotEmpty;
+
+    final onSurfaceColor = isCompleted
+        ? Theme.of(context).colorScheme.onSurface.withAlpha(150)
+        : Theme.of(context).colorScheme.onSurface;
+
+    final cardBackgroundColor = isCompleted
+        ? Theme.of(context).cardColor.withAlpha(180)
+        : Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(180);
+
+    final textColor = hasImage ? Colors.white : onSurfaceColor;
+    final subTextColor = hasImage ? Colors.white.withAlpha(220) : onSurfaceColor.withAlpha(200);
+    final secondaryIconColor = hasImage ? Colors.white : Theme.of(context).colorScheme.secondary;
+
+    final now = DateTime.now();
+    final bool hasStarted = now.isAfter(event.eventDateTime);
+    final bool hasEnded = event.endTime != null && now.isAfter(event.endTime!);
+
+    final DateFormat dateFormatter = DateFormat('dd MMM', 'ru');
+    final eventColor = Color(event.color);
+
+    return FadeTransition(
+      opacity: _animation,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Tooltip(
+          message: event.title,
+          padding: const EdgeInsets.all(10),
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            color: Colors.black.withAlpha(220),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          textStyle: const TextStyle(color: Colors.white, fontSize: 14),
+          preferBelow: true,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16.0),
+                decoration: BoxDecoration(
+                  image: hasImage
+                      ? DecorationImage(
+                          image: ImageUtils.fileProvider(
+                            event.backgroundImagePath,
+                            targetWidth: 900,
+                          ),
+                          fit: BoxFit.cover,
+                          colorFilter: ColorFilter.mode(
+                            Colors.black.withAlpha(128),
+                            BlendMode.darken,
+                          ),
+                        )
+                      : null,
+                  color: hasImage ? Colors.transparent : cardBackgroundColor,
+                  borderRadius: BorderRadius.circular(16.0),
+                  border: Border.all(
+                    color: eventColor.withAlpha(isCompleted ? 100 : 255),
+                    width: 2,
+                  ),
+                  boxShadow: [
+                    if (!isCompleted && !hasImage)
+                      BoxShadow(
+                        color: eventColor.withAlpha(50),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              event.title,
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: textColor,
+                                decoration: isCompleted
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        PopupMenuButton<String>(
+                          icon: Icon(Icons.more_horiz, color: textColor),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.0),
+                          ),
+                          color: Theme.of(context).colorScheme.surface,
+                          elevation: 2,
+                          onSelected: (value) async {
+                            switch (value) {
+                              case 'complete':
+                                widget.onEventCompleted?.call(event.id);
+                                break;
+                              case 'notification':
+                                if (!event.isOverdue) {
+                                  _showNotificationPicker(event);
+                                }
+                                break;
+                              case 'change_color': // НОВЫЙ CASE
+                                _changeColor();
+                                break;
+                              case 'change_image': // НОВЫЙ CASE
+                                _changeBackgroundImage();
+                                break;
+                              case 'delete':
+                                _showDeleteConfirmationDialog(context, event);
+                                break;
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            if (!event.isCompleted) ...[
+                              PopupMenuItem(
+                                value: 'complete',
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle_outline,
+                                      size: 20,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      'Отметить выполненным',
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'notification',
+                                enabled: !event.isOverdue,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.edit_notifications_outlined,
+                                      size: 20,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.secondary,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      'Изменить уведомления',
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const PopupMenuDivider(), // Разделитель
+                              PopupMenuItem(
+                                value: 'change_color',
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.color_lens_outlined,
+                                      size: 20,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      'Изменить цвет',
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'change_image',
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.image_outlined,
+                                      size: 20,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      'Изменить фон',
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            const PopupMenuDivider(), // Разделитель
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.delete_outline,
+                                    size: 20,
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'Удалить',
+                                    style: TextStyle(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.access_time_filled,
+                          size: 16,
+                          color: subTextColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          event.timeString,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: subTextColor,
+                            decoration: isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.notifications,
+                          size: 16,
+                          color: isCompleted ? subTextColor : secondaryIconColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          event.notificationSetting.isNotEmpty
+                              ? event.notificationSetting
+                              : 'Уведомления отключены',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: subTextColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: -8,
+                right: 12,
+                child: Builder(
+                  builder: (context) {
+                    if (isCompleted) {
+                      return _buildStatusBadge(
+                        text: 'Выполнено',
+                        backgroundColor: Colors.grey.shade300,
+                        textColor: Colors.grey.shade800,
+                      );
+                    } else if (hasEnded) {
+                      return _buildStatusBadge(
+                        text: 'Завершено',
+                        backgroundColor: Colors.red.shade100,
+                        textColor: Colors.red.shade800,
+                      );
+                    } else if (hasStarted) {
+                      return _buildStatusBadge(
+                        text: 'Началось',
+                        backgroundColor: Colors.green.shade100,
+                        textColor: Colors.green.shade800,
+                      );
+                    } else {
+                      return _buildStatusBadge(
+                        text: dateFormatter.format(event.eventDateTime),
+                        backgroundColor: Colors.pink.shade100,
+                        textColor: Colors.pink.shade800,
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CreateEventPage extends StatefulWidget {
+  final DateTime selectedDate;
+  final Function(Event) onEventCreated;
+
+  const CreateEventPage({
+    super.key,
+    required this.selectedDate,
+    required this.onEventCreated,
+  });
+
+  @override
+  State<CreateEventPage> createState() => _CreateEventPageState();
+}
+
+class _CreateEventPageState extends State<CreateEventPage> {
+  final _titleController = TextEditingController();
+  late DateTime _selectedDate;
+  late DateTime _startTime;
+  DateTime? _endTime;
+  String _selectedNotification = 'За 10 минут';
+  int _customNotificationValue = 10;
+  String _customNotificationType = 'минут';
+  bool _enableNotifications = true;
+  RepeatSettings _repeatSettings = RepeatSettings();
+
+  late Color _selectedColor;
+  List<Color> _colorOptions = [];
+  int _nextReplacementIndex = 0;
+  String? _backgroundImagePath;
+
+  final DateFormat _dateFormatter = DateFormat.yMMMMEEEEd('ru');
+  final DateFormat _timeFormatter = DateFormat.Hm('ru');
+
+  static const String _colorPaletteKey = 'event_slot_palette';
+  static const String _colorIndexKey = 'event_slot_index';
+
+  final List<Color> _defaultColors = [
+    Colors.blue,
+    Colors.pink,
+    Colors.green,
+    Colors.orange,
+    Colors.purple,
+    Colors.teal,
+    Colors.red,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadState();
+
+    _selectedDate = widget.selectedDate;
+    final now = DateTime.now();
+    _startTime = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day,
+      now.hour,
+      now.minute,
+    );
+  }
+
+  Future<void> _loadState() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    _nextReplacementIndex = prefs.getInt(_colorIndexKey) ?? 0;
+    final colorStrings = prefs.getStringList(_colorPaletteKey);
+
+    if (mounted) {
+      setState(() {
+        if (colorStrings != null && colorStrings.isNotEmpty) {
+          _colorOptions = colorStrings.map((s) => Color(int.parse(s))).toList();
+        } else {
+          _colorOptions = List.from(_defaultColors);
+        }
+        _selectedColor = _colorOptions.first;
+      });
+    }
+  }
+
+  Future<void> _saveState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final colorStrings = _colorOptions
+        .map((c) => c.toARGB32().toString())
+        .toList();
+    await prefs.setStringList(_colorPaletteKey, colorStrings);
+    await prefs.setInt(_colorIndexKey, _nextReplacementIndex);
+  }
+
+  void _replaceColorInSlot(Color color) {
+    if (_colorOptions.any((c) => c.toARGB32() == color.toARGB32())) {
+      setState(() {
+        _selectedColor = color;
+      });
+      return;
+    }
+    setState(() {
+      for (int i = _colorOptions.length - 1; i > 0; i--) {
+        _colorOptions[i] = _colorOptions[i - 1];
+      }
+      _colorOptions[0] = color;
+      _selectedColor = color;
+    });
+    _saveState();
+  }
+
+  void _resetPalette() {
+    setState(() {
+      _colorOptions = List.from(_defaultColors);
+      _nextReplacementIndex = 0;
+      _selectedColor = _colorOptions.first;
+    });
+    _saveState();
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final String? path = await ImageUtils.pickAndResizeImage(
+      context: context,
+      maxWidth: 900,
+      quality: 85,
+    );
+    if (path != null) {
+      setState(() {
+        _backgroundImagePath = path;
+      });
+      if (mounted) {
+        await ImageUtils.precacheFileImage(context, path, targetWidth: 900);
+      }
+    }
+  }
+
+  void _createEvent() async {
+    if (_titleController.text.isNotEmpty) {
+      if (_endTime != null && _endTime!.isBefore(_startTime)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Время окончания не может быть раньше времени начала',
+            ),
+          ),
+        );
+        return;
+      }
+
+      final event = Event(
+        date: _selectedDate,
+        title: _titleController.text,
+        time: _startTime,
+        endTime: _endTime,
+        notificationSetting: _enableNotifications ? _selectedNotification : '',
+        repeatSettings: _repeatSettings,
+        color: _selectedColor.toARGB32(),
+        backgroundImagePath: _backgroundImagePath,
+      );
+
+      widget.onEventCreated(event);
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _pickDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2101),
+    );
+    if (picked != null && picked != _selectedDate) {
+      setState(() {
+        _selectedDate = picked;
+        _startTime = DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+          _startTime.hour,
+          _startTime.minute,
+        );
+      });
+    }
+  }
+
+  void _showTimePicker({required bool isStartTime}) {
+    final initialTime = isStartTime
+        ? _startTime
+        : (_endTime ?? _startTime.add(const Duration(hours: 1)));
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        DateTime tempTime = initialTime;
+        final hourController = FixedExtentScrollController(
+          initialItem: initialTime.hour,
+        );
+        final minuteController = FixedExtentScrollController(
+          initialItem: initialTime.minute,
+        );
+
+        return AlertDialog(
+          contentPadding: EdgeInsets.zero,
+          content: Container(
+            width: 200,
+            height: 300,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: ListWheelScrollView.useDelegate(
+                    controller: hourController,
+                    itemExtent: 50,
+                    useMagnifier: true,
+                    magnification: 1.5,
+                    onSelectedItemChanged: (index) {
+                      tempTime = DateTime(
+                        tempTime.year,
+                        tempTime.month,
+                        tempTime.day,
+                        index,
+                        tempTime.minute,
+                      );
+                    },
+                    childDelegate: ListWheelChildLoopingListDelegate(
+                      children: List.generate(
+                        24,
+                        (i) => Center(
+                          child: Text(
+                            i.toString().padLeft(2, '0'),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const Text(':', style: TextStyle(fontSize: 30)),
+                Expanded(
+                  child: ListWheelScrollView.useDelegate(
+                    controller: minuteController,
+                    itemExtent: 50,
+                    useMagnifier: true,
+                    magnification: 1.5,
+                    onSelectedItemChanged: (index) {
+                      tempTime = DateTime(
+                        tempTime.year,
+                        tempTime.month,
+                        tempTime.day,
+                        tempTime.hour,
+                        index,
+                      );
+                    },
+                    childDelegate: ListWheelChildLoopingListDelegate(
+                      children: List.generate(
+                        60,
+                        (i) => Center(
+                          child: Text(
+                            i.toString().padLeft(2, '0'),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Отмена'),
+            ),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  if (isStartTime) {
+                    _startTime = tempTime;
+                    if (_endTime != null && _endTime!.isBefore(_startTime)) {
+                      _endTime = _startTime.add(const Duration(hours: 1));
+                    }
+                  } else {
+                    _endTime = tempTime;
+                  }
+                });
+                Navigator.pop(context);
+              },
+              child: const Text('Готово'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showNotificationPicker() {
+    showNotificationSettingsDialog(
+      context,
+      initialSettings: NotificationSettingsData(
+        isEnabled: _enableNotifications,
+        selection: _selectedNotification,
+        customValue: _customNotificationValue,
+        customType: _customNotificationType,
+      ),
+      onSettingsChanged: (newSettings) {
+        setState(() {
+          _enableNotifications = newSettings.isEnabled;
+          _selectedNotification = newSettings.selection;
+          _customNotificationValue = newSettings.customValue;
+          _customNotificationType = newSettings.customType;
+        });
+      },
+    );
+  }
+
+  void _showRepeatSettingsDialog() {
+    final tempEvent = Event(
+      title: '',
+      date: _selectedDate,
+      repeatSettings: _repeatSettings,
+      time: _startTime,
+      endTime: _endTime,
+    );
+    showRepeatSettingsDialog(context, tempEvent, (newSettings) {
+      setState(() {
+        _repeatSettings = newSettings;
+      });
+    });
+  }
+
+  void _pickCustomColor() async {
+    final Color? pickedColor = await showColorSelectionDialog(
+      context,
+      initialColor: _selectedColor,
+    );
+    if (pickedColor != null) {
+      _replaceColorInSlot(pickedColor);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_colorOptions.isEmpty) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Создание события'),
+        elevation: 0,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        actions: [
+          IconButton(
+            tooltip: 'Настройки повторения',
+            onPressed: _showRepeatSettingsDialog,
+            icon: Icon(
+              Icons.repeat,
+              color: _repeatSettings.repeatType != RepeatType.none
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey,
+            ),
+          ),
+          IconButton(
+            tooltip: "Настройки уведомлений",
+            onPressed: _showNotificationPicker,
+            icon: Icon(
+              _enableNotifications
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined,
+            ),
+            color: _enableNotifications
+                ? Theme.of(context).colorScheme.primary
+                : Colors.grey,
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSectionTitle('Событие'),
+            const SizedBox(height: 8),
+            Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: TextField(
+                  controller: _titleController,
+                  decoration: const InputDecoration(
+                    hintText: 'Название события',
+                    border: InputBorder.none,
+                  ),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            _buildSectionTitle('Дата и время'),
+            const SizedBox(height: 8),
+            Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(
+                      Icons.calendar_today,
+                      color: Colors.blue,
+                    ),
+                    title: Text(
+                      _dateFormatter.format(_selectedDate),
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    onTap: _pickDate,
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const Icon(Icons.access_time, color: Colors.blue),
+                    title: Row(
+                      children: [
+                        InkWell(
+                          onTap: () => _showTimePicker(isStartTime: true),
+                          child: Text(
+                            _timeFormatter.format(_startTime),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8.0),
+                          child: Text("-"),
+                        ),
+                        InkWell(
+                          onTap: () => _showTimePicker(isStartTime: false),
+                          child: Text(
+                            _endTime != null
+                                ? _timeFormatter.format(_endTime!)
+                                : 'Конец',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: _endTime != null ? null : Colors.blue,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            _buildColorPicker(),
+            const SizedBox(height: 8),
+            Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: Text(
+                  _backgroundImagePath == null
+                      ? 'Выбрать фон'
+                      : 'Фон выбран',
+                ),
+                subtitle: _backgroundImagePath != null
+                    ? Text(
+                        _backgroundImagePath!.split('/').last,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      )
+                    : null,
+                trailing: _backgroundImagePath != null
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, color: Colors.red),
+                        onPressed: () =>
+                            setState(() => _backgroundImagePath = null),
+                      )
+                    : null,
+                onTap: _pickImage,
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: ElevatedButton(
+          onPressed: _titleController.text.isEmpty ? null : _createEvent,
+          style: ElevatedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: const Text('Создать событие', style: TextStyle(fontSize: 16)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildColorPicker() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle('Цвет и фон'),
+        const SizedBox(height: 8),
+        Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: 12.0,
+              horizontal: 8.0,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: _colorOptions.map((color) {
+                final isSelected =
+                    _selectedColor.toARGB32() == color.toARGB32();
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedColor = color;
+                    });
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: isSelected
+                          ? Border.all(
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black,
+                              width: 1.5,
+                            )
+                          : null,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(40),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: isSelected
+                        ? const Icon(Icons.check, color: Colors.white, size: 20)
+                        : null,
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextButton(
+              onPressed: _pickCustomColor,
+              child: const Text(
+                'ПОЛЬЗОВАТЕЛЬСКИЙ',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: _resetPalette,
+              child: Text(
+                'СБРОСИТЬ',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.bold,
+        color: Colors.grey,
+      ),
+    );
+  }
+}

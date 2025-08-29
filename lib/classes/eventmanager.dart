@@ -1,0 +1,271 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'dart:async';
+import 'event.dart';
+import 'repeat_settings.dart';
+import '../notifications/notifications.dart';
+
+class EventManager {
+  static final EventManager _instance = EventManager._internal();
+  factory EventManager() => _instance;
+  EventManager._internal();
+
+  final List<Event> _events = [];
+  static const String _storageKey = 'events';
+  late SharedPreferences _prefs;
+
+  final StreamController<bool> _changeController = StreamController<bool>.broadcast();
+  Stream<bool> get onChange => _changeController.stream;
+
+  Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+    await loadEvents();
+    _changeController.add(true);
+  }
+
+  Future<void> loadEvents() async {
+    final String? eventsJson = _prefs.getString(_storageKey);
+    if (eventsJson != null) {
+      final List<dynamic> decoded = jsonDecode(eventsJson);
+      _events.clear();
+      _events.addAll(decoded.map((item) => Event.fromJson(item)));
+    }
+  }
+
+  Future<void> saveEvents() async {
+    final String encoded = jsonEncode(_events.map((event) => event.toJson()).toList());
+    await _prefs.setString(_storageKey, encoded);
+    _changeController.add(true);
+  }
+
+  Future<void> addEvent(Event event) async {
+    _events.add(event);
+    await saveEvents();
+    await _scheduleNextNotification(event);
+  }
+
+  Future<void> updateEventDetails(String eventId, Map<String, dynamic> updates) async {
+    final baseEventId = eventId.split('_').first;
+    try {
+      final event = _events.firstWhere((e) => e.id == baseEventId);
+      bool changed = false;
+      if (updates.containsKey('color')) {
+        event.color = updates['color'];
+        changed = true;
+      }
+      if (updates.containsKey('backgroundImagePath')) {
+        event.backgroundImagePath = updates['backgroundImagePath'];
+        changed = true;
+      }
+
+      if (changed) {
+        await saveEvents();
+      }
+    } catch (e) {
+      print('Event with base ID $baseEventId not found for update.');
+    }
+  }
+
+  Future<void> deleteEvent(String eventId, {bool deleteAllSeries = false}) async {
+    await LocalNotifications.cancelNotifications(eventId);
+
+    final baseEventId = eventId.split('_').first;
+    Event? event;
+    try {
+      event = _events.firstWhere((e) => e.id == baseEventId);
+    } catch (e) { return; }
+
+    final isRepeatingInstance = eventId.contains('_') && event.repeatSettings != null && event.repeatSettings!.repeatType != RepeatType.none;
+
+    if (deleteAllSeries || !isRepeatingInstance) {
+      await LocalNotifications.cancelNotification(baseEventId);
+      _events.removeWhere((e) => e.id == baseEventId);
+    } else {
+      final idParts = eventId.split('_');
+      final occurrenceDate = DateTime.tryParse(idParts.last);
+      if (occurrenceDate != null && !event.skippedOccurrences.any((d) => DateUtils.isSameDay(d, occurrenceDate))) {
+        event.skippedOccurrences.add(occurrenceDate);
+      }
+      await _scheduleNextNotification(event);
+    }
+    await saveEvents();
+  }
+
+  Future<void> markEventCompleted(String eventId, bool completed) async {
+    final idParts = eventId.split('_');
+    final baseEventId = idParts.first;
+    Event? baseEvent;
+    try {
+      baseEvent = _events.firstWhere((e) => e.id == baseEventId);
+    } catch (e) { return; }
+
+    if (idParts.length > 1 && DateTime.tryParse(idParts.last) != null) {
+      final occurrenceDate = DateTime.parse(idParts.last);
+      if (completed) {
+        if (!baseEvent.completedOccurrences.any((d) => DateUtils.isSameDay(d, occurrenceDate))) {
+          baseEvent.completedOccurrences.add(occurrenceDate);
+        }
+      } else {
+        baseEvent.completedOccurrences.removeWhere((d) => DateUtils.isSameDay(d, occurrenceDate));
+      }
+    } else {
+      baseEvent.isCompleted = completed;
+    }
+
+    if (completed) {
+      await LocalNotifications.cancelNotification(eventId);
+    }
+    await _scheduleNextNotification(baseEvent);
+    await saveEvents();
+  }
+
+
+  List<Event> getAllEvents() {
+    final List<Event> allOccurrences = [];
+    final now = DateTime.now();
+
+    for (final event in _events) {
+      if (event.repeatSettings == null || event.repeatSettings!.repeatType == RepeatType.none) {
+        allOccurrences.add(event);
+      } else {
+        DateTime searchDate = DateUtils.dateOnly(event.date);
+        int validOccurrencesCount = 0;
+
+        while (searchDate.isBefore(now.add(const Duration(days: 365)))) {
+          if (event.repeatSettings!.endCondition == EndCondition.date && searchDate.isAfter(event.repeatSettings!.endDate!)) {
+            break;
+          }
+          if (_isDateValidForRepeat(searchDate, event.date, event.repeatSettings!)) {
+            validOccurrencesCount++;
+            if (event.repeatSettings!.endCondition == EndCondition.count && validOccurrencesCount > event.repeatSettings!.endCount!) {
+              break;
+            }
+
+            bool isSkipped = event.skippedOccurrences.any((d) => DateUtils.isSameDay(d, searchDate));
+            if (!isSkipped) {
+              bool isCompleted = event.completedOccurrences.any((d) => DateUtils.isSameDay(d, searchDate));
+              allOccurrences.add(_createEventInstance(event, searchDate, isCompleted));
+            }
+          }
+          searchDate = searchDate.add(const Duration(days: 1));
+        }
+      }
+    }
+    allOccurrences.sort((a, b) => a.eventDateTime.compareTo(b.eventDateTime));
+    return allOccurrences;
+  }
+
+  Event _createEventInstance(Event baseEvent, DateTime occurrenceDate, bool isCompleted) {
+    final newTime = DateTime(occurrenceDate.year, occurrenceDate.month, occurrenceDate.day, baseEvent.time.hour, baseEvent.time.minute);
+    DateTime? newEndTime;
+    if (baseEvent.endTime != null) {
+      final duration = baseEvent.endTime!.difference(baseEvent.time);
+      newEndTime = newTime.add(duration);
+    }
+
+    final String? notificationOverride = baseEvent.notificationOverrides[DateUtils.dateOnly(occurrenceDate)];
+
+    return baseEvent.copyWith(
+      id: '${baseEvent.id}_${occurrenceDate.toIso8601String()}',
+      date: occurrenceDate,
+      time: newTime,
+      endTime: newEndTime,
+      isCompleted: isCompleted,
+      notificationSetting: notificationOverride ?? baseEvent.notificationSetting,
+    );
+  }
+
+  bool _isDateValidForRepeat(DateTime dateToCheck, DateTime startDate, RepeatSettings settings) {
+    dateToCheck = DateUtils.dateOnly(dateToCheck);
+    startDate = DateUtils.dateOnly(startDate);
+
+    if (dateToCheck.isBefore(startDate)) return false;
+
+    switch (settings.repeatType) {
+      case RepeatType.daily:
+        return dateToCheck.difference(startDate).inDays % settings.interval == 0;
+      case RepeatType.weekly:
+        if (!settings.weekDays.contains(dateToCheck.weekday)) return false;
+
+        DateTime startOfWeekForStartDate = startDate.subtract(Duration(days: startDate.weekday - 1));
+        DateTime startOfWeekForDateToCheck = dateToCheck.subtract(Duration(days: dateToCheck.weekday - 1));
+        int weekDifference = (startOfWeekForDateToCheck.difference(startOfWeekForStartDate).inDays / 7).round();
+        return weekDifference % settings.interval == 0;
+      case RepeatType.monthly:
+        if (dateToCheck.day != startDate.day) return false;
+        int monthDiff = (dateToCheck.year - startDate.year) * 12 + dateToCheck.month - startDate.month;
+        return monthDiff % settings.interval == 0;
+      case RepeatType.yearly:
+        if (dateToCheck.day != startDate.day || dateToCheck.month != startDate.month) return false;
+        return (dateToCheck.year - startDate.year) % settings.interval == 0;
+      case RepeatType.none:
+        return false;
+    }
+  }
+
+  Future<void> updateEventNotification(String eventId, String notificationSetting) async {
+    final idParts = eventId.split('_');
+    final baseEventId = idParts.first;
+    Event? baseEvent;
+
+    try {
+      baseEvent = _events.firstWhere((e) => e.id == baseEventId);
+    } catch (e) {
+      print('Error: Event with base ID $baseEventId not found.');
+      return;
+    }
+
+    if (idParts.length > 1 && DateTime.tryParse(idParts.last) != null) {
+      final occurrenceDate = DateUtils.dateOnly(DateTime.parse(idParts.last));
+
+      if (notificationSetting == baseEvent.notificationSetting) {
+        baseEvent.notificationOverrides.remove(occurrenceDate);
+      } else {
+        baseEvent.notificationOverrides[occurrenceDate] = notificationSetting;
+      }
+    } else {
+      baseEvent.notificationSetting = notificationSetting;
+      baseEvent.notificationOverrides.clear();
+    }
+
+    await saveEvents();
+    await _scheduleNextNotification(baseEvent);
+  }
+
+  Future<void> _scheduleNextNotification(Event baseEvent) async {
+    await LocalNotifications.cancelNotification(baseEvent.id);
+    if (baseEvent.repeatSettings == null || (baseEvent.notificationSetting.isEmpty && baseEvent.notificationOverrides.isEmpty)) {
+      if (baseEvent.repeatSettings == null && baseEvent.notificationSetting.isNotEmpty && !baseEvent.isCompleted && baseEvent.eventDateTime.isAfter(DateTime.now())) {
+        await LocalNotifications.showEventNotification(
+          eventId: baseEvent.id,
+          eventTitle: baseEvent.title,
+          startTime: baseEvent.eventDateTime,
+          endTime: baseEvent.endTime,
+          notificationSetting: baseEvent.notificationSetting,
+        );
+      }
+      return;
+    }
+
+
+    final nextOccurrence = getAllEvents().firstWhere(
+          (e) => e.id.startsWith(baseEvent.id) && !e.isCompleted && e.eventDateTime.isAfter(DateTime.now()),
+      orElse: () => baseEvent.copyWith(id: 'not_found'),
+    );
+
+    if (nextOccurrence.id != 'not_found' && nextOccurrence.notificationSetting.isNotEmpty) {
+      await LocalNotifications.showEventNotification(
+        eventId: nextOccurrence.id,
+        eventTitle: nextOccurrence.title,
+        startTime: nextOccurrence.eventDateTime,
+        endTime: nextOccurrence.endTime,
+        notificationSetting: nextOccurrence.notificationSetting,
+      );
+    }
+  }
+
+  void dispose() {
+    _changeController.close();
+  }
+}
