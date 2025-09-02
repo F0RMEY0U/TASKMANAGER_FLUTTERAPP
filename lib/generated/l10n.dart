@@ -159,6 +159,11 @@ class S {
     return Intl.message('Events', name: 'events', desc: '', args: []);
   }
 
+  /// `Event`
+  String get event {
+    return Intl.message('Event', name: 'event', desc: '', args: []);
+  }
+
   /// `Incomplete`
   String get incomplete {
     return Intl.message('Incomplete', name: 'incomplete', desc: '', args: []);
@@ -414,9 +419,19 @@ class S {
     );
   }
 
-  /// `Delete Task?`
+  /// `Delete Task`
   String get deleteTask {
-    return Intl.message('Delete Task?', name: 'deleteTask', desc: '', args: []);
+    return Intl.message('Delete Task', name: 'deleteTask', desc: '', args: []);
+  }
+
+  /// `Delete Event`
+  String get deleteEvent {
+    return Intl.message(
+      'Delete Event',
+      name: 'deleteEvent',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Do you want to delete this task?`
@@ -424,6 +439,16 @@ class S {
     return Intl.message(
       'Do you want to delete this task?',
       name: 'confirmDeleteTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Do you want to delete this event?`
+  String get confirmDeleteEvent {
+    return Intl.message(
+      'Do you want to delete this event?',
+      name: 'confirmDeleteEvent',
       desc: '',
       args: [],
     );
@@ -437,6 +462,21 @@ class S {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Remove all events?`
+  String get deleteAllEvents {
+    return Intl.message(
+      'Remove all events?',
+      name: 'deleteAllEvents',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All Events`
+  String get allEvents {
+    return Intl.message('All Events', name: 'allEvents', desc: '', args: []);
   }
 
   /// `Edit Task`
@@ -514,6 +554,16 @@ class S {
     return Intl.message(
       'Create Task',
       name: 'createTaskButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create Event`
+  String get createEventButton {
+    return Intl.message(
+      'Create Event',
+      name: 'createEventButton',
       desc: '',
       args: [],
     );
@@ -629,6 +679,16 @@ class S {
     );
   }
 
+  /// `Background Image`
+  String get backgroundImage {
+    return Intl.message(
+      'Background Image',
+      name: 'backgroundImage',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Image Selected`
   String get imageSelected {
     return Intl.message(
@@ -647,6 +707,509 @@ class S {
   /// `Reset`
   String get reset {
     return Intl.message('Reset', name: 'reset', desc: '', args: []);
+  }
+
+  /// `Deadline:`
+  String get deadline {
+    return Intl.message('Deadline:', name: 'deadline', desc: '', args: []);
+  }
+
+  /// `Choose new image`
+  String get newImage {
+    return Intl.message(
+      'Choose new image',
+      name: 'newImage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete image`
+  String get deleteImage {
+    return Intl.message(
+      'Delete image',
+      name: 'deleteImage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Color`
+  String get noColor {
+    return Intl.message('No Color', name: 'noColor', desc: '', args: []);
+  }
+
+  /// `Color and background`
+  String get colorAndBackground {
+    return Intl.message(
+      'Color and background',
+      name: 'colorAndBackground',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mon`
+  String get monday {
+    return Intl.message('Mon', name: 'monday', desc: '', args: []);
+  }
+
+  /// `Tue`
+  String get tuesday {
+    return Intl.message('Tue', name: 'tuesday', desc: '', args: []);
+  }
+
+  /// `Wed`
+  String get wednesday {
+    return Intl.message('Wed', name: 'wednesday', desc: '', args: []);
+  }
+
+  /// `Thu`
+  String get thursday {
+    return Intl.message('Thu', name: 'thursday', desc: '', args: []);
+  }
+
+  /// `Fri`
+  String get friday {
+    return Intl.message('Fri', name: 'friday', desc: '', args: []);
+  }
+
+  /// `Sat`
+  String get saturday {
+    return Intl.message('Sat', name: 'saturday', desc: '', args: []);
+  }
+
+  /// `Sun`
+  String get sunday {
+    return Intl.message('Sun', name: 'sunday', desc: '', args: []);
+  }
+
+  /// `M`
+  String get mondayOneLetter {
+    return Intl.message('M', name: 'mondayOneLetter', desc: '', args: []);
+  }
+
+  /// `T`
+  String get tuesdayOneLetter {
+    return Intl.message('T', name: 'tuesdayOneLetter', desc: '', args: []);
+  }
+
+  /// `W`
+  String get wednesdayOneLetter {
+    return Intl.message('W', name: 'wednesdayOneLetter', desc: '', args: []);
+  }
+
+  /// `T`
+  String get thursdayOneLetter {
+    return Intl.message('T', name: 'thursdayOneLetter', desc: '', args: []);
+  }
+
+  /// `F`
+  String get fridayOneLetter {
+    return Intl.message('F', name: 'fridayOneLetter', desc: '', args: []);
+  }
+
+  /// `S`
+  String get saturdayOneLetter {
+    return Intl.message('S', name: 'saturdayOneLetter', desc: '', args: []);
+  }
+
+  /// `S`
+  String get sundayOneLetter {
+    return Intl.message('S', name: 'sundayOneLetter', desc: '', args: []);
+  }
+
+  /// `January`
+  String get calendarJanuary {
+    return Intl.message('January', name: 'calendarJanuary', desc: '', args: []);
+  }
+
+  /// `February`
+  String get calendarFebruary {
+    return Intl.message(
+      'February',
+      name: 'calendarFebruary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `March`
+  String get calendarMarch {
+    return Intl.message('March', name: 'calendarMarch', desc: '', args: []);
+  }
+
+  /// `April`
+  String get calendarApril {
+    return Intl.message('April', name: 'calendarApril', desc: '', args: []);
+  }
+
+  /// `May`
+  String get calendarMay {
+    return Intl.message('May', name: 'calendarMay', desc: '', args: []);
+  }
+
+  /// `June`
+  String get calendarJune {
+    return Intl.message('June', name: 'calendarJune', desc: '', args: []);
+  }
+
+  /// `July`
+  String get calendarJuly {
+    return Intl.message('July', name: 'calendarJuly', desc: '', args: []);
+  }
+
+  /// `August`
+  String get calendarAugust {
+    return Intl.message('August', name: 'calendarAugust', desc: '', args: []);
+  }
+
+  /// `September`
+  String get calendarSeptember {
+    return Intl.message(
+      'September',
+      name: 'calendarSeptember',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `October`
+  String get calendarOctober {
+    return Intl.message('October', name: 'calendarOctober', desc: '', args: []);
+  }
+
+  /// `November`
+  String get calendarNovember {
+    return Intl.message(
+      'November',
+      name: 'calendarNovember',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `December`
+  String get calendarDecember {
+    return Intl.message(
+      'December',
+      name: 'calendarDecember',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unable to create task`
+  String get addTaskErr {
+    return Intl.message(
+      'Unable to create task',
+      name: 'addTaskErr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You cannot create tasks for past dates`
+  String get addTaskPastDate {
+    return Intl.message(
+      'You cannot create tasks for past dates',
+      name: 'addTaskPastDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `ok`
+  String get ok {
+    return Intl.message('ok', name: 'ok', desc: '', args: []);
+  }
+
+  /// `Event added!`
+  String get eventAdded {
+    return Intl.message('Event added!', name: 'eventAdded', desc: '', args: []);
+  }
+
+  /// `Change notifications`
+  String get changeNotifications {
+    return Intl.message(
+      'Change notifications',
+      name: 'changeNotifications',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change color`
+  String get changeColor {
+    return Intl.message(
+      'Change color',
+      name: 'changeColor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose color`
+  String get chooseColor {
+    return Intl.message(
+      'Choose color',
+      name: 'chooseColor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change background`
+  String get changeBackground {
+    return Intl.message(
+      'Change background',
+      name: 'changeBackground',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Notifications are off`
+  String get offNotifications {
+    return Intl.message(
+      'Notifications are off',
+      name: 'offNotifications',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Started`
+  String get eventStarted {
+    return Intl.message('Started', name: 'eventStarted', desc: '', args: []);
+  }
+
+  /// `Ended`
+  String get eventEnded {
+    return Intl.message('Ended', name: 'eventEnded', desc: '', args: []);
+  }
+
+  /// `The end time cannot be earlier than the start time`
+  String get endTimeCondition {
+    return Intl.message(
+      'The end time cannot be earlier than the start time',
+      name: 'endTimeCondition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `End`
+  String get endTime {
+    return Intl.message('End', name: 'endTime', desc: '', args: []);
+  }
+
+  /// `in`
+  String get eventDate {
+    return Intl.message('in', name: 'eventDate', desc: '', args: []);
+  }
+
+  /// `Congratulations!`
+  String get congrats {
+    return Intl.message(
+      'Congratulations!',
+      name: 'congrats',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You've completed the task`
+  String get completedTask {
+    return Intl.message(
+      'You\'ve completed the task',
+      name: 'completedTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue`
+  String get continueReward {
+    return Intl.message('Continue', name: 'continueReward', desc: '', args: []);
+  }
+
+  /// `Doesn't repeat`
+  String get noRepeat {
+    return Intl.message(
+      'Doesn\'t repeat',
+      name: 'noRepeat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Repeats every {interval, plural, =1{day} other{{interval} days}}.`
+  String repeatDailySummary(num interval) {
+    return Intl.message(
+      'Repeats every ${Intl.plural(interval, one: 'day', other: '$interval days')}.',
+      name: 'repeatDailySummary',
+      desc: '',
+      args: [interval],
+    );
+  }
+
+  /// `Repeats every {interval, plural, =1{week} other{{interval} weeks}} on {days}.`
+  String repeatWeeklySummary(num interval, Object days) {
+    return Intl.message(
+      'Repeats every ${Intl.plural(interval, one: 'week', other: '$interval weeks')} on $days.',
+      name: 'repeatWeeklySummary',
+      desc: '',
+      args: [interval, days],
+    );
+  }
+
+  /// `Repeats every {interval, plural, =1{month} other{{interval} months}}.`
+  String repeatMonthlySummary(num interval) {
+    return Intl.message(
+      'Repeats every ${Intl.plural(interval, one: 'month', other: '$interval months')}.',
+      name: 'repeatMonthlySummary',
+      desc: '',
+      args: [interval],
+    );
+  }
+
+  /// `Repeats every {interval, plural, =1{year} other{{interval} years}}.`
+  String repeatYearlySummary(num interval) {
+    return Intl.message(
+      'Repeats every ${Intl.plural(interval, one: 'year', other: '$interval years')}.',
+      name: 'repeatYearlySummary',
+      desc: '',
+      args: [interval],
+    );
+  }
+
+  /// `Duration`
+  String get durationRepeat {
+    return Intl.message('Duration', name: 'durationRepeat', desc: '', args: []);
+  }
+
+  /// `No repeat`
+  String get noRepeatLabel {
+    return Intl.message('No repeat', name: 'noRepeatLabel', desc: '', args: []);
+  }
+
+  /// `Daily`
+  String get repeatDaily {
+    return Intl.message('Daily', name: 'repeatDaily', desc: '', args: []);
+  }
+
+  /// `Weekly`
+  String get repeatWeekly {
+    return Intl.message('Weekly', name: 'repeatWeekly', desc: '', args: []);
+  }
+
+  /// `Monthly`
+  String get repeatMonthly {
+    return Intl.message('Monthly', name: 'repeatMonthly', desc: '', args: []);
+  }
+
+  /// `Yearly`
+  String get repeatYearly {
+    return Intl.message('Yearly', name: 'repeatYearly', desc: '', args: []);
+  }
+
+  /// `Every`
+  String every(int count) {
+    return Intl.message('Every', name: 'every', desc: '', args: [count]);
+  }
+
+  /// `Infinity`
+  String get infinity {
+    return Intl.message('Infinity', name: 'infinity', desc: '', args: []);
+  }
+
+  /// `Specified number of times`
+  String get specifiedTimes {
+    return Intl.message(
+      'Specified number of times',
+      name: 'specifiedTimes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Number of repetitions`
+  String get repeatTimes {
+    return Intl.message(
+      'Number of repetitions',
+      name: 'repeatTimes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Until`
+  String get until {
+    return Intl.message('Until', name: 'until', desc: '', args: []);
+  }
+
+  /// `End date`
+  String get endDate {
+    return Intl.message('End date', name: 'endDate', desc: '', args: []);
+  }
+
+  /// `Choose a date`
+  String get chooseDate {
+    return Intl.message(
+      'Choose a date',
+      name: 'chooseDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{day} other{days}}`
+  String repeatDailyInterval(num count) {
+    return Intl.plural(
+      count,
+      one: 'day',
+      other: 'days',
+      name: 'repeatDailyInterval',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{week} other{weeks}}`
+  String repeatWeeklyInterval(num count) {
+    return Intl.plural(
+      count,
+      one: 'week',
+      other: 'weeks',
+      name: 'repeatWeeklyInterval',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{month} other{months}}`
+  String repeatMonthlyInterval(num count) {
+    return Intl.plural(
+      count,
+      one: 'month',
+      other: 'months',
+      name: 'repeatMonthlyInterval',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{year} other{years}}`
+  String repeatYearlyInterval(num count) {
+    return Intl.plural(
+      count,
+      one: 'year',
+      other: 'years',
+      name: 'repeatYearlyInterval',
+      desc: '',
+      args: [count],
+    );
   }
 }
 

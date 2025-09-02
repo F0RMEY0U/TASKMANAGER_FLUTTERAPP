@@ -1,4 +1,3 @@
-// Заглушка для веб-версии
 class Workmanager {
   Future<void> initialize(Function? callbackDispatcher) async {}
   Future<void> registerPeriodicTask(

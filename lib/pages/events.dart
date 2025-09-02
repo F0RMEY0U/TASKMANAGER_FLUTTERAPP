@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../classes/event.dart';
 import '../classes/eventmanager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../generated/l10n.dart';
 import '../services/image_utils.dart';
 import '../widgets/notif_dialog.dart';
 import '../classes/repeat_settings.dart';
@@ -22,11 +23,13 @@ class DateSelector extends StatefulWidget {
 }
 
 class _DateSelectorState extends State<DateSelector> {
+  late final locale = Localizations.localeOf(context).languageCode;
+
   DateTime _selectedDate = DateTime.now();
   final List<DateTime> _dates = [];
 
-  final DateFormat _monthFormatter = DateFormat('MMMM', 'ru');
-  final DateFormat _dayNameFormatter = DateFormat.E('ru');
+  late final DateFormat _monthFormatter = DateFormat('MMMM', locale);
+  late final DateFormat _dayNameFormatter = DateFormat.E(locale);
 
   @override
   void initState() {
@@ -222,7 +225,7 @@ class _EventPageState extends State<EventPage> {
       appBar: AppBar(
         title: Column(
           children: [
-            const Text('События'),
+            Text(S.of(context).events),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -270,7 +273,7 @@ class _EventPageState extends State<EventPage> {
             child: _filteredEvents.isEmpty
                 ? Center(
                     child: Text(
-                      'Нет событий на этот день',
+                      S.of(context).noEvents,
                       style: TextStyle(
                         fontSize: 20,
                         color: Colors.grey.shade600,
@@ -325,6 +328,8 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
+  late final locale = Localizations.localeOf(context).languageCode;
+
 
   @override
   void initState() {
@@ -343,7 +348,6 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     super.dispose();
   }
 
-  // НОВЫЙ МЕТОД ДЛЯ СМЕНЫ ЦВЕТА
   void _changeColor() async {
     final Color? pickedColor = await showColorSelectionDialog(
       context,
@@ -357,15 +361,14 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     }
   }
 
-  // НОВЫЙ МЕТОД ДЛЯ СМЕНЫ ФОНА
   void _changeBackgroundImage() async {
     showCupertinoModalPopup(
       context: context,
       builder: (context) => CupertinoActionSheet(
-        title: const Text('Фоновое изображение'),
+        title: Text(S.of(context).backgroundImage),
         actions: <CupertinoActionSheetAction>[
           CupertinoActionSheetAction(
-            child: const Text('Выбрать новое'),
+            child: Text(S.of(context).newImage),
             onPressed: () async {
               Navigator.pop(context);
               final path = await ImageUtils.pickAndResizeImage(context: context);
@@ -381,7 +384,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
               widget.event.backgroundImagePath!.isNotEmpty)
             CupertinoActionSheetAction(
               isDestructiveAction: true,
-              child: const Text('Удалить фон'),
+              child: Text(S.of(context).deleteImage),
               onPressed: () async {
                 Navigator.pop(context); 
                 await EventManager().updateEventDetails(
@@ -392,7 +395,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
             ),
         ],
         cancelButton: CupertinoActionSheetAction(
-          child: const Text('Отмена'),
+          child: Text(S.of(context).cancel),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -451,16 +454,16 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return CupertinoAlertDialog(
-              title: const Text(
-                'Удаление события',
+              title: Text(
+                S.of(context).deleteEvent,
                 style: TextStyle(fontSize: 24),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const SizedBox(height: 8),
-                  const Text(
-                    'Вы действительно хотите удалить это событие?',
+                  Text(
+                    S.of(context).confirmDeleteEvent,
                     style: TextStyle(fontSize: 16),
                   ),
                   if (isRepeating) ...[
@@ -483,9 +486,9 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                             color: CupertinoTheme.of(context).primaryColor,
                           ),
                           const SizedBox(width: 8),
-                          const Flexible(
+                          Flexible(
                             child: Text(
-                              'Удалить все события?',
+                              S.of(context).deleteAllEvents,
                               style: TextStyle(fontSize: 12),
                             ),
                           ),
@@ -498,7 +501,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
               actions: <CupertinoDialogAction>[
                 CupertinoDialogAction(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Отмена'),
+                  child: Text(S.of(context).cancel),
                 ),
                 CupertinoDialogAction(
                   isDestructiveAction: true,
@@ -510,7 +513,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                     Navigator.pop(context);
                     onDeleted?.call();
                   },
-                  child: const Text('Удалить'),
+                  child: Text(S.of(context).delete),
                 ),
               ],
             );
@@ -564,7 +567,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     final bool hasStarted = now.isAfter(event.eventDateTime);
     final bool hasEnded = event.endTime != null && now.isAfter(event.endTime!);
 
-    final DateFormat dateFormatter = DateFormat('dd MMM', 'ru');
+    final DateFormat dateFormatter = DateFormat('dd MMM', locale);
     final eventColor = Color(event.color);
 
     return FadeTransition(
@@ -657,10 +660,10 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                   _showNotificationPicker(event);
                                 }
                                 break;
-                              case 'change_color': // НОВЫЙ CASE
+                              case 'change_color':
                                 _changeColor();
                                 break;
-                              case 'change_image': // НОВЫЙ CASE
+                              case 'change_image':
                                 _changeBackgroundImage();
                                 break;
                               case 'delete':
@@ -683,7 +686,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
-                                      'Отметить выполненным',
+                                      S.of(context).markAsCompleted,
                                       style: TextStyle(
                                         color: Theme.of(
                                           context,
@@ -707,7 +710,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
-                                      'Изменить уведомления',
+                                      S.of(context).changeNotifications,
                                       style: TextStyle(
                                         color: Theme.of(
                                           context,
@@ -717,7 +720,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                   ],
                                 ),
                               ),
-                              const PopupMenuDivider(), // Разделитель
+                              const PopupMenuDivider(),
                               PopupMenuItem(
                                 value: 'change_color',
                                 child: Row(
@@ -731,7 +734,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
-                                      'Изменить цвет',
+                                      S.of(context).changeColor,
                                       style: TextStyle(
                                         color: Theme.of(context)
                                             .colorScheme
@@ -754,7 +757,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
-                                      'Изменить фон',
+                                      S.of(context).changeBackground,
                                       style: TextStyle(
                                         color: Theme.of(context)
                                             .colorScheme
@@ -765,7 +768,6 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                 ),
                               ),
                             ],
-                            const PopupMenuDivider(), // Разделитель
                             PopupMenuItem(
                               value: 'delete',
                               child: Row(
@@ -777,7 +779,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                   ),
                                   const SizedBox(width: 12),
                                   Text(
-                                    'Удалить',
+                                    S.of(context).delete,
                                     style: TextStyle(
                                       color: Theme.of(
                                         context,
@@ -824,7 +826,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                         Text(
                           event.notificationSetting.isNotEmpty
                               ? event.notificationSetting
-                              : 'Уведомления отключены',
+                              : S.of(context).offNotifications,
                           style: TextStyle(
                             fontSize: 14,
                             color: subTextColor,
@@ -842,19 +844,19 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                   builder: (context) {
                     if (isCompleted) {
                       return _buildStatusBadge(
-                        text: 'Выполнено',
+                        text: S.of(context).completed,
                         backgroundColor: Colors.grey.shade300,
                         textColor: Colors.grey.shade800,
                       );
                     } else if (hasEnded) {
                       return _buildStatusBadge(
-                        text: 'Завершено',
+                        text: S.of(context).eventEnded,
                         backgroundColor: Colors.red.shade100,
                         textColor: Colors.red.shade800,
                       );
                     } else if (hasStarted) {
                       return _buildStatusBadge(
-                        text: 'Началось',
+                        text: S.of(context).eventStarted,
                         backgroundColor: Colors.green.shade100,
                         textColor: Colors.green.shade800,
                       );
@@ -900,14 +902,15 @@ class _CreateEventPageState extends State<CreateEventPage> {
   String _customNotificationType = 'минут';
   bool _enableNotifications = true;
   RepeatSettings _repeatSettings = RepeatSettings();
+  late final locale = Localizations.localeOf(context).languageCode;
 
   late Color _selectedColor;
   List<Color> _colorOptions = [];
   int _nextReplacementIndex = 0;
   String? _backgroundImagePath;
 
-  final DateFormat _dateFormatter = DateFormat.yMMMMEEEEd('ru');
-  final DateFormat _timeFormatter = DateFormat.Hm('ru');
+  late final DateFormat _dateFormatter = DateFormat.yMMMMEEEEd(locale);
+  late final DateFormat _timeFormatter = DateFormat.Hm(locale);
 
   static const String _colorPaletteKey = 'event_slot_palette';
   static const String _colorIndexKey = 'event_slot_index';
@@ -1017,9 +1020,9 @@ class _CreateEventPageState extends State<CreateEventPage> {
     if (_titleController.text.isNotEmpty) {
       if (_endTime != null && _endTime!.isBefore(_startTime)) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Время окончания не может быть раньше времени начала',
+              S.of(context).endTimeCondition,
             ),
           ),
         );
@@ -1151,7 +1154,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Отмена'),
+              child: Text(S.of(context).cancel),
             ),
             TextButton(
               onPressed: () {
@@ -1167,7 +1170,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
                 });
                 Navigator.pop(context);
               },
-              child: const Text('Готово'),
+              child: Text(S.of(context).done),
             ),
           ],
         );
@@ -1228,12 +1231,12 @@ class _CreateEventPageState extends State<CreateEventPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Создание события'),
+        title: Text(S.of(context).addEvent),
         elevation: 0,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         actions: [
           IconButton(
-            tooltip: 'Настройки повторения',
+            tooltip: S.of(context).repeatSettings,
             onPressed: _showRepeatSettingsDialog,
             icon: Icon(
               Icons.repeat,
@@ -1243,7 +1246,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
             ),
           ),
           IconButton(
-            tooltip: "Настройки уведомлений",
+            tooltip: S.of(context).notificationSettings,
             onPressed: _showNotificationPicker,
             icon: Icon(
               _enableNotifications
@@ -1261,7 +1264,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSectionTitle('Событие'),
+            _buildSectionTitle(S.of(context).event),
             const SizedBox(height: 8),
             Card(
               elevation: 2,
@@ -1275,8 +1278,8 @@ class _CreateEventPageState extends State<CreateEventPage> {
                 ),
                 child: TextField(
                   controller: _titleController,
-                  decoration: const InputDecoration(
-                    hintText: 'Название события',
+                  decoration: InputDecoration(
+                    hintText: S.of(context).eventName,
                     border: InputBorder.none,
                   ),
                   style: const TextStyle(
@@ -1288,7 +1291,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
               ),
             ),
             const SizedBox(height: 24),
-            _buildSectionTitle('Дата и время'),
+            _buildSectionTitle(S.of(context).dateAndTime),
             const SizedBox(height: 8),
             Card(
               elevation: 2,
@@ -1332,7 +1335,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
                           child: Text(
                             _endTime != null
                                 ? _timeFormatter.format(_endTime!)
-                                : 'Конец',
+                                : S.of(context).endTime,
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -1358,8 +1361,8 @@ class _CreateEventPageState extends State<CreateEventPage> {
                 leading: const Icon(Icons.image_outlined),
                 title: Text(
                   _backgroundImagePath == null
-                      ? 'Выбрать фон'
-                      : 'Фон выбран',
+                      ? S.of(context).selectBackgroundImage
+                      : S.of(context).imageSelected,
                 ),
                 subtitle: _backgroundImagePath != null
                     ? Text(
@@ -1392,7 +1395,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: const Text('Создать событие', style: TextStyle(fontSize: 16)),
+          child: Text(S.of(context).createEventButton, style: TextStyle(fontSize: 16)),
         ),
       ),
     );
@@ -1402,7 +1405,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Цвет и фон'),
+        _buildSectionTitle(S.of(context).colorAndBackground),
         const SizedBox(height: 8),
         Card(
           elevation: 2,
@@ -1465,8 +1468,8 @@ class _CreateEventPageState extends State<CreateEventPage> {
           children: [
             TextButton(
               onPressed: _pickCustomColor,
-              child: const Text(
-                'ПОЛЬЗОВАТЕЛЬСКИЙ',
+              child: Text(
+                S.of(context).customColor,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,
@@ -1477,7 +1480,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
             TextButton(
               onPressed: _resetPalette,
               child: Text(
-                'СБРОСИТЬ',
+                S.of(context).reset,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,

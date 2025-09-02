@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../classes/task.dart';
 import '../classes/event.dart';
+import '../generated/l10n.dart';
 import '../widgets/task_card.dart';
 import '../widgets/event_card.dart';
 
@@ -22,11 +23,20 @@ class DayDetailsPage extends StatelessWidget {
     required this.onEventDeleted,
   });
 
-  String _getFormattedDate(DateTime date) {
-    const monthNames = [
-      'января', 'февраля', 'марта', 'апреля',
-      'мая', 'июня', 'июля', 'августа',
-      'сентября', 'октября', 'ноября', 'декабря'
+  String _getFormattedDate(BuildContext context, DateTime date) {
+    final monthNames = [
+      S.of(context).january,
+      S.of(context).february,
+      S.of(context).march,
+      S.of(context).april,
+      S.of(context).may,
+      S.of(context).june,
+      S.of(context).july,
+      S.of(context).august,
+      S.of(context).september,
+      S.of(context).october,
+      S.of(context).november,
+      S.of(context).december,
     ];
     return '${date.day} ${monthNames[date.month - 1]} ${date.year}';
   }
@@ -35,15 +45,15 @@ class DayDetailsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_getFormattedDate(date)),
+        title: Text(_getFormattedDate(context, date)),
         elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (tasks.isNotEmpty) ...[
-            const Text(
-              'Задачи',
+            Text(
+              S.of(context).tasks,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -60,8 +70,8 @@ class DayDetailsPage extends StatelessWidget {
             const SizedBox(height: 16),
           ],
           if (events.isNotEmpty) ...[
-            const Text(
-              'События',
+            Text(
+              S.of(context).events,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,

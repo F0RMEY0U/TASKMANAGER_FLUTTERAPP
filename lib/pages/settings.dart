@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../main.dart';
 import '../theme/bloc/theme_bloc.dart';
 import '../generated/l10n.dart';
+import '../widgets/lang_picker.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -59,11 +61,11 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        final FixedExtentScrollController hourController = FixedExtentScrollController(
-            initialItem: int.parse(_selectedHour)
-        );
-        final FixedExtentScrollController minuteController = FixedExtentScrollController(
-            initialItem: int.parse(_selectedMinute)
+        final FixedExtentScrollController hourController =
+        FixedExtentScrollController(initialItem: int.parse(_selectedHour));
+        final FixedExtentScrollController minuteController =
+        FixedExtentScrollController(
+          initialItem: int.parse(_selectedMinute),
         );
 
         return AlertDialog(
@@ -89,8 +91,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     childDelegate: ListWheelChildLoopingListDelegate(
                       children: List.generate(24, (index) {
                         return Center(
-                          child: Text(index.toString().padLeft(2, '0'),
-                              style: const TextStyle(fontSize: 20)),
+                          child: Text(
+                            index.toString().padLeft(2, '0'),
+                            style: const TextStyle(fontSize: 20),
+                          ),
                         );
                       }),
                     ),
@@ -105,14 +109,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     magnification: 1.5,
                     onSelectedItemChanged: (index) {
                       setState(() {
-                        _selectedMinute = (index % 60).toString().padLeft(2, '0');
+                        _selectedMinute = (index % 60).toString().padLeft(
+                          2,
+                          '0',
+                        );
                       });
                     },
                     childDelegate: ListWheelChildLoopingListDelegate(
                       children: List.generate(60, (index) {
                         return Center(
-                          child: Text(index.toString().padLeft(2, '0'),
-                              style: const TextStyle(fontSize: 20)),
+                          child: Text(
+                            index.toString().padLeft(2, '0'),
+                            style: const TextStyle(fontSize: 20),
+                          ),
                         );
                       }),
                     ),
@@ -130,8 +139,8 @@ class _SettingsPageState extends State<SettingsPage> {
               onPressed: () {
                 setState(() {
                   final newTime = TimeOfDay(
-                      hour: int.parse(_selectedHour),
-                      minute: int.parse(_selectedMinute)
+                    hour: int.parse(_selectedHour),
+                    minute: int.parse(_selectedMinute),
                   );
                   if (isStartTime) {
                     _startTime = newTime;
@@ -154,6 +163,64 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  // 2. THIS OLD METHOD IS NO LONGER NEEDED AND CAN BE REMOVED
+  /*
+  void _showLanguagePicker(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(S.of(context).language),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                ListTile(
+                  title: Text(S.of(context).english),
+                  onTap: () {
+                    _changeLanguage(const Locale('en'));
+                    Navigator.of(context).pop();
+                  },
+                ),
+                ListTile(
+                  title: Text(S.of(context).russian),
+                  onTap: () {
+                    _changeLanguage(const Locale('ru'));
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+  */
+
+  Future<void> _changeLanguage(Locale locale) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('languageCode', locale.languageCode);
+    if (mounted) {
+      MyApp.setLocale(context, locale);
+    }
+  }
+
+  String _getCurrentLanguageName(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    switch (locale.languageCode) {
+      case 'en':
+        return S.of(context).english.toUpperCase();
+      case 'ru':
+        return S.of(context).russian.toUpperCase();
+      case 'uk':
+        return S.of(context).ukrainian.toUpperCase();
+      default:
+        return '';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -174,24 +241,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         centerTitle: true,
         elevation: 0,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: InkWell(
-              onTap: null,
-              borderRadius: BorderRadius.circular(20),
-              child: CircleAvatar(
-                backgroundColor: Theme.of(context).primaryColorLight,
-                radius: 16,
-                child: Icon(
-                  Icons.language,
-                  size: 18,
-                  color: Theme.of(context).primaryColorDark,
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, state) {
@@ -203,22 +252,32 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Column(
                   children: [
                     ListTile(
-                      leading: Icon(Icons.brightness_4_outlined, color: Theme.of(context).colorScheme.primary),
+                      leading: Icon(
+                        Icons.brightness_4_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       title: Text(S.of(context).darkTheme),
                       trailing: Switch(
                         value: state.isDarkMode,
-                        onChanged: !_autoTheme ? (bool value) {
-                          context.read<ThemeBloc>().add(ToggleTheme(isDarkMode: value));
+                        onChanged: !_autoTheme
+                            ? (bool value) {
+                          context.read<ThemeBloc>().add(
+                            ToggleTheme(isDarkMode: value),
+                          );
                           setState(() {
                             _darkMode = value;
                             _saveSettings();
                           });
-                        } : null,
+                        }
+                            : null,
                       ),
                     ),
                     const Divider(height: 1, indent: 16, endIndent: 16),
                     ListTile(
-                      leading: Icon(Icons.watch_later_outlined, color: Theme.of(context).colorScheme.primary),
+                      leading: Icon(
+                        Icons.watch_later_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       title: Text(S.of(context).autoThemeChange),
                       trailing: Switch(
                         value: _autoTheme,
@@ -226,7 +285,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           setState(() {
                             _autoTheme = value;
                             _saveSettings().then((_) {
-                              if(context.mounted) {
+                              if (context.mounted) {
                                 context.read<ThemeBloc>().add(LoadTheme());
                               }
                             });
@@ -241,7 +300,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           ? Column(
                         children: [
                           ListTile(
-                            contentPadding: const EdgeInsets.only(left: 64, right: 16),
+                            contentPadding: const EdgeInsets.only(
+                              left: 64,
+                              right: 16,
+                            ),
                             title: Text(S.of(context).darkThemeOnTime),
                             trailing: TextButton(
                               onPressed: () => _selectTime(context, true),
@@ -249,16 +311,46 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ),
                           ListTile(
-                            contentPadding: const EdgeInsets.only(left: 64, right: 16),
+                            contentPadding: const EdgeInsets.only(
+                              left: 64,
+                              right: 16,
+                            ),
                             title: Text(S.of(context).darkThemeOffTime),
                             trailing: TextButton(
-                              onPressed: () => _selectTime(context, false),
+                              onPressed: () =>
+                                  _selectTime(context, false),
                               child: Text(_endTime.format(context)),
                             ),
                           ),
                         ],
                       )
                           : const SizedBox.shrink(),
+                    ),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    ListTile(
+                      leading: Icon(
+                        Icons.language_outlined,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: Text(S.of(context).language),
+                      trailing: Padding(
+                        padding: const EdgeInsets.only(right: 8.0),
+                        child: Text(
+                          _getCurrentLanguageName(context),
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      // 3. UPDATE the onTap handler to call the new dialog
+                      onTap: () => showLanguageSelectionDialog(
+                        context,
+                        onLanguageSelected: (locale) {
+                          _changeLanguage(locale);
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -274,12 +366,12 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 16.0, bottom: 8.0),
-          ),
+        Padding(padding: const EdgeInsets.only(left: 16.0, bottom: 8.0)),
         Card(
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12.0),
+          ),
           clipBehavior: Clip.antiAlias,
           child: child,
         ),

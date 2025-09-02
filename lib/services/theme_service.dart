@@ -51,7 +51,6 @@ Future<void> _checkAndUpdateTheme() async {
     }
   }
 
-  // Планируем следующую проверку
   await ThemeService.scheduleNextCheck();
 }
 
@@ -83,26 +82,20 @@ class ThemeService {
         final startMinutes = startHour * 60 + startMinute;
         final endMinutes = endHour * 60 + endMinute;
 
-        // Вычисляем время до следующей проверки
         int initialDelayMinutes;
         if (startMinutes > endMinutes) {
-          // Период переходит через полночь
           if (currentMinute >= startMinutes || currentMinute <= endMinutes) {
-            // Сейчас тёмная тема, следующая проверка на выключение
             initialDelayMinutes = endMinutes - currentMinute;
             if (initialDelayMinutes < 0) {
               initialDelayMinutes = (24 * 60) + endMinutes - currentMinute;
             }
           } else {
-            // Сейчас светлая тема, следующая проверка на включение
             initialDelayMinutes = startMinutes - currentMinute;
           }
         } else {
           if (currentMinute >= startMinutes && currentMinute <= endMinutes) {
-            // Сейчас тёмная тема, следующая проверка на выключение
             initialDelayMinutes = endMinutes - currentMinute;
           } else {
-            // Сейчас светлая тема, следующая проверка на включение
             initialDelayMinutes = startMinutes - currentMinute;
             if (initialDelayMinutes < 0) {
               initialDelayMinutes = (24 * 60) + startMinutes - currentMinute;
@@ -110,7 +103,6 @@ class ThemeService {
           }
         }
 
-        // Устанавливаем задачу на следующее изменение темы
         await Workmanager().registerPeriodicTask(
           'themeChecker',
           'checkTheme',

@@ -595,9 +595,7 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
                     if (task.todos.length > 3)
                       const Padding(
                         padding: EdgeInsets.only(left: 20.0),
-                        child: Text(
-                          '...',
-                        ),
+                        child: Text('...'),
                       ),
                     const Spacer(),
                     const Divider(height: 12, thickness: 0.5),
@@ -611,7 +609,7 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
                             children: [
                               if (isCompleted)
                                 Text(
-                                  "Выполнено",
+                                  S.of(context).completed,
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
@@ -621,7 +619,7 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
                               else ...[
                                 if (task.date.isBefore(widget.now))
                                   Text(
-                                    "Просрочено",
+                                    S.of(context).overdue,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
@@ -630,7 +628,7 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
                                   )
                                 else ...[
                                   Text(
-                                    "Дедлайн:",
+                                    S.of(context).deadline,
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: subTextColor,
@@ -675,11 +673,20 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
                         const SizedBox(width: 4),
                         Text(
                           '$completedTodos/$totalTodos',
-                          style: TextStyle(fontSize: 11, color: subTextColor, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: subTextColor,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         if (isRepeating) ...[
                           const Spacer(),
-                          Icon(Icons.repeat, size: 14, color: subTextColor, fontWeight: FontWeight.bold),
+                          Icon(
+                            Icons.repeat,
+                            size: 14,
+                            color: subTextColor,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ],
                       ],
                     ),
@@ -855,7 +862,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
         title: Text(S.of(context).selectBackgroundImage),
         actions: <CupertinoActionSheetAction>[
           CupertinoActionSheetAction(
-            child: Text("Выбрать новое изображение"),
+            child: Text(S.of(context).newImage),
             onPressed: () async {
               Navigator.pop(context);
               final String? path = await ImageUtils.pickAndResizeImage(
@@ -867,16 +874,18 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 setState(() {
                   _backgroundImagePath = path;
                 });
-                if (mounted) {
-                  await ImageUtils.precacheFileImage(context, path, targetWidth: 900);
-                }
+                await ImageUtils.precacheFileImage(
+                  context,
+                  path,
+                  targetWidth: 900,
+                );
               }
             },
           ),
           if (_backgroundImagePath != null && _backgroundImagePath!.isNotEmpty)
             CupertinoActionSheetAction(
               isDestructiveAction: true,
-              child: const Text("Удалить изображение"),
+              child: Text(S.of(context).deleteImage),
               onPressed: () {
                 Navigator.pop(context);
                 setState(() {
@@ -936,7 +945,13 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                             });
                           },
                         ),
-                        Text("БЕЗ ЦВЕТА", style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.bold)),
+                        Text(
+                          S.of(context).noColor.toUpperCase(),
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         Padding(padding: const EdgeInsets.all(8.0)),
                       ],
                     ),
@@ -994,7 +1009,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   TextButton(
                     onPressed: _pickCustomColor,
                     child: Text(
-                      S.of(context).customColor.toUpperCase(),
+                      S.of(context).customColor,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -1002,7 +1017,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   TextButton(
                     onPressed: _resetPalette,
                     child: Text(
-                      S.of(context).reset.toUpperCase(),
+                      S.of(context).reset,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Colors.grey.shade600,
@@ -1608,7 +1623,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                               showCupertinoDialog(
                                 context: context,
                                 builder: (context) => CupertinoAlertDialog(
-                                  title: Text("Редактировать задачу"),
+                                  title: Text(S.of(context).editTask),
                                   content: SizedBox(
                                     width: 360,
                                     height: 60,
@@ -1616,7 +1631,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                                       padding: const EdgeInsets.only(top: 16.0),
                                       child: CupertinoTextField(
                                         controller: editController,
-                                        placeholder: "Название задачи",
+                                        placeholder: S
+                                            .of(context)
+                                            .editTaskPlaceholder,
                                         autofocus: true,
                                         maxLines: 1,
                                         style: TextStyle(
@@ -1684,7 +1701,6 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 onPressed: () {
                   widget.task.notes = _notesController.text;
                   widget.task.repeatSettings = _repeatSettings;
-                  // UPDATED: Save null if "no color" is selected
                   widget.task.color = _noColorSelected
                       ? null
                       : _selectedColor.toARGB32();
@@ -2191,7 +2207,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
               ),
             ),
             const SizedBox(height: 24),
-
             _buildSectionTitle(S.of(context).dateAndTime),
             const SizedBox(height: 8),
             Card(
@@ -2224,39 +2239,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                     onTap: _pickDate,
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            // UPDATED: Replaced section title and picker with new widget
-            _buildColorPicker(),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.image_outlined),
-                title: Text(
-                  _backgroundImagePath == null
-                      ? S.of(context).selectBackgroundImage
-                      : S.of(context).imageSelected,
-                ),
-                subtitle: _backgroundImagePath != null
-                    ? Text(
-                        _backgroundImagePath!.split('/').last,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      )
-                    : null,
-                trailing: _backgroundImagePath != null
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, color: Colors.red),
-                        onPressed: () =>
-                            setState(() => _backgroundImagePath = null),
-                      )
-                    : null,
-                onTap: _pickImage,
               ),
             ),
             const SizedBox(height: 24),
@@ -2345,6 +2327,37 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
               ),
             ),
             const SizedBox(height: 24),
+            _buildColorPicker(),
+            const SizedBox(height: 8),
+            Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: Text(
+                  _backgroundImagePath == null
+                      ? S.of(context).selectBackgroundImage
+                      : S.of(context).imageSelected,
+                ),
+                subtitle: _backgroundImagePath != null
+                    ? Text(
+                  _backgroundImagePath!.split('/').last,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                )
+                    : null,
+                trailing: _backgroundImagePath != null
+                    ? IconButton(
+                  icon: const Icon(Icons.clear, color: Colors.red),
+                  onPressed: () =>
+                      setState(() => _backgroundImagePath = null),
+                )
+                    : null,
+                onTap: _pickImage,
+              ),
+            ),
           ],
         ),
       ),
@@ -2410,8 +2423,14 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             });
                           },
                         ),
-                        Text("БЕЗ ЦВЕТА", style: TextStyle(color: Theme.of(context).textTheme.bodySmall?.color)),
-                        Padding(padding: const EdgeInsets.only(right: 8.0)),                      
+                        Text(
+                          S.of(context).noColor.toUpperCase(),
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Padding(padding: const EdgeInsets.all(8.0)),
                       ],
                     ),
                   ),
@@ -2468,7 +2487,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   TextButton(
                     onPressed: _pickCustomColor,
                     child: Text(
-                      S.of(context).customColor.toUpperCase(),
+                      S.of(context).customColor,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -2476,7 +2495,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   TextButton(
                     onPressed: _resetPalette,
                     child: Text(
-                      S.of(context).reset.toUpperCase(),
+                      S.of(context).reset,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Colors.grey.shade600,

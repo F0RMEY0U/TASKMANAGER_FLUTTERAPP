@@ -4,6 +4,7 @@ import '../classes/event.dart';
 import '../classes/task.dart';
 import '../classes/taskmanager.dart';
 import '../classes/eventmanager.dart';
+import '../generated/l10n.dart';
 import 'events.dart';
 import 'tasks.dart';
 import 'day_details.dart';
@@ -62,12 +63,12 @@ class _CalendarPageState extends State<CalendarPage> {
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Невозможно создать задачу'),
-          content: const Text('Нельзя создавать задачи на прошедшие даты'),
+          title: Text(S.of(context).addTaskErr),
+          content: Text(S.of(context).addTaskPastDate),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('ОК'),
+              child: Text(S.of(context).ok.toUpperCase()),
             ),
           ],
         ),
@@ -95,9 +96,9 @@ class _CalendarPageState extends State<CalendarPage> {
           selectedDate: _selectedDate,
           onEventCreated: (event) {
             _eventManager.addEvent(event);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Событие добавлено!')),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(S.of(context).eventAdded)));
           },
         ),
       ),
@@ -105,8 +106,12 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   void _navigateToDayDetails(DateTime date) {
-    final tasksForDay = _allCalendarTasks.where((task) => DateUtils.isSameDay(task.date, date)).toList();
-    final eventsForDay = _allCalendarEvents.where((event) => DateUtils.isSameDay(event.date, date)).toList();
+    final tasksForDay = _allCalendarTasks
+        .where((task) => DateUtils.isSameDay(task.date, date))
+        .toList();
+    final eventsForDay = _allCalendarEvents
+        .where((event) => DateUtils.isSameDay(event.date, date))
+        .toList();
 
     Navigator.push(
       context,
@@ -115,7 +120,8 @@ class _CalendarPageState extends State<CalendarPage> {
           date: date,
           tasks: tasksForDay,
           events: eventsForDay,
-          onTaskCompleted: (taskId) => _taskManager.markTaskCompleted(taskId, true),
+          onTaskCompleted: (taskId) =>
+              _taskManager.markTaskCompleted(taskId, true),
           onTaskDeleted: (taskId) => _taskManager.deleteTask(taskId),
           onEventDeleted: (eventId) => _eventManager.deleteEvent(eventId),
         ),
@@ -130,7 +136,7 @@ class _CalendarPageState extends State<CalendarPage> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Календарь'),
+            Text(S.of(context).calendar),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -172,7 +178,11 @@ class _CalendarPageState extends State<CalendarPage> {
             icon: const Icon(Icons.chevron_left),
             onPressed: () {
               setState(() {
-                _selectedDate = DateTime(_selectedDate.year, _selectedDate.month - 1, 1);
+                _selectedDate = DateTime(
+                  _selectedDate.year,
+                  _selectedDate.month - 1,
+                  1,
+                );
               });
             },
           ),
@@ -184,7 +194,11 @@ class _CalendarPageState extends State<CalendarPage> {
             icon: const Icon(Icons.chevron_right),
             onPressed: () {
               setState(() {
-                _selectedDate = DateTime(_selectedDate.year, _selectedDate.month + 1, 1);
+                _selectedDate = DateTime(
+                  _selectedDate.year,
+                  _selectedDate.month + 1,
+                  1,
+                );
               });
             },
           ),
@@ -194,12 +208,27 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Widget _buildWeekdaysHeader() {
-    const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    final weekdays = [
+      S.of(context).monday,
+      S.of(context).tuesday,
+      S.of(context).wednesday,
+      S.of(context).thursday,
+      S.of(context).friday,
+      S.of(context).saturday,
+      S.of(context).sunday,
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: weekdays.map((day) => Text(day, style: const TextStyle(fontWeight: FontWeight.bold))).toList(),
+        children: weekdays
+            .map(
+              (day) => Text(
+                day,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            )
+            .toList(),
       ),
     );
   }
@@ -226,8 +255,12 @@ class _CalendarPageState extends State<CalendarPage> {
         }
 
         final date = DateTime(year, month, dayOffset + 1);
-        final tasks = _allCalendarTasks.where((task) => DateUtils.isSameDay(task.date, date)).toList();
-        final events = _allCalendarEvents.where((event) => DateUtils.isSameDay(event.date, date)).toList();
+        final tasks = _allCalendarTasks
+            .where((task) => DateUtils.isSameDay(task.date, date))
+            .toList();
+        final events = _allCalendarEvents
+            .where((event) => DateUtils.isSameDay(event.date, date))
+            .toList();
 
         return _CalendarDayCell(
           date: date,
@@ -248,15 +281,31 @@ class _CalendarPageState extends State<CalendarPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          Expanded(child: _buildActionButton(icon: Icons.check_box, label: 'Добавить задачу', onTap: _showAddTaskDialog)),
+          Expanded(
+            child: _buildActionButton(
+              icon: Icons.check_box,
+              label: S.of(context).addTask,
+              onTap: _showAddTaskDialog,
+            ),
+          ),
           const SizedBox(width: 16),
-          Expanded(child: _buildActionButton(icon: Icons.event, label: 'Добавить событие', onTap: _showAddEventDialog)),
+          Expanded(
+            child: _buildActionButton(
+              icon: Icons.event,
+              label: S.of(context).addEvent,
+              onTap: _showAddEventDialog,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildActionButton({required IconData icon, required String label, required VoidCallback onTap}) {
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
@@ -271,7 +320,10 @@ class _CalendarPageState extends State<CalendarPage> {
           children: [
             Icon(icon, color: colorScheme.primary),
             const SizedBox(width: 8),
-            Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+            ),
           ],
         ),
       ),
@@ -279,7 +331,20 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   String _getMonthName(int month) {
-    const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    final monthNames = [
+      S.of(context).calendarJanuary,
+      S.of(context).calendarFebruary,
+      S.of(context).calendarMarch,
+      S.of(context).calendarApril,
+      S.of(context).calendarMay,
+      S.of(context).calendarJune,
+      S.of(context).calendarJuly,
+      S.of(context).calendarAugust,
+      S.of(context).calendarSeptember,
+      S.of(context).calendarOctober,
+      S.of(context).calendarNovember,
+      S.of(context).calendarDecember,
+    ];
     return monthNames[month - 1];
   }
 }
@@ -362,8 +427,12 @@ class _TaskItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final itemColor = task.color != null ? Color(task.color!) : colorScheme.primary;
-    final onColor = itemColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white;
+    final itemColor = task.color != null
+        ? Color(task.color!)
+        : colorScheme.primary;
+    final onColor = itemColor.computeLuminance() > 0.5
+        ? Colors.black87
+        : Colors.white;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
@@ -398,7 +467,9 @@ class _EventItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final itemColor = Color(event.color);
-    final onColor = itemColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white;
+    final onColor = itemColor.computeLuminance() > 0.5
+        ? Colors.black87
+        : Colors.white;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 2),

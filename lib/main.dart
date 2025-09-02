@@ -24,11 +24,21 @@ Future<void> main() async {
   await TaskManager().init();
   await EventManager().init();
   await ThemeService.initialize();
-  runApp(const MyApp());
+
+  final prefs = await SharedPreferences.getInstance();
+  final languageCode = prefs.getString('languageCode') ?? 'en';
+
+  runApp(MyApp(locale: Locale(languageCode)));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  final Locale locale;
+  const MyApp({super.key, required this.locale});
+
+  static void setLocale(BuildContext context, Locale newLocale) {
+    _MyAppState? state = context.findAncestorStateOfType<_MyAppState>();
+    state?.changeLocale(newLocale);
+  }
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -37,12 +47,20 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   late ThemeBloc _themeBloc;
   Timer? _themeTimer;
+  Locale _locale = const Locale("ru");
 
   @override
   void initState() {
     super.initState();
+    _locale = widget.locale;
     _themeBloc = ThemeBloc()..add(LoadTheme());
     _setupThemeUpdates();
+  }
+
+  void changeLocale(Locale locale) {
+    setState(() {
+      _locale = locale;
+    });
   }
 
   @override
@@ -118,7 +136,7 @@ class _MyAppState extends State<MyApp> {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            locale: const Locale("ru"),
+            locale: _locale,
             supportedLocales: S.delegate.supportedLocales,
             title: 'TaskManager',
             theme: state.isDarkMode ? AppThemes.darkTheme : AppThemes.lightTheme,
@@ -176,10 +194,10 @@ class _HomePageState extends State<HomePage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildNavItem(Icons.check_circle_outline, "Задачи", 0),
-                  _buildNavItem(Icons.calendar_today_outlined, "Календарь", 1),
-                  _buildNavItem(Icons.celebration_outlined, "События", 2),
-                  _buildNavItem(Icons.settings_outlined, "Настройки", 3),
+                  _buildNavItem(Icons.check_circle_outline, S.of(context).tasks, 0),
+                  _buildNavItem(Icons.calendar_today_outlined, S.of(context).calendar, 1),
+                  _buildNavItem(Icons.celebration_outlined, S.of(context).events, 2),
+                  _buildNavItem(Icons.settings_outlined, S.of(context).settings, 3),
                 ],
               ),
             ),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:confetti/confetti.dart';
 import 'package:audioplayers/audioplayers.dart';
 
+import '../generated/l10n.dart';
+
 class RewardScreen extends StatefulWidget {
   final String taskTitle;
 
@@ -107,7 +109,7 @@ class _RewardScreenState extends State<RewardScreen> {
                   ),
                   const SizedBox(height: 40),
                   Text(
-                    'Поздравляем!',
+                    S.of(context).congrats,
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
@@ -118,7 +120,7 @@ class _RewardScreenState extends State<RewardScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 40.0),
                     child: Text(
-                      'Вы выполнили задачу:\n"${widget.taskTitle}"',
+                      '${S.of(context).completedTask}:\n"${widget.taskTitle}"',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 18,
@@ -140,7 +142,7 @@ class _RewardScreenState extends State<RewardScreen> {
                       ),
                       textStyle: const TextStyle(fontSize: 18),
                     ),
-                    child: const Text('Продолжить'),
+                    child: Text(S.of(context).continueReward),
                   ),
                 ],
               ),

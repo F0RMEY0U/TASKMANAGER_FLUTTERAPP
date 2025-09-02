@@ -16,9 +16,16 @@ class RepeatSettings {
     this.interval = 1,
     this.weekDays = const [],
     this.endDate,
-    this.endCount,
+    int? endCount,
     this.endCondition = EndCondition.forever,
-  });
+  }) {
+    if (endCondition == EndCondition.count) {
+      this.endCount = (endCount == null || endCount < 1) ? 1 : endCount;
+    } else {
+      this.endCount = endCount;
+    }
+  }
+
 
   String get summary {
     if (repeatType == RepeatType.none) {
@@ -74,12 +81,23 @@ class RepeatSettings {
     'endCondition': endCondition.index,
   };
 
-  factory RepeatSettings.fromJson(Map<String, dynamic> json) => RepeatSettings(
-    repeatType: RepeatType.values[json['repeatType']],
-    interval: json['interval'],
-    weekDays: List<int>.from(json['weekDays']),
-    endDate: json['endDate'] != null ? DateTime.parse(json['endDate']) : null,
-    endCount: json['endCount'],
-    endCondition: EndCondition.values[json['endCondition']],
-  );
+  factory RepeatSettings.fromJson(Map<String, dynamic> json) {
+    final endCondition = EndCondition.values[json['endCondition']];
+    var localEndCount = json['endCount'];
+
+    if (endCondition == EndCondition.count) {
+      if (localEndCount == null || localEndCount < 1) {
+        localEndCount = 1;
+      }
+    }
+
+    return RepeatSettings(
+      repeatType: RepeatType.values[json['repeatType']],
+      interval: json['interval'],
+      weekDays: List<int>.from(json['weekDays']),
+      endDate: json['endDate'] != null ? DateTime.parse(json['endDate']) : null,
+      endCount: localEndCount,
+      endCondition: endCondition,
+    );
+  }
 }

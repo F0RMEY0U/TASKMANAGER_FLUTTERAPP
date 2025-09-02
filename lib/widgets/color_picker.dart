@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 
+import '../generated/l10n.dart';
+
 Future<Color?> showColorSelectionDialog(
     BuildContext context, {
       required Color initialColor,
@@ -67,7 +69,7 @@ class _ColorSelectionDialogState extends State<ColorSelectionDialog> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Выберите цвет',
+              S.of(context).chooseColor,
               style: theme.textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
@@ -87,7 +89,7 @@ class _ColorSelectionDialogState extends State<ColorSelectionDialog> {
                         ),
                       ),
                       onPressed: () => Navigator.pop(context, _currentColor),
-                      child: const Text('Готово'),
+                      child: Text(S.of(context).done),
                     ),
                   ),
                 ],

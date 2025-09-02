@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../classes/event.dart';
 import '../classes/eventmanager.dart';
+import '../generated/l10n.dart';
 
 class AllEventsSidebar extends StatefulWidget {
   final Function(DateTime) onDateSelected;
@@ -14,16 +15,14 @@ class AllEventsSidebar extends StatefulWidget {
 
 class _AllEventsSidebarState extends State<AllEventsSidebar> {
   final EventManager _eventManager = EventManager();
+
   List<Event> _allEvents = [];
   Map<String, List<Event>> _groupedEvents = {};
-
-  final DateFormat _monthYearFormatter = DateFormat('LLLL yyyy', 'ru');
-  final DateFormat _dayAndWeekdayFormatter = DateFormat('d MMMM', 'ru');
+  String? _currentLocale;
 
   @override
   void initState() {
     super.initState();
-    _loadAndGroupEvents();
     _eventManager.onChange.listen((_) {
       if (mounted) {
         _loadAndGroupEvents();
@@ -31,16 +30,28 @@ class _AllEventsSidebarState extends State<AllEventsSidebar> {
     });
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = Localizations.localeOf(context).languageCode;
+    if (_currentLocale != locale) {
+      _currentLocale = locale;
+      _loadAndGroupEvents();
+    }
+  }
+
   void _loadAndGroupEvents() {
+    final locale = Localizations.localeOf(context).languageCode;
+    final DateFormat monthYearFormatter = DateFormat('LLLL yyyy', locale);
+
     setState(() {
       _allEvents = _eventManager.getAllEvents();
-      _groupedEvents = {}; // Очищаем старые данные
+      _groupedEvents = {};
 
-      // Сортируем события по дате перед группировкой
       _allEvents.sort((a, b) => a.eventDateTime.compareTo(b.eventDateTime));
 
       for (var event in _allEvents) {
-        final key = _monthYearFormatter.format(event.date);
+        final key = monthYearFormatter.format(event.date);
         if (!_groupedEvents.containsKey(key)) {
           _groupedEvents[key] = [];
         }
@@ -51,7 +62,10 @@ class _AllEventsSidebarState extends State<AllEventsSidebar> {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).languageCode;
+
     final monthKeys = _groupedEvents.keys.toList();
+    final DateFormat dayAndWeekdayFormatter = DateFormat('d MMMM', locale);
 
     return Drawer(
       shape: const RoundedRectangleBorder(
@@ -71,7 +85,7 @@ class _AllEventsSidebarState extends State<AllEventsSidebar> {
                 const Icon(Icons.event_note, size: 40, color: Colors.white),
                 const SizedBox(height: 12),
                 Text(
-                  'Все события',
+                  S.of(context).allEvents,
                   style: Theme.of(context)
                       .textTheme
                       .headlineSmall
@@ -90,7 +104,7 @@ class _AllEventsSidebarState extends State<AllEventsSidebar> {
                         size: 60, color: Colors.grey.shade400),
                     const SizedBox(height: 16),
                     Text(
-                      'Событий пока нет',
+                      S.of(context).noEvents,
                       style: TextStyle(
                           fontSize: 18, color: Colors.grey.shade600),
                     ),
@@ -138,7 +152,7 @@ class _AllEventsSidebarState extends State<AllEventsSidebar> {
                           ),
                         ),
                         subtitle: Text(
-                          '${_dayAndWeekdayFormatter.format(event.date)} в ${event.timeString}',
+                          "${dayAndWeekdayFormatter.format(event.date)} ${S.of(context).eventDate} ${event.timeString}",
                           style: TextStyle(
                             color: color.withValues(alpha: 0.7),
                             decoration: isCompleted
