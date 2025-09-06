@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'event.dart';
+import 'notif_strings.dart';
 import 'repeat_settings.dart';
 import '../notifications/notifications.dart';
 
@@ -39,10 +40,10 @@ class EventManager {
     _changeController.add(true);
   }
 
-  Future<void> addEvent(Event event) async {
+  Future<void> addEvent(Event event, {required NotificationStrings strings}) async {
     _events.add(event);
     await saveEvents();
-    await _scheduleNextNotification(event);
+    await _scheduleNextNotification(event, strings: strings);
   }
 
   Future<void> updateEventDetails(String eventId, Map<String, dynamic> updates) async {
@@ -67,7 +68,7 @@ class EventManager {
     }
   }
 
-  Future<void> deleteEvent(String eventId, {bool deleteAllSeries = false}) async {
+  Future<void> deleteEvent(String eventId, {bool deleteAllSeries = false, required NotificationStrings strings}) async {
     await LocalNotifications.cancelNotifications(eventId);
 
     final baseEventId = eventId.split('_').first;
@@ -87,12 +88,12 @@ class EventManager {
       if (occurrenceDate != null && !event.skippedOccurrences.any((d) => DateUtils.isSameDay(d, occurrenceDate))) {
         event.skippedOccurrences.add(occurrenceDate);
       }
-      await _scheduleNextNotification(event);
+      await _scheduleNextNotification(event, strings: strings);
     }
     await saveEvents();
   }
 
-  Future<void> markEventCompleted(String eventId, bool completed) async {
+  Future<void> markEventCompleted(String eventId, bool completed, {required NotificationStrings strings}) async {
     final idParts = eventId.split('_');
     final baseEventId = idParts.first;
     Event? baseEvent;
@@ -116,7 +117,7 @@ class EventManager {
     if (completed) {
       await LocalNotifications.cancelNotification(eventId);
     }
-    await _scheduleNextNotification(baseEvent);
+    await _scheduleNextNotification(baseEvent, strings: strings);
     await saveEvents();
   }
 
@@ -204,7 +205,7 @@ class EventManager {
     }
   }
 
-  Future<void> updateEventNotification(String eventId, String notificationSetting) async {
+  Future<void> updateEventNotification(String eventId, String notificationSetting, {required NotificationStrings strings}) async {
     final idParts = eventId.split('_');
     final baseEventId = idParts.first;
     Event? baseEvent;
@@ -230,10 +231,10 @@ class EventManager {
     }
 
     await saveEvents();
-    await _scheduleNextNotification(baseEvent);
+    await _scheduleNextNotification(baseEvent, strings: strings);
   }
 
-  Future<void> _scheduleNextNotification(Event baseEvent) async {
+  Future<void> _scheduleNextNotification(Event baseEvent, {required NotificationStrings strings}) async {
     await LocalNotifications.cancelNotification(baseEvent.id);
     if (baseEvent.repeatSettings == null || (baseEvent.notificationSetting.isEmpty && baseEvent.notificationOverrides.isEmpty)) {
       if (baseEvent.repeatSettings == null && baseEvent.notificationSetting.isNotEmpty && !baseEvent.isCompleted && baseEvent.eventDateTime.isAfter(DateTime.now())) {
@@ -243,6 +244,7 @@ class EventManager {
           startTime: baseEvent.eventDateTime,
           endTime: baseEvent.endTime,
           notificationSetting: baseEvent.notificationSetting,
+          strings: strings,
         );
       }
       return;
@@ -261,6 +263,7 @@ class EventManager {
         startTime: nextOccurrence.eventDateTime,
         endTime: nextOccurrence.endTime,
         notificationSetting: nextOccurrence.notificationSetting,
+        strings: strings,
       );
     }
   }

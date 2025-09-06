@@ -60,6 +60,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Add at least one to-do item",
     ),
     "addEvent": MessageLookupByLibrary.simpleMessage("Add Event"),
+    "addEventErr": MessageLookupByLibrary.simpleMessage(
+      "Unable to create event",
+    ),
+    "addEventPastDate": MessageLookupByLibrary.simpleMessage(
+      "You cannot create events for past dates",
+    ),
     "addNotesPlaceholder": MessageLookupByLibrary.simpleMessage(
       "Add notes to the task",
     ),
@@ -120,7 +126,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "createEventButton": MessageLookupByLibrary.simpleMessage("Create Event"),
     "createTask": MessageLookupByLibrary.simpleMessage("Create Task"),
     "createTaskButton": MessageLookupByLibrary.simpleMessage("Create Task"),
-    "customColor": MessageLookupByLibrary.simpleMessage("Custom"),
+    "custom": MessageLookupByLibrary.simpleMessage("Custom"),
     "daily": MessageLookupByLibrary.simpleMessage("Daily"),
     "darkTheme": MessageLookupByLibrary.simpleMessage("Dark Theme"),
     "darkThemeOffTime": MessageLookupByLibrary.simpleMessage("To"),
@@ -166,6 +172,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "events": MessageLookupByLibrary.simpleMessage("Events"),
     "every": m0,
     "february": MessageLookupByLibrary.simpleMessage("February"),
+    "fifteen_min": MessageLookupByLibrary.simpleMessage("15 minutes before"),
     "friday": MessageLookupByLibrary.simpleMessage("Fri"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("F"),
     "hour": MessageLookupByLibrary.simpleMessage("hour"),
@@ -179,7 +186,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "july": MessageLookupByLibrary.simpleMessage("July"),
     "june": MessageLookupByLibrary.simpleMessage("June"),
     "language": MessageLookupByLibrary.simpleMessage("Language"),
-    "lessThanAnHour": MessageLookupByLibrary.simpleMessage("Less than an hour"),
+    "lessThanAnHour": MessageLookupByLibrary.simpleMessage("<1 hour"),
     "localeName": MessageLookupByLibrary.simpleMessage("English"),
     "march": MessageLookupByLibrary.simpleMessage("March"),
     "markAsCompleted": MessageLookupByLibrary.simpleMessage(
@@ -195,14 +202,48 @@ class MessageLookup extends MessageLookupByLibrary {
     "newTodoPlaceholder": MessageLookupByLibrary.simpleMessage("Enter text"),
     "noColor": MessageLookupByLibrary.simpleMessage("No Color"),
     "noEvents": MessageLookupByLibrary.simpleMessage("No events yet"),
+    "noEventsForToday": MessageLookupByLibrary.simpleMessage(
+      "No events for today",
+    ),
     "noNotes": MessageLookupByLibrary.simpleMessage("No notes"),
     "noRepeat": MessageLookupByLibrary.simpleMessage("Doesn\'t repeat"),
     "noRepeatLabel": MessageLookupByLibrary.simpleMessage("No repeat"),
     "noTasks": MessageLookupByLibrary.simpleMessage("No tasks yet"),
     "notes": MessageLookupByLibrary.simpleMessage("Notes"),
+    "notif_days": MessageLookupByLibrary.simpleMessage("days"),
+    "notif_hours": MessageLookupByLibrary.simpleMessage("hours"),
+    "notif_minutes": MessageLookupByLibrary.simpleMessage("minutes"),
+    "notif_weeks": MessageLookupByLibrary.simpleMessage("weeks"),
     "notification": MessageLookupByLibrary.simpleMessage("Notification"),
+    "notificationEndTime": MessageLookupByLibrary.simpleMessage("End time"),
+    "notificationEventEnded": MessageLookupByLibrary.simpleMessage(
+      "Event ended",
+    ),
+    "notificationEventStarted": MessageLookupByLibrary.simpleMessage(
+      "Event started",
+    ),
+    "notificationEventWillStart": MessageLookupByLibrary.simpleMessage(
+      "Event will start",
+    ),
+    "notificationReminderTitle": MessageLookupByLibrary.simpleMessage(
+      "Reminder",
+    ),
+    "notificationScheduledFor": MessageLookupByLibrary.simpleMessage(
+      "Scheduled for",
+    ),
     "notificationSettings": MessageLookupByLibrary.simpleMessage(
       "Notification Settings",
+    ),
+    "notificationStarted": MessageLookupByLibrary.simpleMessage("Started"),
+    "notificationTaskOverdue": MessageLookupByLibrary.simpleMessage(
+      "Task overdue",
+    ),
+    "notificationTime": MessageLookupByLibrary.simpleMessage("Time"),
+    "notificationTimeToStart": MessageLookupByLibrary.simpleMessage(
+      "Time to start",
+    ),
+    "notificationUrgentReminderTitle": MessageLookupByLibrary.simpleMessage(
+      "Urgent Reminder",
     ),
     "november": MessageLookupByLibrary.simpleMessage("November"),
     "october": MessageLookupByLibrary.simpleMessage("October"),
@@ -210,6 +251,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Notifications are off",
     ),
     "ok": MessageLookupByLibrary.simpleMessage("ok"),
+    "one_day": MessageLookupByLibrary.simpleMessage("1 day before"),
+    "one_hour": MessageLookupByLibrary.simpleMessage("1 hour before"),
     "overdue": MessageLookupByLibrary.simpleMessage("Overdue"),
     "overdueBy": m1,
     "remainingDays": m2,
@@ -251,6 +294,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "taskProgress": MessageLookupByLibrary.simpleMessage("Task Progress"),
     "tasks": MessageLookupByLibrary.simpleMessage("Tasks"),
     "tasksCompleted": m12,
+    "thirty_min": MessageLookupByLibrary.simpleMessage("30 minutes before"),
     "thursday": MessageLookupByLibrary.simpleMessage("Thu"),
     "thursdayOneLetter": MessageLookupByLibrary.simpleMessage("T"),
     "time": MessageLookupByLibrary.simpleMessage("Time"),
@@ -258,6 +302,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "todoList": MessageLookupByLibrary.simpleMessage("To-Do List"),
     "tuesday": MessageLookupByLibrary.simpleMessage("Tue"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("T"),
+    "turnOnNotifications": MessageLookupByLibrary.simpleMessage(
+      "Enable notifications",
+    ),
     "ukrainian": MessageLookupByLibrary.simpleMessage("Ukrainian"),
     "until": MessageLookupByLibrary.simpleMessage("Until"),
     "wednesday": MessageLookupByLibrary.simpleMessage("Wed"),

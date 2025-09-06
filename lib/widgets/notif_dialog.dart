@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../classes/notif_time_picker.dart';
+import '../generated/l10n.dart';
 import '../notifications/notifications.dart';
 
 class NotificationSettingsData {
@@ -101,7 +102,8 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
               ),
             ),
             const SizedBox(height: 16),
-            Text('Уведомления', style: theme.textTheme.headlineSmall),
+            // TRANSLATED
+            Text(S.of(context).notificationSettings, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 16),
             Card(
               clipBehavior: Clip.antiAlias,
@@ -109,7 +111,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
               child: Column(
                 children: [
                   SwitchListTile(
-                    title: const Text('Включить уведомления'),
+                    title: Text(S.of(context).turnOnNotifications),
                     value: _enableNotifications,
                     onChanged: (value) {
                       setState(() {
@@ -120,12 +122,12 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                   ),
                   if (_enableNotifications) ...[
                     const Divider(height: 1),
-                    _buildRadioTile(theme, 'За 15 минут', 'За 15 минут'),
-                    _buildRadioTile(theme, 'За 30 минут', 'За 30 минут'),
-                    _buildRadioTile(theme, 'За 1 час', 'За 1 час'),
-                    _buildRadioTile(theme, 'За 1 день', 'За 1 день'),
+                    _buildRadioTile(theme, S.of(context).fifteen_min, 'За 15 минут'),
+                    _buildRadioTile(theme, S.of(context).thirty_min, 'За 30 минут'),
+                    _buildRadioTile(theme, S.of(context).one_hour, 'За 1 час'),
+                    _buildRadioTile(theme, S.of(context).one_day, 'За 1 день'),
                     ListTile(
-                      title: const Text('Пользовательское'),
+                      title: Text(S.of(context).custom),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _showCustomNotificationPicker,
                     ),
@@ -135,13 +137,12 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
             ),
             const SizedBox(height: 16),
             Padding(
-              // ИЗМЕНЕНИЕ: Добавлен отступ для кнопки
               padding: const EdgeInsets.only(bottom: 8.0),
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Готово'),
+                  child: Text(S.of(context).done),
                 ),
               ),
             ),
@@ -231,7 +232,8 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                 ),
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
+                // TRANSLATED
+                TextButton(onPressed: () => Navigator.pop(context), child: Text(S.of(context).cancel)),
                 TextButton(
                   onPressed: () {
                     setState(() {
@@ -242,7 +244,7 @@ class _NotificationSettingsDialogState extends State<NotificationSettingsDialog>
                     });
                     Navigator.pop(context);
                   },
-                  child: const Text('Готово'),
+                  child: Text(S.of(context).done),
                 ),
               ],
             );

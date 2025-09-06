@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../classes/event.dart';
 import '../classes/eventmanager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../classes/notif_strings.dart';
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
 import '../widgets/notif_dialog.dart';
@@ -159,6 +160,7 @@ class EventPage extends StatefulWidget {
 }
 
 class _EventPageState extends State<EventPage> {
+  late final notificationStrings = NotificationStrings.from(context);
   final EventManager _eventManager = EventManager();
   List<Event> _allEvents = [];
   List<Event> _filteredEvents = [];
@@ -255,7 +257,7 @@ class _EventPageState extends State<EventPage> {
                     builder: (context) => CreateEventPage(
                       selectedDate: picked,
                       onEventCreated: (event) async {
-                        await _eventManager.addEvent(event);
+                        await _eventManager.addEvent(event, strings: notificationStrings);
                       },
                     ),
                   ),
@@ -273,7 +275,7 @@ class _EventPageState extends State<EventPage> {
             child: _filteredEvents.isEmpty
                 ? Center(
                     child: Text(
-                      S.of(context).noEvents,
+                      S.of(context).noEventsForToday,
                       style: TextStyle(
                         fontSize: 20,
                         color: Colors.grey.shade600,
@@ -290,12 +292,12 @@ class _EventPageState extends State<EventPage> {
                         key: ValueKey(event.id),
                         event: event,
                         onEventCompleted: (eventId) async {
-                          await _eventManager.markEventCompleted(eventId, true);
+                          await _eventManager.markEventCompleted(eventId, true, strings: notificationStrings);
                         },
                         onEventDeleted: (eventId, deleteAll) async {
                           await _eventManager.deleteEvent(
                             eventId,
-                            deleteAllSeries: deleteAll,
+                            deleteAllSeries: deleteAll, strings: notificationStrings
                           );
                         },
                       );
@@ -404,6 +406,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
 
 
   void _showNotificationPicker(Event event) {
+    final notificationStrings = NotificationStrings.from(context);
     final currentSetting = event.notificationSetting;
     int customValue = 10;
     String customType = 'минут';
@@ -430,7 +433,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
             : '';
         EventManager().updateEventNotification(
           event.id,
-          newNotificationSetting,
+          newNotificationSetting, strings: notificationStrings
         );
       },
     );
@@ -441,6 +444,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     Event event, {
     VoidCallback? onDeleted,
   }) {
+    final notificationStrings = NotificationStrings.from(context);
     final eventManager = EventManager();
     bool isRepeating =
         event.repeatSettings != null &&
@@ -508,7 +512,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                   onPressed: () {
                     eventManager.deleteEvent(
                       event.id,
-                      deleteAllSeries: deleteAllSeries,
+                      deleteAllSeries: deleteAllSeries,strings: notificationStrings
                     );
                     Navigator.pop(context);
                     onDeleted?.call();
@@ -1469,7 +1473,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
             TextButton(
               onPressed: _pickCustomColor,
               child: Text(
-                S.of(context).customColor,
+                S.of(context).custom,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,

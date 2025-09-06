@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../pages/tasks.dart';
+import '../generated/l10n.dart';
 
 class NotificationTypePicker extends StatelessWidget {
   final FixedExtentScrollController controller;
@@ -14,8 +16,9 @@ class NotificationTypePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final types = ['минут', 'часов', 'дней', 'недель'];
-    
+    final displayTypes = [S.of(context).notif_minutes, S.of(context).notif_hours, S.of(context).notif_days, S.of(context).notif_weeks];
+    final logicTypes = ['минут', 'часов', 'дней', 'недель'];
+
     return Stack(
       children: [
         ListWheelScrollView.useDelegate(
@@ -24,14 +27,14 @@ class NotificationTypePicker extends StatelessWidget {
           useMagnifier: true,
           magnification: 1.5,
           onSelectedItemChanged: (index) {
-            onTypeChanged(types[index]);
+            onTypeChanged(logicTypes[index]);
           },
           childDelegate: ListWheelChildBuilderDelegate(
-            childCount: types.length,
+            childCount: displayTypes.length,
             builder: (context, index) {
               return Center(
                 child: Text(
-                  types[index],
+                  displayTypes[index],
                   style: const TextStyle(
                     fontSize: 20,
                   ),

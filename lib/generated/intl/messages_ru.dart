@@ -62,6 +62,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Добавьте хотя бы один пункт todo",
     ),
     "addEvent": MessageLookupByLibrary.simpleMessage("Добавить событие"),
+    "addEventErr": MessageLookupByLibrary.simpleMessage(
+      "Невозможно создать событие",
+    ),
+    "addEventPastDate": MessageLookupByLibrary.simpleMessage(
+      "Нельзя создавать события на прошедшие даты",
+    ),
     "addNotesPlaceholder": MessageLookupByLibrary.simpleMessage(
       "Добавьте заметки к задаче",
     ),
@@ -124,7 +130,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "createTask": MessageLookupByLibrary.simpleMessage("Создание задачи"),
     "createTaskButton": MessageLookupByLibrary.simpleMessage("Создать задачу"),
-    "customColor": MessageLookupByLibrary.simpleMessage("Пользовательское"),
+    "custom": MessageLookupByLibrary.simpleMessage("Пользовательское"),
     "daily": MessageLookupByLibrary.simpleMessage("Ежедневно"),
     "darkTheme": MessageLookupByLibrary.simpleMessage("Тёмная тема"),
     "darkThemeOffTime": MessageLookupByLibrary.simpleMessage(
@@ -180,6 +186,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "events": MessageLookupByLibrary.simpleMessage("События"),
     "every": m0,
     "february": MessageLookupByLibrary.simpleMessage("февраля"),
+    "fifteen_min": MessageLookupByLibrary.simpleMessage("За 15 минут"),
     "friday": MessageLookupByLibrary.simpleMessage("Пт"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("П"),
     "hour": MessageLookupByLibrary.simpleMessage("час"),
@@ -210,15 +217,51 @@ class MessageLookup extends MessageLookupByLibrary {
     "newTodo": MessageLookupByLibrary.simpleMessage("Новый пункт"),
     "newTodoPlaceholder": MessageLookupByLibrary.simpleMessage("Введите текст"),
     "noColor": MessageLookupByLibrary.simpleMessage("Без цвета"),
-    "noEvents": MessageLookupByLibrary.simpleMessage("Нет событий на сегодня"),
+    "noEvents": MessageLookupByLibrary.simpleMessage("Нет событий"),
+    "noEventsForToday": MessageLookupByLibrary.simpleMessage(
+      "Нет событий на сегодня",
+    ),
     "noNotes": MessageLookupByLibrary.simpleMessage("Нет заметок"),
     "noRepeat": MessageLookupByLibrary.simpleMessage("Не повторяется"),
     "noRepeatLabel": MessageLookupByLibrary.simpleMessage("Не повторять"),
     "noTasks": MessageLookupByLibrary.simpleMessage("Нет задач"),
     "notes": MessageLookupByLibrary.simpleMessage("Заметки"),
+    "notif_days": MessageLookupByLibrary.simpleMessage("дней"),
+    "notif_hours": MessageLookupByLibrary.simpleMessage("часов"),
+    "notif_minutes": MessageLookupByLibrary.simpleMessage("минут"),
+    "notif_weeks": MessageLookupByLibrary.simpleMessage("недель"),
     "notification": MessageLookupByLibrary.simpleMessage("Уведомление"),
+    "notificationEndTime": MessageLookupByLibrary.simpleMessage(
+      "Время окончания",
+    ),
+    "notificationEventEnded": MessageLookupByLibrary.simpleMessage(
+      "Событие завершилось",
+    ),
+    "notificationEventStarted": MessageLookupByLibrary.simpleMessage(
+      "Событие началось",
+    ),
+    "notificationEventWillStart": MessageLookupByLibrary.simpleMessage(
+      "Событие начнется",
+    ),
+    "notificationReminderTitle": MessageLookupByLibrary.simpleMessage(
+      "Напоминание",
+    ),
+    "notificationScheduledFor": MessageLookupByLibrary.simpleMessage(
+      "Запланировано на",
+    ),
     "notificationSettings": MessageLookupByLibrary.simpleMessage(
       "Настройки уведомлений",
+    ),
+    "notificationStarted": MessageLookupByLibrary.simpleMessage("Началось"),
+    "notificationTaskOverdue": MessageLookupByLibrary.simpleMessage(
+      "Задача просрочена",
+    ),
+    "notificationTime": MessageLookupByLibrary.simpleMessage("Время"),
+    "notificationTimeToStart": MessageLookupByLibrary.simpleMessage(
+      "Время к началу",
+    ),
+    "notificationUrgentReminderTitle": MessageLookupByLibrary.simpleMessage(
+      "Срочное напоминание",
     ),
     "november": MessageLookupByLibrary.simpleMessage("ноября"),
     "october": MessageLookupByLibrary.simpleMessage("октября"),
@@ -226,6 +269,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Уведомления отключены",
     ),
     "ok": MessageLookupByLibrary.simpleMessage("ок"),
+    "one_day": MessageLookupByLibrary.simpleMessage("За 1 день"),
+    "one_hour": MessageLookupByLibrary.simpleMessage("За 1 час"),
     "overdue": MessageLookupByLibrary.simpleMessage("Просрочено"),
     "overdueBy": m1,
     "remainingDays": m2,
@@ -271,6 +316,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "taskProgress": MessageLookupByLibrary.simpleMessage("Прогресс задачи"),
     "tasks": MessageLookupByLibrary.simpleMessage("Задачи"),
     "tasksCompleted": m12,
+    "thirty_min": MessageLookupByLibrary.simpleMessage("За 30 минут"),
     "thursday": MessageLookupByLibrary.simpleMessage("Чт"),
     "thursdayOneLetter": MessageLookupByLibrary.simpleMessage("Ч"),
     "time": MessageLookupByLibrary.simpleMessage("Время"),
@@ -278,6 +324,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "todoList": MessageLookupByLibrary.simpleMessage("Список дел"),
     "tuesday": MessageLookupByLibrary.simpleMessage("Вт"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("В"),
+    "turnOnNotifications": MessageLookupByLibrary.simpleMessage(
+      "Включить уведомления",
+    ),
     "ukrainian": MessageLookupByLibrary.simpleMessage("Украинский"),
     "until": MessageLookupByLibrary.simpleMessage("До"),
     "wednesday": MessageLookupByLibrary.simpleMessage("Ср"),

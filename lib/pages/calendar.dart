@@ -7,6 +7,7 @@ import '../classes/eventmanager.dart';
 import '../generated/l10n.dart';
 import 'events.dart';
 import 'tasks.dart';
+import '../classes/notif_strings.dart';
 import 'day_details.dart';
 
 class CalendarPage extends StatefulWidget {
@@ -81,7 +82,7 @@ class _CalendarPageState extends State<CalendarPage> {
         builder: (context) => CreateTaskPage(
           selectedDate: _selectedDate,
           onTaskCreated: (task) {
-            _taskManager.addTask(task);
+            _taskManager.addTask(context, task);
             Navigator.pop(context);
           },
         ),
@@ -90,12 +91,33 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   void _showAddEventDialog() {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final notificationStrings = NotificationStrings.from(context);
+
+    if (_selectedDate.isBefore(todayStart)) {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(S.of(context).addEventErr),
+          content: Text(S.of(context).addEventPastDate),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(S.of(context).ok.toUpperCase()),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => CreateEventPage(
           selectedDate: _selectedDate,
           onEventCreated: (event) {
-            _eventManager.addEvent(event);
+            _eventManager.addEvent(event, strings: notificationStrings);
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(S.of(context).eventAdded)));
@@ -106,6 +128,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   void _navigateToDayDetails(DateTime date) {
+    final notificationStrings = NotificationStrings.from(context);
     final tasksForDay = _allCalendarTasks
         .where((task) => DateUtils.isSameDay(task.date, date))
         .toList();
@@ -121,9 +144,9 @@ class _CalendarPageState extends State<CalendarPage> {
           tasks: tasksForDay,
           events: eventsForDay,
           onTaskCompleted: (taskId) =>
-              _taskManager.markTaskCompleted(taskId, true),
-          onTaskDeleted: (taskId) => _taskManager.deleteTask(taskId),
-          onEventDeleted: (eventId) => _eventManager.deleteEvent(eventId),
+              _taskManager.markTaskCompleted(context, taskId, true),
+          onTaskDeleted: (taskId) => _taskManager.deleteTask(context, taskId),
+          onEventDeleted: (eventId) => _eventManager.deleteEvent(eventId, strings: notificationStrings),
         ),
       ),
     );

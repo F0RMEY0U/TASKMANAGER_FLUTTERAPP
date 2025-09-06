@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
+import '../classes/notif_strings.dart';
 import '../classes/todo.dart';
 import '../classes/task.dart';
 import '../classes/taskmanager.dart';
 import '../classes/repeat_settings.dart';
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
+import '../widgets/date_picker.dart';
 import '../widgets/repeat_dialog.dart';
 import '../widgets/notif_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -88,7 +90,7 @@ void _showDeleteConfirmationDialog(
                 isDestructiveAction: true,
                 onPressed: () {
                   taskManager.deleteTask(
-                    task.id,
+                    context , task.id,
                     deleteAllSeries: deleteAllSeries,
                   );
                   Navigator.pop(context);
@@ -195,7 +197,7 @@ class _TaskListPageState extends State<TaskListPage> {
   final TaskManager _taskManager = TaskManager();
 
   void _showAddTaskDialog() async {
-    final DateTime? picked = await showDatePicker(
+    final DateTime? picked = await showStyledDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime.now(),
@@ -208,7 +210,7 @@ class _TaskListPageState extends State<TaskListPage> {
           builder: (context) => CreateTaskPage(
             selectedDate: picked,
             onTaskCreated: (task) {
-              _taskManager.addTask(task);
+              _taskManager.addTask(context, task);
               Navigator.pop(context);
             },
           ),
@@ -249,13 +251,24 @@ class _TaskListPageState extends State<TaskListPage> {
           final allTasks = _taskManager.getAllTasks();
           if (allTasks.isEmpty) {
             return Center(
-              child: Text(
-                S.of(context).noTasks,
-                style: const TextStyle(
-                  fontSize: 20,
-                  color: Colors.grey,
-                  fontWeight: FontWeight.w500,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    CupertinoIcons.square_list,
+                    size: 100,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    S.of(context).noTasks,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             );
           }
@@ -350,7 +363,7 @@ class _TaskGridView extends StatelessWidget {
           task: task,
           now: now,
           onTaskCompleted: (taskId) {
-            taskManager.markTaskCompleted(taskId, true);
+            taskManager.markTaskCompleted(context, taskId, true);
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (context) => RewardScreen(taskTitle: task.title),
@@ -1009,7 +1022,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   TextButton(
                     onPressed: _pickCustomColor,
                     child: Text(
-                      S.of(context).customColor,
+                      S.of(context).custom,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -1213,7 +1226,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
         final newNotificationSetting = newSettings.isEnabled
             ? newSettings.selection
             : null;
-        TaskManager().updateTaskNotification(
+        TaskManager().updateTaskNotification(context,
           widget.task.id,
           newNotificationSetting,
         );
@@ -1579,7 +1592,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
             SizedBox(
               height: 320,
               child: ReorderableListView.builder(
-                physics: const NeverScrollableScrollPhysics(),
+                physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: widget.task.todos.length,
                 onReorder: (oldIndex, newIndex) {
                   setState(() {
@@ -1723,7 +1736,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
               padding: const EdgeInsets.all(16),
               child: ElevatedButton(
                 onPressed: () {
-                  TaskManager().markTaskCompleted(widget.task.id, true);
+                  TaskManager().markTaskCompleted(context, widget.task.id, true);
                   if (!mounted) return;
                   Navigator.pop(context, true);
                   Navigator.of(context).push(
@@ -2099,6 +2112,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       );
 
       if (!kIsWeb && _enableNotifications && _selectedNotification.isNotEmpty) {
+        final strings = NotificationStrings.from(context);
         await LocalNotifications.showTaskNotification(
           taskId: task.id,
           taskTitle: task.title,
@@ -2106,6 +2120,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
           taskTime: task.date,
           notificationSetting: _selectedNotification,
           isTimeBasedNotification: true,
+          strings: strings,
         );
       }
 
@@ -2223,7 +2238,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                     ),
                     title: Text(
                       _getFormattedDate(context, _selectedDate),
-                      style: const TextStyle(fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
                     trailing: TextButton(
                       onPressed: _showTimePicker,
@@ -2303,7 +2318,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   if (_todos.isNotEmpty) const Divider(height: 1),
                   ListView.builder(
                     shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
+                    physics: const AlwaysScrollableScrollPhysics(),
                     itemCount: _todos.length,
                     itemBuilder: (context, index) {
                       final todo = _todos[index];
@@ -2343,17 +2358,17 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                 ),
                 subtitle: _backgroundImagePath != null
                     ? Text(
-                  _backgroundImagePath!.split('/').last,
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                )
+                        _backgroundImagePath!.split('/').last,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      )
                     : null,
                 trailing: _backgroundImagePath != null
                     ? IconButton(
-                  icon: const Icon(Icons.clear, color: Colors.red),
-                  onPressed: () =>
-                      setState(() => _backgroundImagePath = null),
-                )
+                        icon: const Icon(Icons.clear, color: Colors.red),
+                        onPressed: () =>
+                            setState(() => _backgroundImagePath = null),
+                      )
                     : null,
                 onTap: _pickImage,
               ),
@@ -2487,7 +2502,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   TextButton(
                     onPressed: _pickCustomColor,
                     child: Text(
-                      S.of(context).customColor,
+                      S.of(context).custom,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),

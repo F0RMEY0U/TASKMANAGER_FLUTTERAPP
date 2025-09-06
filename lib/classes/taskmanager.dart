@@ -6,6 +6,7 @@ import '../classes/task.dart';
 import '../classes/todo.dart';
 import '../notifications/notifications.dart';
 import '../classes/repeat_settings.dart';
+import 'notif_strings.dart';
 
 class TaskManager {
   static final TaskManager _instance = TaskManager._internal();
@@ -43,7 +44,7 @@ class TaskManager {
     _changeController.add(true);
   }
 
-  Future<void> markTaskCompleted(String taskId, bool isCompleted) async {
+  Future<void> markTaskCompleted(BuildContext context, String taskId, bool isCompleted) async {
     final idParts = taskId.split('_');
     final baseTaskId = idParts.first;
 
@@ -56,7 +57,7 @@ class TaskManager {
 
     if (baseTask != null &&
         idParts.length > 1 &&
-        idParts.last.length > 10) { // Более надежная проверка на дату
+        idParts.last.length > 10) {
       final occurrenceDateString = idParts.sublist(1).join('_');
       final occurrenceDate = DateTime.tryParse(occurrenceDateString);
 
@@ -66,11 +67,11 @@ class TaskManager {
               .any((d) => DateUtils.isSameDay(d, occurrenceDate))) {
             baseTask.completedOccurrences.add(occurrenceDate);
           }
-          await _scheduleNextNotification(baseTask);
+          await _scheduleNextNotification(context, baseTask);
         } else {
           baseTask.completedOccurrences
               .removeWhere((d) => DateUtils.isSameDay(d, occurrenceDate));
-          await _scheduleNextNotification(baseTask);
+          await _scheduleNextNotification(context, baseTask);
         }
       }
     } else {
@@ -90,18 +91,21 @@ class TaskManager {
     await saveTasks();
   }
 
-  Future<void> addTask(Task task) async {
+  Future<void> addTask(BuildContext context, Task task) async {
     _tasks.add(task);
     if (task.repeatSettings != null &&
         task.repeatSettings!.repeatType != RepeatType.none) {
-      await _scheduleNextNotification(task);
+      await _scheduleNextNotification(context, task);
     } else if (task.notificationSetting != null) {
+      // Создаем NotificationStrings из контекста
+      final strings = NotificationStrings.from(context);
       await LocalNotifications.showTaskNotification(
         taskId: task.id,
         taskTitle: task.title,
         taskDescription: task.notes,
         taskTime: task.date,
         notificationSetting: task.notificationSetting!,
+        strings: strings, // Передаем локализованные строки
       );
     }
     await saveTasks();
@@ -309,7 +313,7 @@ class TaskManager {
     }
   }
 
-  Future<void> deleteTask(String taskId, {bool deleteAllSeries = false}) async {
+  Future<void> deleteTask(BuildContext context, String taskId, {bool deleteAllSeries = false}) async {
     final baseTaskId = taskId.split('_').first;
     Task? task;
     try {
@@ -341,13 +345,13 @@ class TaskManager {
           }
         }
       }
-      await _scheduleNextNotification(task);
+      await _scheduleNextNotification(context, task);
     }
     await saveTasks();
   }
 
   Future<void> updateTaskNotification(
-      String taskId, String? notificationSetting) async {
+      BuildContext context, String taskId, String? notificationSetting) async {
     final idParts = taskId.split('_');
     final baseTaskId = idParts.first;
     final task = _tasks.firstWhere((t) => t.id == baseTaskId);
@@ -363,7 +367,7 @@ class TaskManager {
       task.notificationSetting = notificationSetting;
     }
 
-    await _scheduleNextNotification(task);
+    await _scheduleNextNotification(context, task);
     await saveTasks();
   }
 
@@ -411,7 +415,7 @@ class TaskManager {
     return null;
   }
 
-  Future<void> _scheduleNextNotification(Task baseTask) async {
+  Future<void> _scheduleNextNotification(BuildContext context, Task baseTask) async {
     await LocalNotifications.cancelNotification(baseTask.id);
 
     final nextOccurrenceDate = await _findNextOccurrenceDate(baseTask);
@@ -421,12 +425,15 @@ class TaskManager {
       baseTask.getNotificationSettingForDate(nextOccurrenceDate);
 
       if (settingForNext != null) {
+        // Создаем NotificationStrings из контекста
+        final strings = NotificationStrings.from(context);
         await LocalNotifications.showTaskNotification(
           taskId: baseTask.id,
           taskTitle: baseTask.title,
           taskDescription: baseTask.notes,
           taskTime: nextOccurrenceDate,
           notificationSetting: settingForNext,
+          strings: strings, // Передаем локализованные строки
         );
       }
     }

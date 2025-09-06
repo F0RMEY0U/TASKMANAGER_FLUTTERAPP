@@ -62,6 +62,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Додайте хоча б один пункт",
     ),
     "addEvent": MessageLookupByLibrary.simpleMessage("Додати подію"),
+    "addEventErr": MessageLookupByLibrary.simpleMessage(
+      "Неможливо створити подію",
+    ),
+    "addEventPastDate": MessageLookupByLibrary.simpleMessage(
+      "Не можна створювати події на минулі дати",
+    ),
     "addNotesPlaceholder": MessageLookupByLibrary.simpleMessage(
       "Додайте нотатки до задачі",
     ),
@@ -120,7 +126,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "createEventButton": MessageLookupByLibrary.simpleMessage("Створити подію"),
     "createTask": MessageLookupByLibrary.simpleMessage("Створення задачі"),
     "createTaskButton": MessageLookupByLibrary.simpleMessage("Створити задачу"),
-    "customColor": MessageLookupByLibrary.simpleMessage("Особистий"),
+    "custom": MessageLookupByLibrary.simpleMessage("Особистий"),
     "daily": MessageLookupByLibrary.simpleMessage("Щодня"),
     "darkTheme": MessageLookupByLibrary.simpleMessage("Темна тема"),
     "darkThemeOffTime": MessageLookupByLibrary.simpleMessage(
@@ -174,6 +180,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "events": MessageLookupByLibrary.simpleMessage("Події"),
     "every": m0,
     "february": MessageLookupByLibrary.simpleMessage("лютого"),
+    "fifteen_min": MessageLookupByLibrary.simpleMessage("За 15 хвилин"),
     "friday": MessageLookupByLibrary.simpleMessage("Пт"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("П"),
     "hour": MessageLookupByLibrary.simpleMessage("година"),
@@ -202,15 +209,51 @@ class MessageLookup extends MessageLookupByLibrary {
     "newTodo": MessageLookupByLibrary.simpleMessage("Новий пункт"),
     "newTodoPlaceholder": MessageLookupByLibrary.simpleMessage("Введіть текст"),
     "noColor": MessageLookupByLibrary.simpleMessage("Без кольору"),
-    "noEvents": MessageLookupByLibrary.simpleMessage("Немає подій на сьогодні"),
+    "noEvents": MessageLookupByLibrary.simpleMessage("Немає подій"),
+    "noEventsForToday": MessageLookupByLibrary.simpleMessage(
+      "Немає подій на сьогодні",
+    ),
     "noNotes": MessageLookupByLibrary.simpleMessage("Немає нотаток"),
     "noRepeat": MessageLookupByLibrary.simpleMessage("Не повторюється"),
     "noRepeatLabel": MessageLookupByLibrary.simpleMessage("Не повторювати"),
     "noTasks": MessageLookupByLibrary.simpleMessage("Немає задач"),
     "notes": MessageLookupByLibrary.simpleMessage("Нотатки"),
+    "notif_days": MessageLookupByLibrary.simpleMessage("днів"),
+    "notif_hours": MessageLookupByLibrary.simpleMessage("годин"),
+    "notif_minutes": MessageLookupByLibrary.simpleMessage("хвилин"),
+    "notif_weeks": MessageLookupByLibrary.simpleMessage("тижнів"),
     "notification": MessageLookupByLibrary.simpleMessage("Сповіщення"),
+    "notificationEndTime": MessageLookupByLibrary.simpleMessage(
+      "Час завершення",
+    ),
+    "notificationEventEnded": MessageLookupByLibrary.simpleMessage(
+      "Подія завершилася",
+    ),
+    "notificationEventStarted": MessageLookupByLibrary.simpleMessage(
+      "Подія розпочалася",
+    ),
+    "notificationEventWillStart": MessageLookupByLibrary.simpleMessage(
+      "Подія розпочнеться",
+    ),
+    "notificationReminderTitle": MessageLookupByLibrary.simpleMessage(
+      "Нагадування",
+    ),
+    "notificationScheduledFor": MessageLookupByLibrary.simpleMessage(
+      "Заплановано на",
+    ),
     "notificationSettings": MessageLookupByLibrary.simpleMessage(
       "Налаштування сповіщень",
+    ),
+    "notificationStarted": MessageLookupByLibrary.simpleMessage("Розпочалося"),
+    "notificationTaskOverdue": MessageLookupByLibrary.simpleMessage(
+      "Завдання прострочене",
+    ),
+    "notificationTime": MessageLookupByLibrary.simpleMessage("Час"),
+    "notificationTimeToStart": MessageLookupByLibrary.simpleMessage(
+      "Час до початку",
+    ),
+    "notificationUrgentReminderTitle": MessageLookupByLibrary.simpleMessage(
+      "Термінове нагадування",
     ),
     "november": MessageLookupByLibrary.simpleMessage("листопада"),
     "october": MessageLookupByLibrary.simpleMessage("жовтня"),
@@ -218,6 +261,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сповіщення вимкнено",
     ),
     "ok": MessageLookupByLibrary.simpleMessage("ок"),
+    "one_day": MessageLookupByLibrary.simpleMessage("За 1 день"),
+    "one_hour": MessageLookupByLibrary.simpleMessage("За 1 годину"),
     "overdue": MessageLookupByLibrary.simpleMessage("Прострочено"),
     "overdueBy": m1,
     "remainingDays": m2,
@@ -259,6 +304,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "taskProgress": MessageLookupByLibrary.simpleMessage("Прогрес задачі"),
     "tasks": MessageLookupByLibrary.simpleMessage("Задачі"),
     "tasksCompleted": m12,
+    "thirty_min": MessageLookupByLibrary.simpleMessage("За 30 хвилин"),
     "thursday": MessageLookupByLibrary.simpleMessage("Чт"),
     "thursdayOneLetter": MessageLookupByLibrary.simpleMessage("Ч"),
     "time": MessageLookupByLibrary.simpleMessage("Час"),
@@ -266,6 +312,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "todoList": MessageLookupByLibrary.simpleMessage("Список справ"),
     "tuesday": MessageLookupByLibrary.simpleMessage("Вт"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("В"),
+    "turnOnNotifications": MessageLookupByLibrary.simpleMessage(
+      "Увімкнути сповіщення",
+    ),
     "ukrainian": MessageLookupByLibrary.simpleMessage("Українська"),
     "until": MessageLookupByLibrary.simpleMessage("До"),
     "wednesday": MessageLookupByLibrary.simpleMessage("Ср"),

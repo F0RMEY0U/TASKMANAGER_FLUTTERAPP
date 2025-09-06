@@ -194,6 +194,16 @@ class S {
     return Intl.message('No tasks yet', name: 'noTasks', desc: '', args: []);
   }
 
+  /// `No events for today`
+  String get noEventsForToday {
+    return Intl.message(
+      'No events for today',
+      name: 'noEventsForToday',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Notification`
   String get notification {
     return Intl.message(
@@ -269,14 +279,9 @@ class S {
     );
   }
 
-  /// `Less than an hour`
+  /// `<1 hour`
   String get lessThanAnHour {
-    return Intl.message(
-      'Less than an hour',
-      name: 'lessThanAnHour',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('<1 hour', name: 'lessThanAnHour', desc: '', args: []);
   }
 
   /// `{hours} {hourWord}`
@@ -700,8 +705,8 @@ class S {
   }
 
   /// `Custom`
-  String get customColor {
-    return Intl.message('Custom', name: 'customColor', desc: '', args: []);
+  String get custom {
+    return Intl.message('Custom', name: 'custom', desc: '', args: []);
   }
 
   /// `Reset`
@@ -909,11 +914,31 @@ class S {
     );
   }
 
+  /// `Unable to create event`
+  String get addEventErr {
+    return Intl.message(
+      'Unable to create event',
+      name: 'addEventErr',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `You cannot create tasks for past dates`
   String get addTaskPastDate {
     return Intl.message(
       'You cannot create tasks for past dates',
       name: 'addTaskPastDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You cannot create events for past dates`
+  String get addEventPastDate {
+    return Intl.message(
+      'You cannot create events for past dates',
+      name: 'addEventPastDate',
       desc: '',
       args: [],
     );
@@ -1209,6 +1234,171 @@ class S {
       name: 'repeatYearlyInterval',
       desc: '',
       args: [count],
+    );
+  }
+
+  /// `Enable notifications`
+  String get turnOnNotifications {
+    return Intl.message(
+      'Enable notifications',
+      name: 'turnOnNotifications',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `15 minutes before`
+  String get fifteen_min {
+    return Intl.message(
+      '15 minutes before',
+      name: 'fifteen_min',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `30 minutes before`
+  String get thirty_min {
+    return Intl.message(
+      '30 minutes before',
+      name: 'thirty_min',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1 hour before`
+  String get one_hour {
+    return Intl.message('1 hour before', name: 'one_hour', desc: '', args: []);
+  }
+
+  /// `1 day before`
+  String get one_day {
+    return Intl.message('1 day before', name: 'one_day', desc: '', args: []);
+  }
+
+  /// `minutes`
+  String get notif_minutes {
+    return Intl.message('minutes', name: 'notif_minutes', desc: '', args: []);
+  }
+
+  /// `hours`
+  String get notif_hours {
+    return Intl.message('hours', name: 'notif_hours', desc: '', args: []);
+  }
+
+  /// `days`
+  String get notif_days {
+    return Intl.message('days', name: 'notif_days', desc: '', args: []);
+  }
+
+  /// `weeks`
+  String get notif_weeks {
+    return Intl.message('weeks', name: 'notif_weeks', desc: '', args: []);
+  }
+
+  /// `Reminder`
+  String get notificationReminderTitle {
+    return Intl.message(
+      'Reminder',
+      name: 'notificationReminderTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scheduled for`
+  String get notificationScheduledFor {
+    return Intl.message(
+      'Scheduled for',
+      name: 'notificationScheduledFor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Urgent Reminder`
+  String get notificationUrgentReminderTitle {
+    return Intl.message(
+      'Urgent Reminder',
+      name: 'notificationUrgentReminderTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Time`
+  String get notificationTime {
+    return Intl.message('Time', name: 'notificationTime', desc: '', args: []);
+  }
+
+  /// `Time to start`
+  String get notificationTimeToStart {
+    return Intl.message(
+      'Time to start',
+      name: 'notificationTimeToStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Started`
+  String get notificationStarted {
+    return Intl.message(
+      'Started',
+      name: 'notificationStarted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task overdue`
+  String get notificationTaskOverdue {
+    return Intl.message(
+      'Task overdue',
+      name: 'notificationTaskOverdue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Event will start`
+  String get notificationEventWillStart {
+    return Intl.message(
+      'Event will start',
+      name: 'notificationEventWillStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Event started`
+  String get notificationEventStarted {
+    return Intl.message(
+      'Event started',
+      name: 'notificationEventStarted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Event ended`
+  String get notificationEventEnded {
+    return Intl.message(
+      'Event ended',
+      name: 'notificationEventEnded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `End time`
+  String get notificationEndTime {
+    return Intl.message(
+      'End time',
+      name: 'notificationEndTime',
+      desc: '',
+      args: [],
     );
   }
 }
