@@ -1383,7 +1383,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
                     Container(
                       padding: const EdgeInsets.all(24),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           TextButton(
                             onPressed: () {
