@@ -20,13 +20,14 @@ class EventCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        title: Text(event.title),
+        title: Text(event.title, maxLines: 1),
         subtitle: Text(
-          '${DateFormat('HH:mm').format(event.time)} - ${event.notificationSetting}',
+        DateFormat('HH:mm').format(event.time),
           style: const TextStyle(fontSize: 12),
         ),
         leading: Icon(
           Icons.event,
+          size: 20,
           color: iconColor,
         ),
       ),

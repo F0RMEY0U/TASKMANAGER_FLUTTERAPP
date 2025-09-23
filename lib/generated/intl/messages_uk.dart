@@ -56,6 +56,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m12(completed, total) =>
       "${completed}/${total} завдань виконано";
 
+  static String m13(value, translatedUnit) => "За ${value} ${translatedUnit}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "addAtLeastOneTodo": MessageLookupByLibrary.simpleMessage(
@@ -119,7 +121,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ви дійсно хочете видалити цю подію?",
     ),
     "confirmDeleteTask": MessageLookupByLibrary.simpleMessage(
-      "Ви дійсно хочете видалити це задачу?",
+      "Ви дійсно хочете видалити цю задачу?",
     ),
     "congrats": MessageLookupByLibrary.simpleMessage("Вітаємо!"),
     "continueReward": MessageLookupByLibrary.simpleMessage("Продовжити"),
@@ -151,7 +153,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deleteEvent": MessageLookupByLibrary.simpleMessage("Видалення події"),
     "deleteImage": MessageLookupByLibrary.simpleMessage("Видалити зображення"),
-    "deleteTask": MessageLookupByLibrary.simpleMessage("Видалення задачу"),
+    "deleteTask": MessageLookupByLibrary.simpleMessage("Видалення задачі"),
     "description": MessageLookupByLibrary.simpleMessage("Опис"),
     "design": MessageLookupByLibrary.simpleMessage("Дизайн"),
     "done": MessageLookupByLibrary.simpleMessage("Готово"),
@@ -173,7 +175,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "event": MessageLookupByLibrary.simpleMessage("Подія"),
     "eventAdded": MessageLookupByLibrary.simpleMessage("Подію додано!"),
-    "eventDate": MessageLookupByLibrary.simpleMessage("о"),
+    "eventDate": MessageLookupByLibrary.simpleMessage("в"),
     "eventEnded": MessageLookupByLibrary.simpleMessage("Завершилося"),
     "eventName": MessageLookupByLibrary.simpleMessage("Назва події"),
     "eventStarted": MessageLookupByLibrary.simpleMessage("Розпочалося"),
@@ -292,6 +294,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectBackgroundImage": MessageLookupByLibrary.simpleMessage(
       "Виберіть зображення",
     ),
+    "selectTime": MessageLookupByLibrary.simpleMessage("Оберіть час"),
     "september": MessageLookupByLibrary.simpleMessage("вересня"),
     "settings": MessageLookupByLibrary.simpleMessage("Опції"),
     "specifiedTimes": MessageLookupByLibrary.simpleMessage(
@@ -310,6 +313,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "time": MessageLookupByLibrary.simpleMessage("Час"),
     "today": MessageLookupByLibrary.simpleMessage("Сьогодні"),
     "todoList": MessageLookupByLibrary.simpleMessage("Список справ"),
+    "translatedUnit": m13,
     "tuesday": MessageLookupByLibrary.simpleMessage("Вт"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("В"),
     "turnOnNotifications": MessageLookupByLibrary.simpleMessage(

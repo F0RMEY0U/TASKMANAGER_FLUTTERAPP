@@ -4,9 +4,9 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../generated/l10n.dart';
 
 Future<Color?> showColorSelectionDialog(
-    BuildContext context, {
-      required Color initialColor,
-    }) {
+  BuildContext context, {
+  required Color initialColor,
+}) {
   return showModalBottomSheet<Color>(
     context: context,
     isScrollControlled: true,
@@ -14,9 +14,7 @@ Future<Color?> showColorSelectionDialog(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (context) {
-      return ColorSelectionDialog(
-        initialColor: initialColor,
-      );
+      return ColorSelectionDialog(initialColor: initialColor);
     },
   );
 }
@@ -24,10 +22,7 @@ Future<Color?> showColorSelectionDialog(
 class ColorSelectionDialog extends StatefulWidget {
   final Color initialColor;
 
-  const ColorSelectionDialog({
-    super.key,
-    required this.initialColor,
-  });
+  const ColorSelectionDialog({super.key, required this.initialColor});
 
   @override
   State<ColorSelectionDialog> createState() => _ColorSelectionDialogState();
@@ -102,24 +97,26 @@ class _ColorSelectionDialogState extends State<ColorSelectionDialog> {
   }
 
   Widget _buildCustomColorPicker() {
-    return Card(
-      key: const ValueKey('custom_picker'),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: ColorPicker(
-          pickerColor: _currentColor,
-          onColorChanged: (color) {
-            setState(() => _currentColor = color);
-          },
-          pickerAreaHeightPercent: 0.8,
-          displayThumbColor: true,
-          paletteType: PaletteType.hueWheel,
-          labelTypes: const [ColorLabelType.hex],
-          hexInputBar: true,
-        ),
-      ),
-    );
+        return Card(
+          key: const ValueKey('custom_picker'),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: ColorPicker(
+              pickerColor: _currentColor,
+              onColorChanged: (color) {
+                setState(() => _currentColor = color);
+              },
+              pickerAreaHeightPercent: 0.8,
+              displayThumbColor: true,
+              paletteType: PaletteType.hueWheel,
+              labelTypes: const [ColorLabelType.hex],
+              hexInputBar: true,
+            ),
+          ),
+        );
   }
 }

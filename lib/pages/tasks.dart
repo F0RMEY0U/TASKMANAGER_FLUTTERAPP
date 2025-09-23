@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
@@ -10,6 +11,7 @@ import '../classes/taskmanager.dart';
 import '../classes/repeat_settings.dart';
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
+import '../widgets/design_dialog.dart';
 import '../widgets/date_picker.dart';
 import '../widgets/repeat_dialog.dart';
 import '../widgets/notif_dialog.dart';
@@ -18,6 +20,7 @@ import '../notifications/notifications.dart';
 import 'package:marquee/marquee.dart';
 import '../widgets/reward_screen.dart';
 import '../widgets/color_picker.dart';
+
 
 void _showDeleteConfirmationDialog(
   BuildContext context,
@@ -90,7 +93,8 @@ void _showDeleteConfirmationDialog(
                 isDestructiveAction: true,
                 onPressed: () {
                   taskManager.deleteTask(
-                    context , task.id,
+                    context,
+                    task.id,
                     deleteAllSeries: deleteAllSeries,
                   );
                   Navigator.pop(context);
@@ -124,7 +128,7 @@ String _getRemainingDays(
     if (days == 0) {
       return S.of(context).overdue;
     }
-    return S.of(context).overdueBy(-days, _getDayWord(context, -days));
+    return S.of(context).overdue;
   } else if (days == 0) {
     if (hours == 0) {
       return S.of(context).lessThanAnHour;
@@ -917,6 +921,61 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
     );
   }
 
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+    required bool isPrimary,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onPressed();
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: isPrimary
+                ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isPrimary
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey.shade400,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isPrimary
+                    ? Theme.of(context).colorScheme.primary
+                    : Colors.grey.shade600,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: isPrimary
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.grey.shade600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildColorPicker() {
     if (_colorOptions.isEmpty) {
       return const SizedBox.shrink();
@@ -925,121 +984,208 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 16.0, right: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    S.of(context).design,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withAlpha(25),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.palette,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
+                      ),
                     ),
-                  ),
-                  GestureDetector(
+                    const SizedBox(width: 12),
+                    Text(
+                      S.of(context).design,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                AnimatedScale(
+                  scale: _noColorSelected ? 1.05 : 1.0,
+                  duration: const Duration(milliseconds: 200),
+                  child: GestureDetector(
                     onTap: () {
                       setState(() {
                         _noColorSelected = !_noColorSelected;
                       });
+                      HapticFeedback.lightImpact();
                     },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: _noColorSelected,
-                          onChanged: (bool? value) {
-                            setState(() {
-                              _noColorSelected = value ?? false;
-                            });
-                          },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _noColorSelected
+                            ? Theme.of(
+                                context,
+                              ).colorScheme.primary.withAlpha(25)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: _noColorSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.grey.shade300,
                         ),
-                        Text(
-                          S.of(context).noColor.toUpperCase(),
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontWeight: FontWeight.bold,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: _noColorSelected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(3),
+                              border: Border.all(
+                                color: _noColorSelected
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Colors.grey.shade400,
+                              ),
+                            ),
+                            child: _noColorSelected
+                                ? const Icon(
+                                    Icons.check,
+                                    color: Colors.white,
+                                    size: 12,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            S.of(context).noColor.toUpperCase(),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                return SizeTransition(
+                  sizeFactor: CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeInOutCubic,
+                  ),
+                  axisAlignment: -1.0,
+                  child: child,
+                );
+              },
+              child: !_noColorSelected
+                  ? Column(
+                      key: const ValueKey('color-picker-content'),
+                      children: [
+                        const SizedBox(height: 20),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.grey.shade800.withAlpha(80)
+                                : Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: _colorOptions.asMap().entries.map((
+                              entry,
+                            ) {
+                              final index = entry.key;
+                              final color = entry.value;
+                              final isSelected =
+                                  _selectedColor.toARGB32() == color.toARGB32();
+                              return GestureDetector(
+                                onTap: () {
+                                  setState(() => _selectedColor = color);
+                                  HapticFeedback.selectionClick();
+                                },
+                                child: AnimatedContainer(
+                                  duration: Duration(
+                                    milliseconds: 200 + (index * 50),
+                                  ),
+                                  curve: Curves.elasticOut,
+                                  width: isSelected ? 44 : 36,
+                                  height: isSelected ? 44 : 36,
+                                  decoration: BoxDecoration(
+                                    color: color,
+                                    shape: BoxShape.circle,
+                                    border: isSelected
+                                        ? Border.all(
+                                            color:
+                                                Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? Colors.white
+                                                : Colors.black,
+                                            width: 2,
+                                          )
+                                        : null,
+                                  ),
+                                  child: AnimatedScale(
+                                    scale: isSelected ? 1.0 : 0.0,
+                                    duration: const Duration(milliseconds: 200),
+                                    child: isSelected
+                                        ? const Icon(
+                                            Icons.check,
+                                            color: Colors.white,
+                                            size: 20,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
                           ),
                         ),
-                        Padding(padding: const EdgeInsets.all(8.0)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (!_noColorSelected) ...[
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 8.0,
-                  horizontal: 8.0,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: _colorOptions.map((color) {
-                    final isSelected =
-                        _selectedColor.toARGB32() == color.toARGB32();
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedColor = color),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: isSelected
-                              ? Border.all(
-                                  color:
-                                      Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? Colors.white
-                                      : Colors.black,
-                                  width: 1.5,
-                                )
-                              : null,
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _buildActionButton(
+                              icon: Icons.add,
+                              label: S.of(context).custom,
+                              onPressed: _pickCustomColor,
+                              isPrimary: true,
+                            ),
+                            const SizedBox(width: 16),
+                            _buildActionButton(
+                              icon: Icons.refresh,
+                              label: S.of(context).reset,
+                              onPressed: _resetPalette,
+                              isPrimary: false,
+                            ),
+                          ],
                         ),
-                        child: isSelected
-                            ? const Icon(
-                                Icons.check,
-                                color: Colors.white,
-                                size: 20,
-                              )
-                            : null,
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  TextButton(
-                    onPressed: _pickCustomColor,
-                    child: Text(
-                      S.of(context).custom,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: _resetPalette,
-                    child: Text(
-                      S.of(context).reset,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                      ],
+                    )
+                  : const SizedBox.shrink(key: ValueKey('empty')),
+            ),
           ],
         ),
       ),
@@ -1199,9 +1345,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
   }
 
   void _showNotificationPicker() {
-    final currentSetting = widget.task.getNotificationSettingForDate(
-      widget.task.date,
-    );
+    final currentSetting = widget.task.getNotificationSettingForDate(widget.task.date);
 
     int customValue = 1;
     String customType = S.of(context).hours;
@@ -1226,7 +1370,8 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
         final newNotificationSetting = newSettings.isEnabled
             ? newSettings.selection
             : null;
-        TaskManager().updateTaskNotification(context,
+        TaskManager().updateTaskNotification(
+          context,
           widget.task.id,
           newNotificationSetting,
         );
@@ -1281,9 +1426,14 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 icon: Icon(
                   widget.task.getNotificationSettingForDate(widget.task.date) !=
                           null
-                      ? Icons.notifications_active
-                      : Icons.notifications_off,
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_off_outlined,
                   size: 22,
+                  color:
+                      widget.task.getNotificationSettingForDate(widget.task.date,) !=
+                          null
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.grey,
                 ),
                 onPressed: _showNotificationPicker,
               ),
@@ -1309,7 +1459,6 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Date and progress block
             Row(
               children: [
                 Container(
@@ -1736,7 +1885,11 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
               padding: const EdgeInsets.all(16),
               child: ElevatedButton(
                 onPressed: () {
-                  TaskManager().markTaskCompleted(context, widget.task.id, true);
+                  TaskManager().markTaskCompleted(
+                    context,
+                    widget.task.id,
+                    true,
+                  );
                   if (!mounted) return;
                   Navigator.pop(context, true);
                   Navigator.of(context).push(
@@ -1774,6 +1927,11 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   late final TextEditingController _todoController;
   final List<TodoItem> _todos = [];
   late DateTime _selectedDate;
+
+  late final locale = Localizations.localeOf(context).languageCode;
+
+  late final DateFormat _dateFormatter = DateFormat.yMMMMd(locale);
+
   String _selectedHour = DateTime.now().hour.toString().padLeft(2, '0');
   String _selectedMinute = DateTime.now().minute.toString().padLeft(2, '0');
   TimeOfDay _selectedTime = TimeOfDay.now();
@@ -1837,39 +1995,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     }
   }
 
-  void _pickCustomColor() async {
-    final Color? pickedColor = await showColorSelectionDialog(
-      context,
-      initialColor: _selectedColor,
-    );
-    if (pickedColor != null) {
-      _replaceColorInSlot(pickedColor);
-    }
-  }
-
-  void _replaceColorInSlot(Color color) {
-    if (_colorOptions.any((c) => c.toARGB32() == color.toARGB32())) {
-      setState(() => _selectedColor = color);
-      return;
-    }
-    setState(() {
-      _colorOptions.insert(0, color);
-      if (_colorOptions.length > _defaultColors.length) {
-        _colorOptions.removeLast();
-      }
-      _selectedColor = color;
-    });
-    _saveColorPalette();
-  }
-
-  void _resetPalette() {
-    setState(() {
-      _colorOptions = List.from(_defaultColors);
-      _selectedColor = _colorOptions.first;
-    });
-    _saveColorPalette();
-  }
-
   Future<void> _saveColorPalette() async {
     final prefs = await SharedPreferences.getInstance();
     try {
@@ -1879,22 +2004,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       await prefs.setStringList(_colorPaletteKey, colorStrings);
     } catch (e) {
       // Handle error
-    }
-  }
-
-  Future<void> _pickImage() async {
-    final String? path = await ImageUtils.pickAndResizeImage(
-      context: context,
-      maxWidth: 900,
-      quality: 85,
-    );
-    if (path != null) {
-      setState(() {
-        _backgroundImagePath = path;
-      });
-      if (mounted) {
-        await ImageUtils.precacheFileImage(context, path, targetWidth: 900);
-      }
     }
   }
 
@@ -1952,7 +2061,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   }
 
   void _pickDate() async {
-    final DateTime? picked = await showDatePicker(
+    final DateTime? picked = await showStyledDatePicker(
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime.now(),
@@ -1971,97 +2080,379 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
 
     showDialog(
       context: context,
+      barrierDismissible: true,
       builder: (BuildContext context) {
         final FixedExtentScrollController hourController =
             FixedExtentScrollController(initialItem: initialHour);
         final FixedExtentScrollController minuteController =
             FixedExtentScrollController(initialItem: initialMinute);
 
-        return AlertDialog(
-          contentPadding: EdgeInsets.zero,
-          content: Container(
-            width: 300,
-            height: 300,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: ListWheelScrollView.useDelegate(
-                    controller: hourController,
-                    itemExtent: 50,
-                    useMagnifier: true,
-                    magnification: 1.5,
-                    onSelectedItemChanged: (index) {
-                      setState(() {
-                        _selectedHour = (index % 24).toString().padLeft(2, '0');
-                        _selectedTime = TimeOfDay(
-                          hour: int.parse(_selectedHour),
-                          minute: int.parse(_selectedMinute),
-                        );
-                      });
-                    },
-                    childDelegate: ListWheelChildLoopingListDelegate(
-                      children: List.generate(24, (index) {
-                        return Center(
-                          child: Text(
-                            index.toString().padLeft(2, '0'),
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                        );
-                      }),
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              child: Container(
+                width: 340,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).dialogBackgroundColor,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
                     ),
-                  ),
+                  ],
                 ),
-                const Text(':', style: TextStyle(fontSize: 30)),
-                Expanded(
-                  child: ListWheelScrollView.useDelegate(
-                    controller: minuteController,
-                    itemExtent: 50,
-                    useMagnifier: true,
-                    magnification: 1.5,
-                    onSelectedItemChanged: (index) {
-                      setState(() {
-                        _selectedMinute = (index % 60).toString().padLeft(
-                          2,
-                          '0',
-                        );
-                      });
-                    },
-                    childDelegate: ListWheelChildLoopingListDelegate(
-                      children: List.generate(60, (index) {
-                        return Center(
-                          child: Text(
-                            index.toString().padLeft(2, '0'),
-                            style: const TextStyle(fontSize: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                            Theme.of(context).primaryColor.withValues(alpha: 0.05),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(24),
+                          topRight: Radius.circular(24),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.schedule_outlined,
+                              color: Theme.of(context).primaryColor,
+                              size: 24,
+                            ),
                           ),
-                        );
-                      }),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  S.of(context).selectTime,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Center(
+                              child: Container(
+                                height: 60,
+                                margin: const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Theme.of(context).primaryColor.withValues(alpha: 0.08),
+                                      Theme.of(context).primaryColor.withValues(alpha: 0.12),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.2),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            height: 220,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: ListWheelScrollView.useDelegate(
+                                    controller: hourController,
+                                    itemExtent: 60,
+                                    useMagnifier: true,
+                                    magnification: 1.3,
+                                    diameterRatio: 1.8,
+                                    physics: const FixedExtentScrollPhysics(),
+                                    onSelectedItemChanged: (index) {
+                                      HapticFeedback.selectionClick();
+                                      setDialogState(() {
+                                        _selectedHour = (index % 24)
+                                            .toString()
+                                            .padLeft(2, '0');
+                                        _selectedTime = TimeOfDay(
+                                          hour: int.parse(_selectedHour),
+                                          minute: int.parse(_selectedMinute),
+                                        );
+                                      });
+                                    },
+                                    childDelegate: ListWheelChildLoopingListDelegate(
+                                      children: List.generate(24, (index) {
+                                        final hour = index.toString().padLeft(
+                                          2,
+                                          '0',
+                                        );
+                                        final isSelected =
+                                            hour == _selectedHour;
+                                        return AnimatedContainer(
+                                          duration: const Duration(milliseconds: 200),
+                                          curve: Curves.easeOut,
+                                          child: Center(
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
+                                              decoration: isSelected
+                                                  ? BoxDecoration(
+                                                borderRadius: BorderRadius.circular(8),
+                                              )
+                                                  : null,
+                                              child: Text(
+                                                hour,
+                                                style: TextStyle(
+                                                  fontSize: isSelected ? 26 : 22,
+                                                  fontWeight: isSelected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  letterSpacing: 0.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 50,
+                                  child: Center(
+                                    child: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Text(
+                                        ':',
+                                        style: TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: ListWheelScrollView.useDelegate(
+                                    controller: minuteController,
+                                    itemExtent: 50,
+                                    useMagnifier: true,
+                                    magnification: 1.3,
+                                    diameterRatio: 1.8,
+                                    physics: const FixedExtentScrollPhysics(),
+                                    onSelectedItemChanged: (index) {
+                                      HapticFeedback.selectionClick();
+                                      setDialogState(() {
+                                        _selectedMinute = (index % 60)
+                                            .toString()
+                                            .padLeft(2, '0');
+                                        _selectedTime = TimeOfDay(
+                                          hour: int.parse(_selectedHour),
+                                          minute: int.parse(_selectedMinute),
+                                        );
+                                      });
+                                    },
+                                    childDelegate: ListWheelChildLoopingListDelegate(
+                                      children: List.generate(60, (index) {
+                                        final minute = index.toString().padLeft(
+                                          2,
+                                          '0',
+                                        );
+                                        final isSelected =
+                                            minute == _selectedMinute;
+                                        return AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 200,
+                                          ),
+                                          curve: Curves.easeOut,
+                                          child: Center(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
+                                              decoration: isSelected
+                                                  ? BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
+                                                  : null,
+                                              child: Text(
+                                                minute,
+                                                style: TextStyle(
+                                                  fontSize: isSelected
+                                                      ? 26
+                                                      : 22,
+                                                  fontWeight: isSelected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  letterSpacing: 0.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TextButton(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              Navigator.pop(context);
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: Theme.of(
+                                    context,
+                                  ).dividerColor.withValues(alpha: 0.3),
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              S.of(context).cancel,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.color
+                                    ?.withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Theme.of(context).primaryColor,
+                                  Theme.of(context,).primaryColor.withValues(alpha: 0.8),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(
+                                    context,
+                                  ).primaryColor.withValues(alpha: 0.3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                setState(() {
+                                  _selectedTime = TimeOfDay(
+                                    hour: int.parse(_selectedHour),
+                                    minute: int.parse(_selectedMinute),
+                                  );
+                                });
+                                Navigator.pop(context);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_rounded,
+                                    size: 20,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    S.of(context).done,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(S.of(context).cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _selectedTime = TimeOfDay(
-                    hour: int.parse(_selectedHour),
-                    minute: int.parse(_selectedMinute),
-                  );
-                });
-                Navigator.pop(context);
-              },
-              child: Text(S.of(context).done),
-            ),
-          ],
+              ),
+            );
+          },
         );
       },
     );
@@ -2127,9 +2518,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       widget.onTaskCreated(task);
     } catch (e) {
       if (mounted) {
-        print('${S.of(context).errorCreatingTask}: $e');
-      }
-      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${S.of(context).errorCreatingTask}: $e'),
@@ -2158,14 +2546,48 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     return '${date.day} ${monthNames[date.month - 1]} ${date.year}';
   }
 
+  void _showDesignPanel() {
+    return showDesignPanel(
+      context,
+      initialSettings: DesignSettings(
+        backgroundImagePath: _backgroundImagePath,
+        selectedColor: _selectedColor,
+        noColorSelected: _noColorSelected,
+      ),
+      colorOptions: _colorOptions,
+      onSettingsChanged: (newSettings) {
+        setState(() {
+          _backgroundImagePath = newSettings.backgroundImagePath;
+          _selectedColor = newSettings.selectedColor;
+          _noColorSelected = newSettings.noColorSelected;
+        });
+      },
+      onPaletteChanged: (newPalette) {
+        setState(() {
+          _colorOptions = newPalette;
+        });
+        _saveColorPalette();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(S.of(context).createTask),
         elevation: 0,
+        scrolledUnderElevation: 0,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         actions: [
+          IconButton(
+            tooltip: S.of(context).design,
+            onPressed: _showDesignPanel,
+            icon: const Icon(Icons.palette_outlined),
+            color: !_noColorSelected
+                ? Theme.of(context).colorScheme.primary
+                : Colors.grey,
+          ),
           IconButton(
             tooltip: S.of(context).repeatSettings,
             onPressed: _showRepeatSettingsDialog,
@@ -2237,8 +2659,11 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                       color: Colors.blue,
                     ),
                     title: Text(
-                      _getFormattedDate(context, _selectedDate),
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                      _dateFormatter.format(_selectedDate),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
                     ),
                     trailing: TextButton(
                       onPressed: _showTimePicker,
@@ -2342,37 +2767,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
               ),
             ),
             const SizedBox(height: 24),
-            _buildColorPicker(),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.image_outlined),
-                title: Text(
-                  _backgroundImagePath == null
-                      ? S.of(context).selectBackgroundImage
-                      : S.of(context).imageSelected,
-                ),
-                subtitle: _backgroundImagePath != null
-                    ? Text(
-                        _backgroundImagePath!.split('/').last,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      )
-                    : null,
-                trailing: _backgroundImagePath != null
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, color: Colors.red),
-                        onPressed: () =>
-                            setState(() => _backgroundImagePath = null),
-                      )
-                    : null,
-                onTap: _pickImage,
-              ),
-            ),
           ],
         ),
       ),
@@ -2392,135 +2786,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
             S.of(context).createTaskButton,
             style: TextStyle(fontSize: 16),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildColorPicker() {
-    if (_colorOptions.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 16.0, right: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    S.of(context).design,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _noColorSelected = !_noColorSelected;
-                      });
-                    },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: _noColorSelected,
-                          onChanged: (bool? value) {
-                            setState(() {
-                              _noColorSelected = value ?? false;
-                            });
-                          },
-                        ),
-                        Text(
-                          S.of(context).noColor.toUpperCase(),
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Padding(padding: const EdgeInsets.all(8.0)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (!_noColorSelected) ...[
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 8.0,
-                  horizontal: 8.0,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: _colorOptions.map((color) {
-                    final isSelected =
-                        _selectedColor.toARGB32() == color.toARGB32();
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedColor = color),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: isSelected
-                              ? Border.all(
-                                  color:
-                                      Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? Colors.white
-                                      : Colors.black,
-                                  width: 1.5,
-                                )
-                              : null,
-                        ),
-                        child: isSelected
-                            ? const Icon(
-                                Icons.check,
-                                color: Colors.white,
-                                size: 20,
-                              )
-                            : null,
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  TextButton(
-                    onPressed: _pickCustomColor,
-                    child: Text(
-                      S.of(context).custom,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: _resetPalette,
-                    child: Text(
-                      S.of(context).reset,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
         ),
       ),
     );

@@ -101,7 +101,7 @@ class _AllEventsSidebarState extends State<AllEventsSidebar> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.inbox_outlined,
-                        size: 60, color: Colors.grey.shade400),
+                        size: 70, color: Colors.grey.shade400),
                     const SizedBox(height: 16),
                     Text(
                       S.of(context).noEvents,

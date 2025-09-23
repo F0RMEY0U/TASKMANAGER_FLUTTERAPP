@@ -1029,9 +1029,9 @@ class S {
     return Intl.message('End', name: 'endTime', desc: '', args: []);
   }
 
-  /// `in`
+  /// `at`
   String get eventDate {
-    return Intl.message('in', name: 'eventDate', desc: '', args: []);
+    return Intl.message('at', name: 'eventDate', desc: '', args: []);
   }
 
   /// `Congratulations!`
@@ -1400,6 +1400,21 @@ class S {
       desc: '',
       args: [],
     );
+  }
+
+  /// `{value} {translatedUnit} before`
+  String translatedUnit(Object value, Object translatedUnit) {
+    return Intl.message(
+      '$value $translatedUnit before',
+      name: 'translatedUnit',
+      desc: '',
+      args: [value, translatedUnit],
+    );
+  }
+
+  /// `Select time`
+  String get selectTime {
+    return Intl.message('Select time', name: 'selectTime', desc: '', args: []);
   }
 }
 

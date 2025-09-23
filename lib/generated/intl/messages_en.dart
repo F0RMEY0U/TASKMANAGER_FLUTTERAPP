@@ -54,6 +54,9 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m12(completed, total) =>
       "${completed}/${total} tasks completed";
 
+  static String m13(value, translatedUnit) =>
+      "${value} ${translatedUnit} before";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "addAtLeastOneTodo": MessageLookupByLibrary.simpleMessage(
@@ -165,7 +168,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "event": MessageLookupByLibrary.simpleMessage("Event"),
     "eventAdded": MessageLookupByLibrary.simpleMessage("Event added!"),
-    "eventDate": MessageLookupByLibrary.simpleMessage("in"),
+    "eventDate": MessageLookupByLibrary.simpleMessage("at"),
     "eventEnded": MessageLookupByLibrary.simpleMessage("Ended"),
     "eventName": MessageLookupByLibrary.simpleMessage("Title"),
     "eventStarted": MessageLookupByLibrary.simpleMessage("Started"),
@@ -282,6 +285,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectBackgroundImage": MessageLookupByLibrary.simpleMessage(
       "Select Image",
     ),
+    "selectTime": MessageLookupByLibrary.simpleMessage("Select time"),
     "september": MessageLookupByLibrary.simpleMessage("September"),
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
     "specifiedTimes": MessageLookupByLibrary.simpleMessage(
@@ -300,6 +304,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "time": MessageLookupByLibrary.simpleMessage("Time"),
     "today": MessageLookupByLibrary.simpleMessage("Today"),
     "todoList": MessageLookupByLibrary.simpleMessage("To-Do List"),
+    "translatedUnit": m13,
     "tuesday": MessageLookupByLibrary.simpleMessage("Tue"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("T"),
     "turnOnNotifications": MessageLookupByLibrary.simpleMessage(

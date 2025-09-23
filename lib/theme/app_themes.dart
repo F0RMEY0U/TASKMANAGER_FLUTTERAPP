@@ -33,11 +33,58 @@ class AppThemes {
         ),
       ),
     ),
+    datePickerTheme: DatePickerThemeData(
+      headerBackgroundColor: const Color(0xFF8B7B6B).withValues(alpha: 0.1),
+      headerHeadlineStyle: GoogleFonts.inter(
+        fontSize: 34,
+        fontWeight: FontWeight.bold,
+        color: Colors.deepPurple.shade300,
+      ),
+      headerHelpStyle: GoogleFonts.inter(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+      dayStyle: GoogleFonts.inter(
+        fontSize: 18,
+        fontWeight: FontWeight.w500,
+      ),
+      weekdayStyle: GoogleFonts.inter(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: Colors.deepPurple.shade300,
+      ),
+      yearStyle: GoogleFonts.inter(
+        fontSize: 18,
+        fontWeight: FontWeight.bold,
+      ),
+      todayBackgroundColor: WidgetStateProperty.all(Colors.deepPurple.shade300.withValues(alpha: 0.2)),
+      todayForegroundColor: WidgetStateProperty.all(Colors.deepPurple.shade300),
+      todayBorder: BorderSide(color: Colors.deepPurple.shade300, width: 1.5),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24.0),
+      ),
+      confirmButtonStyle: TextButton.styleFrom(
+        foregroundColor: Colors.deepPurple.shade300,
+        textStyle: GoogleFonts.inter(
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
+      ),
+      cancelButtonStyle: TextButton.styleFrom(
+        foregroundColor: Colors.grey.shade700.withValues(alpha: 0.7),
+        textStyle: GoogleFonts.inter(
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
+      ),
+    ),
   );
 
   static final ThemeData darkTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
+    primaryColor: Colors.grey.shade700,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Colors.blue,
       brightness: Brightness.dark,
@@ -45,6 +92,54 @@ class AppThemes {
     appBarTheme: const AppBarTheme(
       elevation: 0,
       centerTitle: false,
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: const Color(0xFF1E1E1E),
+      headerBackgroundColor: Colors.blue.shade300.withValues(alpha: 0.1),
+      headerForegroundColor: Colors.white,
+      headerHeadlineStyle: GoogleFonts.inter(
+        fontSize: 34,
+        fontWeight: FontWeight.bold,
+        color: Colors.blue.shade300,
+      ),
+      headerHelpStyle: GoogleFonts.inter(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+      dayStyle: GoogleFonts.inter(
+        fontSize: 18,
+        fontWeight: FontWeight.w500,
+      ),
+      weekdayStyle: GoogleFonts.inter(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: Colors.blue.shade300,
+      ),
+      yearStyle: GoogleFonts.inter(
+        fontSize: 18,
+        fontWeight: FontWeight.bold,
+      ),
+      todayBackgroundColor: WidgetStateProperty.all(Colors.blue.shade300.withValues(alpha: 0.2)),
+      todayForegroundColor: WidgetStateProperty.all(Colors.blue.shade300),
+      todayBorder: BorderSide(color: Colors.blue.shade300, width: 1.5),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24.0),
+      ),
+      confirmButtonStyle: TextButton.styleFrom(
+        foregroundColor: Colors.blue.shade300,
+        textStyle: GoogleFonts.inter(
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
+      ),
+      cancelButtonStyle: TextButton.styleFrom(
+        foregroundColor: Colors.white.withValues(alpha: 0.7),
+        textStyle: GoogleFonts.inter(
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
+      ),
     ),
   );
 }

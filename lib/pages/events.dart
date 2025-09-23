@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../classes/event.dart';
 import '../classes/eventmanager.dart';
@@ -153,7 +154,9 @@ class _DateSelectorState extends State<DateSelector> {
 }
 
 class EventPage extends StatefulWidget {
-  const EventPage({super.key});
+  final DateTime? selectedDate;
+  
+  const EventPage({super.key, this.selectedDate});
 
   @override
   State<EventPage> createState() => _EventPageState();
@@ -241,6 +244,7 @@ class _EventPageState extends State<EventPage> {
         ),
         centerTitle: true,
         elevation: 0,
+        scrolledUnderElevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
@@ -349,6 +353,52 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     _controller.dispose();
     super.dispose();
   }
+  
+  String _getTranslatedNotificationString(BuildContext context, String setting) {
+    final s = S.of(context);
+
+    if (setting.isEmpty) {
+      return s.offNotifications;
+    }
+
+    switch (setting) {
+      case 'За 15 минут':
+        return s.fifteen_min;
+      case 'За 30 минут':
+        return s.thirty_min;
+      case 'За 1 час':
+        return s.one_hour;
+      case 'За 1 день':
+        return s.one_day;
+    }
+    final parts = setting.replaceFirst('За ', '').split(' ');
+    if (parts.length == 2) {
+      final value = int.tryParse(parts[0]);
+      final russianUnit = parts[1];
+
+      if (value != null) {
+        final logicTypes = ['минут', 'часов', 'дней', 'недель'];
+        
+        final displayTypes = [
+          s.notif_minutes, 
+          s.notif_hours, 
+          s.notif_days, 
+          s.notif_weeks,
+        ];
+
+        final index = logicTypes.indexOf(russianUnit);
+
+        if (index != -1) {
+          final translatedUnit = displayTypes[index];
+
+          return S.of(context).translatedUnit(value, translatedUnit);
+        }
+      }
+    }
+    return setting;
+  }
+
+
 
   void _changeColor() async {
     final Color? pickedColor = await showColorSelectionDialog(
@@ -408,14 +458,17 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
   void _showNotificationPicker(Event event) {
     final notificationStrings = NotificationStrings.from(context);
     final currentSetting = event.notificationSetting;
-    int customValue = 10;
-    String customType = 'минут';
+    int tempValue = 10;
+    String tempType = 'минут';
 
     if (currentSetting.isNotEmpty) {
-      final parts = currentSetting.replaceFirst('За ', '').split(' ');
-      if (parts.length == 2 && int.tryParse(parts[0]) != null) {
-        customValue = int.parse(parts[0]);
-        customType = parts[1];
+      final predefined = ['За 15 минут', 'За 30 минут', 'За 1 час', 'За 1 день'];
+      if (!predefined.contains(currentSetting)) {
+          final parts = currentSetting.replaceFirst('За ', '').split(' ');
+          if (parts.length == 2 && int.tryParse(parts[0]) != null) {
+            tempValue = int.parse(parts[0]);
+            tempType = parts[1];
+          }
       }
     }
 
@@ -423,9 +476,9 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
       context,
       initialSettings: NotificationSettingsData(
         isEnabled: currentSetting.isNotEmpty,
-        selection: currentSetting.isEmpty ? 'За 10 минут' : currentSetting,
-        customValue: customValue,
-        customType: customType,
+        selection: currentSetting,
+        customValue: tempValue,
+        customType: tempType,
       ),
       onSettingsChanged: (newSettings) {
         final newNotificationSetting = newSettings.isEnabled
@@ -827,10 +880,9 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                           color: isCompleted ? subTextColor : secondaryIconColor,
                         ),
                         const SizedBox(width: 8),
+                        // ИЗМЕНЕНИЕ ЗДЕСЬ
                         Text(
-                          event.notificationSetting.isNotEmpty
-                              ? event.notificationSetting
-                              : S.of(context).offNotifications,
+                          _getTranslatedNotificationString(context, event.notificationSetting),
                           style: TextStyle(
                             fontSize: 14,
                             color: subTextColor,
@@ -1077,6 +1129,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
 
     showDialog(
       context: context,
+      barrierDismissible: true,
       builder: (BuildContext context) {
         DateTime tempTime = initialTime;
         final hourController = FixedExtentScrollController(
@@ -1086,102 +1139,351 @@ class _CreateEventPageState extends State<CreateEventPage> {
           initialItem: initialTime.minute,
         );
 
-        return AlertDialog(
-          contentPadding: EdgeInsets.zero,
-          content: Container(
-            width: 200,
-            height: 300,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: ListWheelScrollView.useDelegate(
-                    controller: hourController,
-                    itemExtent: 50,
-                    useMagnifier: true,
-                    magnification: 1.5,
-                    onSelectedItemChanged: (index) {
-                      tempTime = DateTime(
-                        tempTime.year,
-                        tempTime.month,
-                        tempTime.day,
-                        index,
-                        tempTime.minute,
-                      );
-                    },
-                    childDelegate: ListWheelChildLoopingListDelegate(
-                      children: List.generate(
-                        24,
-                        (i) => Center(
-                          child: Text(
-                            i.toString().padLeft(2, '0'),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              child: Container(
+                width: 340,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).dialogBackgroundColor,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                            Theme.of(context).primaryColor.withValues(alpha: 0.05),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(24),
+                          topRight: Radius.circular(24),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                const Text(':', style: TextStyle(fontSize: 30)),
-                Expanded(
-                  child: ListWheelScrollView.useDelegate(
-                    controller: minuteController,
-                    itemExtent: 50,
-                    useMagnifier: true,
-                    magnification: 1.5,
-                    onSelectedItemChanged: (index) {
-                      tempTime = DateTime(
-                        tempTime.year,
-                        tempTime.month,
-                        tempTime.day,
-                        tempTime.hour,
-                        index,
-                      );
-                    },
-                    childDelegate: ListWheelChildLoopingListDelegate(
-                      children: List.generate(
-                        60,
-                        (i) => Center(
-                          child: Text(
-                            i.toString().padLeft(2, '0'),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              isStartTime ? Icons.schedule_outlined : Icons.schedule_outlined,
+                              size: 24,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  S.of(context).selectTime,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Center(
+                              child: Container(
+                                height: 60,
+                                margin: const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Theme.of(context).primaryColor.withValues(alpha: 0.08),
+                                      Theme.of(context).primaryColor.withValues(alpha: 0.12),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.2),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            height: 220,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: ListWheelScrollView.useDelegate(
+                                    controller: hourController,
+                                    itemExtent: 60,
+                                    useMagnifier: true,
+                                    magnification: 1.3,
+                                    diameterRatio: 1.8,
+                                    physics: const FixedExtentScrollPhysics(),
+                                    onSelectedItemChanged: (index) {
+                                      HapticFeedback.selectionClick();
+                                      setDialogState(() {
+                                        tempTime = DateTime(
+                                          tempTime.year,
+                                          tempTime.month,
+                                          tempTime.day,
+                                          index,
+                                          tempTime.minute,
+                                        );
+                                      });
+                                    },
+                                    childDelegate: ListWheelChildLoopingListDelegate(
+                                      children: List.generate(24, (index) {
+                                        final hour = index.toString().padLeft(2, '0');
+                                        final isSelected = index == tempTime.hour;
+
+                                        return AnimatedContainer(
+                                          duration: const Duration(milliseconds: 200),
+                                          curve: Curves.easeOut,
+                                          child: Center(
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
+                                              decoration: isSelected
+                                                  ? BoxDecoration(
+                                                borderRadius: BorderRadius.circular(8),
+                                              )
+                                                  : null,
+                                              child: Text(
+                                                hour,
+                                                style: TextStyle(
+                                                  fontSize: isSelected ? 26 : 22,
+                                                  fontWeight: isSelected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  letterSpacing: 0.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 50,
+                                  child: Center(
+                                    child: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Text(
+                                        ':',
+                                        style: TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: ListWheelScrollView.useDelegate(
+                                    controller: minuteController,
+                                    itemExtent: 60,
+                                    useMagnifier: true,
+                                    magnification: 1.3,
+                                    diameterRatio: 1.8,
+                                    physics: const FixedExtentScrollPhysics(),
+                                    onSelectedItemChanged: (index) {
+                                      HapticFeedback.selectionClick();
+                                      setDialogState(() {
+                                        tempTime = DateTime(
+                                          tempTime.year,
+                                          tempTime.month,
+                                          tempTime.day,
+                                          tempTime.hour,
+                                          index,
+                                        );
+                                      });
+                                    },
+                                    childDelegate: ListWheelChildLoopingListDelegate(
+                                      children: List.generate(60, (index) {
+                                        final minute = index.toString().padLeft(2, '0');
+                                        final isSelected = index == tempTime.minute;
+
+                                        return AnimatedContainer(
+                                          duration: const Duration(milliseconds: 200),
+                                          curve: Curves.easeOut,
+                                          child: Center(
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
+                                              decoration: isSelected
+                                                  ? BoxDecoration(
+                                                borderRadius: BorderRadius.circular(8),
+                                              )
+                                                  : null,
+                                              child: Text(
+                                                minute,
+                                                style: TextStyle(
+                                                  fontSize: isSelected ? 26 : 22,
+                                                  fontWeight: isSelected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  letterSpacing: 0.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              Navigator.pop(context);
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              S.of(context).cancel,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Theme.of(context).primaryColor,
+                                  Theme.of(context).primaryColor.withValues(alpha: 0.8),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                setState(() {
+                                  if (isStartTime) {
+                                    _startTime = tempTime;
+                                    if (_endTime != null && _endTime!.isBefore(_startTime)) {
+                                      _endTime = _startTime.add(const Duration(hours: 1));
+                                    }
+                                  } else {
+                                    _endTime = tempTime;
+                                  }
+                                });
+                                Navigator.pop(context);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_rounded,
+                                    size: 20,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    S.of(context).done,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(S.of(context).cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  if (isStartTime) {
-                    _startTime = tempTime;
-                    if (_endTime != null && _endTime!.isBefore(_startTime)) {
-                      _endTime = _startTime.add(const Duration(hours: 1));
-                    }
-                  } else {
-                    _endTime = tempTime;
-                  }
-                });
-                Navigator.pop(context);
-              },
-              child: Text(S.of(context).done),
-            ),
-          ],
+              ),
+            );
+          },
         );
       },
     );
   }
-
   void _showNotificationPicker() {
     showNotificationSettingsDialog(
       context,
@@ -1311,7 +1613,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
                     ),
                     title: Text(
                       _dateFormatter.format(_selectedDate),
-                      style: const TextStyle(fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     onTap: _pickDate,
                   ),
@@ -1405,96 +1707,182 @@ class _CreateEventPageState extends State<CreateEventPage> {
     );
   }
 
-  Widget _buildColorPicker() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle(S.of(context).colorAndBackground),
-        const SizedBox(height: 8),
-        Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+    required bool isPrimary,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onPressed();
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: isPrimary
+                ? Theme.of(context).primaryColor.withValues(alpha: 0.1)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isPrimary
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey.shade400,
+            ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: 12.0,
-              horizontal: 8.0,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: _colorOptions.map((color) {
-                final isSelected =
-                    _selectedColor.toARGB32() == color.toARGB32();
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedColor = color;
-                    });
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: isSelected
-                          ? Border.all(
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black,
-                              width: 1.5,
-                            )
-                          : null,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(40),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: isSelected
-                        ? const Icon(Icons.check, color: Colors.white, size: 20)
-                        : null,
-                  ),
-                );
-              }).toList(),
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isPrimary
+                    ? Theme.of(context).colorScheme.primary
+                    : Colors.grey.shade600,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: isPrimary
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.grey.shade600,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+      ),
+    );
+  }
+
+  Widget _buildColorPicker() {
+    if (_colorOptions.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
           children: [
-            TextButton(
-              onPressed: _pickCustomColor,
-              child: Text(
-                S.of(context).custom,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.palette,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      S.of(context).design,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+              const SizedBox(height: 20),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey.shade800.withValues(alpha: 0.3)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: _colorOptions.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final color = entry.value;
+                    final isSelected =
+                        _selectedColor.toARGB32() == color.toARGB32();
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() => _selectedColor = color);
+                        HapticFeedback.selectionClick();
+                      },
+                      child: AnimatedContainer(
+                        duration: Duration(milliseconds: 200 + (index * 50)),
+                        curve: Curves.elasticOut,
+                        width: isSelected ? 44 : 36,
+                        height: isSelected ? 44 : 36,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: isSelected
+                              ? Border.all(
+                            color:
+                            Theme.of(context).brightness ==
+                                Brightness.dark
+                                ? Colors.white
+                                : Colors.black,
+                            width: 2,
+                          )
+                              : null,
+                        ),
+                        child: AnimatedScale(
+                          scale: isSelected ? 1.0 : 0.8,
+                          duration: const Duration(milliseconds: 200),
+                          child: isSelected
+                              ? const Icon(
+                            Icons.check,
+                            color: Colors.white,
+                            size: 20,
+                          )
+                              : null,
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: _resetPalette,
-              child: Text(
-                S.of(context).reset,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                  color: Colors.grey.shade600,
-                ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildActionButton(
+                    icon: Icons.add,
+                    label: S.of(context).custom,
+                    onPressed: _pickCustomColor,
+                    isPrimary: true,
+                  ),
+                  const SizedBox(width: 16),
+                  _buildActionButton(
+                    icon: Icons.refresh,
+                    label: S.of(context).reset,
+                    onPressed: _resetPalette,
+                    isPrimary: false,
+                  ),
+                ],
               ),
-            ),
           ],
         ),
-      ],
+      ),
     );
   }
 

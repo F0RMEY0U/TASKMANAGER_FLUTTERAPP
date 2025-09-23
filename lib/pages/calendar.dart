@@ -7,8 +7,12 @@ import '../classes/eventmanager.dart';
 import '../generated/l10n.dart';
 import 'events.dart';
 import 'tasks.dart';
+import 'package:flutter/cupertino.dart';
 import '../classes/notif_strings.dart';
-import 'day_details.dart';
+import '../widgets/task_card.dart';
+import '../widgets/event_card.dart';
+import 'dart:ui';
+
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -24,30 +28,57 @@ class _CalendarPageState extends State<CalendarPage> {
   StreamSubscription? _taskSubscription;
   StreamSubscription? _eventSubscription;
 
-  List<Task> _allCalendarTasks = [];
-  List<Event> _allCalendarEvents = [];
+  Map<int, List<Task>> _tasksByDay = {};
+  Map<int, List<Event>> _eventsByDay = {};
+
+  DateTime? _overlayDate;
+  Offset _overlayPosition = Offset.zero;
+  Size _overlayCellSize = Size.zero;
 
   @override
   void initState() {
     super.initState();
-    _loadAllTasks();
+    _loadAndGroupDataForMonth();
 
     _taskSubscription = _taskManager.onChange.listen((_) {
       if (mounted) {
-        setState(() {
-          _loadAllTasks();
-        });
+        _loadAndGroupDataForMonth();
       }
     });
 
     _eventSubscription = _eventManager.onChange.listen((_) {
-      if (mounted) setState(() {});
+      if (mounted) {
+        _loadAndGroupDataForMonth();
+      }
     });
   }
 
-  void _loadAllTasks() {
-    _allCalendarTasks = _taskManager.getAllTasksForCalendar();
-    _allCalendarEvents = _eventManager.getAllEvents();
+  Future<void> _loadAndGroupDataForMonth() async {
+    final allCalendarTasks = _taskManager.getAllTasksForCalendar();
+    final allCalendarEvents = _eventManager.getAllEvents();
+
+    final newTasksByDay = <int, List<Task>>{};
+    for (var task in allCalendarTasks) {
+      if (task.date.year == _selectedDate.year &&
+          task.date.month == _selectedDate.month) {
+        (newTasksByDay[task.date.day] ??= []).add(task);
+      }
+    }
+
+    final newEventsByDay = <int, List<Event>>{};
+    for (var event in allCalendarEvents) {
+      if (event.date.year == _selectedDate.year &&
+          event.date.month == _selectedDate.month) {
+        (newEventsByDay[event.date.day] ??= []).add(event);
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _tasksByDay = newTasksByDay;
+        _eventsByDay = newEventsByDay;
+      });
+    }
   }
 
   @override
@@ -57,17 +88,46 @@ class _CalendarPageState extends State<CalendarPage> {
     super.dispose();
   }
 
+  void _changeMonth(int monthIncrement) {
+    setState(() {
+      _selectedDate = DateTime(
+        _selectedDate.year,
+        _selectedDate.month + monthIncrement,
+        1,
+      );
+      _loadAndGroupDataForMonth();
+    });
+  }
+
+  void _showDetailsOverlay(DateTime date, BuildContext cellContext) {
+    final renderBox = cellContext.findRenderObject() as RenderBox;
+    final position = renderBox.localToGlobal(Offset.zero);
+    final size = renderBox.size;
+
+    setState(() {
+      _overlayDate = date;
+      _overlayPosition = position;
+      _overlayCellSize = size;
+    });
+  }
+
+  void _hideDetailsOverlay() {
+    setState(() {
+      _overlayDate = null;
+    });
+  }
+
   void _showAddTaskDialog() {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     if (_selectedDate.isBefore(todayStart)) {
-      showDialog(
+      showCupertinoDialog(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => CupertinoAlertDialog(
           title: Text(S.of(context).addTaskErr),
           content: Text(S.of(context).addTaskPastDate),
           actions: [
-            TextButton(
+            CupertinoDialogAction(
               onPressed: () => Navigator.pop(context),
               child: Text(S.of(context).ok.toUpperCase()),
             ),
@@ -96,13 +156,13 @@ class _CalendarPageState extends State<CalendarPage> {
     final notificationStrings = NotificationStrings.from(context);
 
     if (_selectedDate.isBefore(todayStart)) {
-      showDialog(
+      showCupertinoDialog(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => CupertinoAlertDialog(
           title: Text(S.of(context).addEventErr),
           content: Text(S.of(context).addEventPastDate),
           actions: [
-            TextButton(
+            CupertinoDialogAction(
               onPressed: () => Navigator.pop(context),
               child: Text(S.of(context).ok.toUpperCase()),
             ),
@@ -122,31 +182,6 @@ class _CalendarPageState extends State<CalendarPage> {
               context,
             ).showSnackBar(SnackBar(content: Text(S.of(context).eventAdded)));
           },
-        ),
-      ),
-    );
-  }
-
-  void _navigateToDayDetails(DateTime date) {
-    final notificationStrings = NotificationStrings.from(context);
-    final tasksForDay = _allCalendarTasks
-        .where((task) => DateUtils.isSameDay(task.date, date))
-        .toList();
-    final eventsForDay = _allCalendarEvents
-        .where((event) => DateUtils.isSameDay(event.date, date))
-        .toList();
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DayDetailsPage(
-          date: date,
-          tasks: tasksForDay,
-          events: eventsForDay,
-          onTaskCompleted: (taskId) =>
-              _taskManager.markTaskCompleted(context, taskId, true),
-          onTaskDeleted: (taskId) => _taskManager.deleteTask(context, taskId),
-          onEventDeleted: (eventId) => _eventManager.deleteEvent(eventId, strings: notificationStrings),
         ),
       ),
     );
@@ -173,21 +208,49 @@ class _CalendarPageState extends State<CalendarPage> {
         ),
         centerTitle: true,
         elevation: 0,
+        scrolledUnderElevation: 0,
       ),
-      body: Column(
+      body: Stack(
         children: [
-          _buildMonthHeader(),
-          _buildWeekdaysHeader(),
-          const SizedBox(height: 8),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: _buildCalendarGrid(),
-            ),
+          Column(
+            children: [
+              _buildMonthHeader(),
+              _buildWeekdaysHeader(),
+              const SizedBox(height: 8),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: _buildCalendarGrid(),
+                ),
+              ),
+              _buildBottomNavBar(),
+            ],
           ),
+          if (_overlayDate != null)
+            _DayDetailsOverlay(
+              key: ValueKey(_overlayDate),
+              date: _overlayDate!,
+              position: _overlayPosition,
+              cellSize: _overlayCellSize,
+              tasks: _tasksByDay[_overlayDate!.day] ?? [],
+              events: _eventsByDay[_overlayDate!.day] ?? [],
+              onClose: _hideDetailsOverlay,
+              onTaskDeleted: (taskId) =>
+                  _taskManager.deleteTask(context, taskId),
+              onEventDeleted: (eventId) {
+                final notificationStrings = NotificationStrings.from(context);
+                _eventManager.deleteEvent(eventId,
+                    strings: notificationStrings);
+              },
+              onDateSelected: (date) {
+                setState(() {
+                  _selectedDate = date;
+                  _hideDetailsOverlay();
+                });
+              },
+            ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNavBar(),
     );
   }
 
@@ -199,15 +262,7 @@ class _CalendarPageState extends State<CalendarPage> {
         children: [
           IconButton(
             icon: const Icon(Icons.chevron_left),
-            onPressed: () {
-              setState(() {
-                _selectedDate = DateTime(
-                  _selectedDate.year,
-                  _selectedDate.month - 1,
-                  1,
-                );
-              });
-            },
+            onPressed: () => _changeMonth(-1),
           ),
           Text(
             '${_getMonthName(_selectedDate.month)} ${_selectedDate.year}',
@@ -215,15 +270,7 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right),
-            onPressed: () {
-              setState(() {
-                _selectedDate = DateTime(
-                  _selectedDate.year,
-                  _selectedDate.month + 1,
-                  1,
-                );
-              });
-            },
+            onPressed: () => _changeMonth(1),
           ),
         ],
       ),
@@ -278,21 +325,25 @@ class _CalendarPageState extends State<CalendarPage> {
         }
 
         final date = DateTime(year, month, dayOffset + 1);
-        final tasks = _allCalendarTasks
-            .where((task) => DateUtils.isSameDay(task.date, date))
-            .toList();
-        final events = _allCalendarEvents
-            .where((event) => DateUtils.isSameDay(event.date, date))
-            .toList();
+        final tasks = _tasksByDay[date.day] ?? [];
+        final events = _eventsByDay[date.day] ?? [];
 
-        return _CalendarDayCell(
-          date: date,
-          isSelected: DateUtils.isSameDay(_selectedDate, date),
-          isToday: DateUtils.isSameDay(DateTime.now(), date),
-          tasks: tasks,
-          events: events,
-          onTap: () => setState(() => _selectedDate = date),
-          onLongPress: () => _navigateToDayDetails(date),
+        return Builder(
+          builder: (cellContext) {
+            return _CalendarDayCell(
+              date: date,
+              isSelected: DateUtils.isSameDay(_selectedDate, date),
+              isToday: DateUtils.isSameDay(DateTime.now(), date),
+              tasks: tasks,
+              events: events,
+              onTap: () => setState(() => _selectedDate = date),
+              onLongPress: () {
+                if (tasks.isNotEmpty || events.isNotEmpty) {
+                  _showDetailsOverlay(date, cellContext);
+                }
+              },
+            );
+          },
         );
       },
     );
@@ -379,7 +430,7 @@ class _CalendarDayCell extends StatelessWidget {
   final List<Task> tasks;
   final List<Event> events;
   final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final VoidCallback? onLongPress;
 
   const _CalendarDayCell({
     required this.date,
@@ -388,7 +439,7 @@ class _CalendarDayCell extends StatelessWidget {
     required this.tasks,
     required this.events,
     required this.onTap,
-    required this.onLongPress,
+    this.onLongPress,
   });
 
   @override
@@ -399,13 +450,14 @@ class _CalendarDayCell extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       onLongPress: hasItems ? onLongPress : null,
+      borderRadius: BorderRadius.circular(8),
       child: Container(
         decoration: BoxDecoration(
           color: isSelected
               ? colorScheme.primary
               : isToday
-              ? colorScheme.primary.withAlpha(30)
-              : Colors.transparent,
+                  ? colorScheme.primary.withAlpha(30)
+                  : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Column(
@@ -418,8 +470,8 @@ class _CalendarDayCell extends StatelessWidget {
                   color: isSelected
                       ? colorScheme.onPrimary
                       : isToday
-                      ? colorScheme.primary
-                      : colorScheme.onSurface,
+                          ? colorScheme.primary
+                          : colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -427,7 +479,7 @@ class _CalendarDayCell extends StatelessWidget {
             if (hasItems)
               Expanded(
                 child: ListView(
-                  physics: const NeverScrollableScrollPhysics(),
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   children: [
                     ...tasks.map((task) => _TaskItem(task: task)),
@@ -444,18 +496,15 @@ class _CalendarDayCell extends StatelessWidget {
 
 class _TaskItem extends StatelessWidget {
   final Task task;
-
   const _TaskItem({required this.task});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final itemColor = task.color != null
-        ? Color(task.color!)
-        : colorScheme.primary;
-    final onColor = itemColor.computeLuminance() > 0.5
-        ? Colors.black87
-        : Colors.white;
+    final itemColor =
+        task.color != null ? Color(task.color!) : colorScheme.primary;
+    final onColor =
+        itemColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
@@ -484,15 +533,13 @@ class _TaskItem extends StatelessWidget {
 
 class _EventItem extends StatelessWidget {
   final Event event;
-
   const _EventItem({required this.event});
 
   @override
   Widget build(BuildContext context) {
     final itemColor = Color(event.color);
-    final onColor = itemColor.computeLuminance() > 0.5
-        ? Colors.black87
-        : Colors.white;
+    final onColor =
+        itemColor.computeLuminance() > 0.7 ? Colors.black87 : Colors.white;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
@@ -518,3 +565,214 @@ class _EventItem extends StatelessWidget {
     );
   }
 }
+
+class _DayDetailsOverlay extends StatefulWidget {
+  final DateTime date;
+  final Offset position;
+  final Size cellSize;
+  final List<Task> tasks;
+  final List<Event> events;
+  final VoidCallback onClose;
+  final Function(String)? onTaskDeleted;
+  final Function(String)? onEventDeleted;
+  final Function(DateTime) onDateSelected;
+
+  const _DayDetailsOverlay({
+    super.key,
+    required this.date,
+    required this.position,
+    required this.cellSize,
+    required this.tasks,
+    required this.events,
+    required this.onClose,
+    this.onTaskDeleted,
+    this.onEventDeleted,
+    required this.onDateSelected,
+  });
+
+  @override
+  State<_DayDetailsOverlay> createState() => _DayDetailsOverlayState();
+}
+
+class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 250),
+      vsync: this,
+    );
+    _animation =
+        CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    _controller.reverse().then((_) {
+      if (mounted) {
+        widget.onClose();
+      }
+    });
+  }
+
+  String _getWeekdayName(BuildContext context, int weekday) {
+    return [
+      S.of(context).monday,
+      S.of(context).tuesday,
+      S.of(context).wednesday,
+      S.of(context).thursday,
+      S.of(context).friday,
+      S.of(context).saturday,
+      S.of(context).sunday,
+    ][weekday - 1];
+  }
+
+    @override
+  Widget build(BuildContext context) {
+    final screenSize = MediaQuery.of(context).size;
+
+return Stack(
+  children: [
+    Positioned.fill(
+      child: GestureDetector(
+        onTap: _close,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: 6.0, 
+            sigmaY: 6.0,
+          ),
+          child: Container(
+            color: Colors.black.withValues(alpha: 0.3),
+          ),
+        ),
+      ),
+    ),
+        Center(
+          child: FadeTransition(
+            opacity: _animation,
+            child: ScaleTransition(
+              alignment: Alignment.center,
+              scale: _animation,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _buildDateCard(context),
+                  const SizedBox(width: 16),
+                  _buildListCard(context, screenSize),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final cardSize = (MediaQuery.of(context).size.width * 0.25).clamp(120.0, 160.0);
+
+    return Material(
+      elevation: 8,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: cardSize,
+        height: cardSize,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              _getWeekdayName(context, widget.date.weekday),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${widget.date.day}',
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${widget.date.year}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  Widget _buildListCard(BuildContext context, Size screenSize) {
+    final theme = Theme.of(context);
+    final cardWidth = (screenSize.width * 0.5).clamp(220.0, 450.0);
+    final cardMaxHeight = (screenSize.height * 0.7).clamp(300.0, 600.0);
+
+    return Material(
+      elevation: 8,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: cardWidth,
+        constraints: BoxConstraints(
+          maxHeight: cardMaxHeight,
+        ),
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          shrinkWrap: true,
+          children: [
+            if (widget.tasks.isNotEmpty) ...[
+              Text(
+                S.of(context).tasks,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              ...widget.tasks.map((task) => TaskCard(
+                    task: task,
+                    onTaskDeleted: widget.onTaskDeleted,
+                  )),
+              const SizedBox(height: 16),
+            ],
+            if (widget.events.isNotEmpty) ...[
+              Text(
+                S.of(context).events,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              ...widget.events.map((event) => EventCard(
+                    event: event,
+                    onEventDeleted: widget.onEventDeleted,
+                  )),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+

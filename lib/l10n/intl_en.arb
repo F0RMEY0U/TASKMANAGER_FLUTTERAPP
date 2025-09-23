@@ -147,7 +147,7 @@
   "eventEnded": "Ended",
   "endTimeCondition": "The end time cannot be earlier than the start time",
   "endTime": "End",
-  "eventDate": "in",
+  "eventDate": "at",
   "congrats": "Congratulations!",
   "completedTask": "You've completed the task",
   "continueReward": "Continue",
@@ -200,5 +200,7 @@
   "notificationEventWillStart": "Event will start",
   "notificationEventStarted": "Event started",
   "notificationEventEnded": "Event ended",
-  "notificationEndTime": "End time"
+  "notificationEndTime": "End time",
+  "translatedUnit": "{value} {translatedUnit} before",
+  "selectTime": "Select time"
 }

@@ -38,38 +38,53 @@ class TaskCard extends StatelessWidget {
             ),
           );
         },
-        child: ListTile(
-          leading: Icon(
-            task.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: leadingIconColor,
-            size: 24,
-          ),
-          title: Text(
-            task.title,
-            style: TextStyle(
-              decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-              color: textColor,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          subtitle: task.notes.isNotEmpty
-            ? Text(
-                task.notes,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+       child: Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+    child: Row(
+      children: [
+        Icon(
+          task.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
+          color: leadingIconColor,
+          size: 20,
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                task.title, maxLines: 1,
                 style: TextStyle(
-                  color: subtitleColor,
-                  fontSize: 12,
+                  decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+                  color: textColor,
+                  fontWeight: FontWeight.w500,
                 ),
-              )
-            : null,
-          trailing: Icon(
-            Icons.chevron_right,
-            color: trailingIconColor, 
-            size: 20,
+              ),
+              if (task.notes.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  task.notes,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: subtitleColor,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-      ),
+        const SizedBox(width: 16),
+        Icon(
+          Icons.chevron_right,
+          color: trailingIconColor,
+          size: 20,
+        ),
+      ],
+    ),
+  ),
+)
     );
-  }
-}
+}     
+}          

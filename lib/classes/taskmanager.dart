@@ -8,6 +8,9 @@ import '../notifications/notifications.dart';
 import '../classes/repeat_settings.dart';
 import 'notif_strings.dart';
 
+DateTime addDays(DateTime date, int days) {
+  return DateTime(date.year, date.month, date.day + days);
+}
 class TaskManager {
   static final TaskManager _instance = TaskManager._internal();
   factory TaskManager() => _instance;
@@ -37,7 +40,7 @@ class TaskManager {
     jsonEncode(_tasks.map((task) => task.toJson()).toList());
     await _prefs.setString(_storageKey, encoded);
     _changeController.add(true);
-    notifyListeners(); // Добавим уведомление здесь для надежности
+    notifyListeners();
   }
 
   void notifyChanges() {
@@ -93,21 +96,7 @@ class TaskManager {
 
   Future<void> addTask(BuildContext context, Task task) async {
     _tasks.add(task);
-    if (task.repeatSettings != null &&
-        task.repeatSettings!.repeatType != RepeatType.none) {
-      await _scheduleNextNotification(context, task);
-    } else if (task.notificationSetting != null) {
-      // Создаем NotificationStrings из контекста
-      final strings = NotificationStrings.from(context);
-      await LocalNotifications.showTaskNotification(
-        taskId: task.id,
-        taskTitle: task.title,
-        taskDescription: task.notes,
-        taskTime: task.date,
-        notificationSetting: task.notificationSetting!,
-        strings: strings, // Передаем локализованные строки
-      );
-    }
+    await _scheduleNextNotification(context, task);
     await saveTasks();
   }
 
@@ -119,9 +108,6 @@ class TaskManager {
   StreamController<bool>.broadcast();
   Stream<bool> get onChange => _changeController.stream;
 
-  // =======================================================================
-  // ИЗМЕНЕНИЕ №1: Логика отображения задач исправлена
-  // =======================================================================
   List<Task> getAllTasks() {
     final List<Task> occurrencesToShow = [];
     final now = DateTime.now();
@@ -142,11 +128,11 @@ class TaskManager {
               preSearchDate, task.date, task.repeatSettings!)) {
             validOccurrencesCount++;
           }
-          preSearchDate = preSearchDate.add(const Duration(days: 1));
+          preSearchDate = addDays(preSearchDate, 1);
         }
 
         while (!upcomingFound &&
-            searchDate.isBefore(now.add(const Duration(days: 365 * 2)))) {
+            searchDate.isBefore(now.add(const Duration(days: 365 * 5)))) {
           if (task.repeatSettings!.endCondition == EndCondition.date &&
               searchDate.isAfter(task.repeatSettings!.endDate!)) {
             break;
@@ -172,11 +158,10 @@ class TaskManager {
               upcomingFound = true;
             }
           }
-          searchDate = searchDate.add(const Duration(days: 1));
+          searchDate = addDays(searchDate, 1);
         }
 
         for (final completedDate in task.completedOccurrences) {
-          // ИСПРАВЛЕНИЕ ЗДЕСЬ: Добавляем проверку, не была ли эта выполненная задача удалена (пропущена)
           bool isSkipped = task.skippedOccurrences.any((d) => DateUtils.isSameDay(d, completedDate));
           if (!isSkipped && completedDate.isAfter(now.subtract(const Duration(days: 7)))) {
             if (_isDateValidForRepeat(
@@ -196,7 +181,7 @@ class TaskManager {
   List<Task> getAllTasksForCalendar() {
     final List<Task> allOccurrences = [];
     final now = DateTime.now();
-    final lookAheadLimit = now.add(const Duration(days: 365));
+    final lookAheadLimit = now.add(const Duration(days: 365 * 5));
     final lookBehindLimit = now.subtract(const Duration(days: 30));
 
     for (final task in _tasks) {
@@ -216,7 +201,7 @@ class TaskManager {
               preSearchDate, task.date, task.repeatSettings!)) {
             validOccurrencesCount++;
           }
-          preSearchDate = preSearchDate.add(const Duration(days: 1));
+          preSearchDate = addDays(preSearchDate, 1);
         }
 
         while (searchDate.isBefore(lookAheadLimit)) {
@@ -244,7 +229,7 @@ class TaskManager {
                   .add(_createTaskInstance(task, occurrenceDate, isCompleted));
             }
           }
-          searchDate = searchDate.add(const Duration(days: 1));
+          searchDate = addDays(searchDate, 1);
         }
       }
     }
@@ -254,6 +239,10 @@ class TaskManager {
 
   Task _createTaskInstance(
       Task baseTask, DateTime occurrenceDate, bool isCompleted) {
+    // Получаем настройку уведомления для этой конкретной даты.
+    // Она может быть либо переопределенной, либо базовой.
+    final notificationSettingForDate = baseTask.getNotificationSettingForDate(occurrenceDate);
+
     return Task(
       id: '${baseTask.id}_${occurrenceDate.toIso8601String()}',
       title: baseTask.title,
@@ -264,7 +253,8 @@ class TaskManager {
           TodoItem(id: t.id, title: t.title, isCompleted: isCompleted))
           .toList(),
       manuallyCompleted: isCompleted,
-      notificationSetting: baseTask.notificationSetting,
+      // Устанавливаем актуальную настройку для этого экземпляра
+      notificationSetting: notificationSettingForDate,
       repeatSettings: baseTask.repeatSettings,
       completedOccurrences: baseTask.completedOccurrences,
       skippedOccurrences: baseTask.skippedOccurrences,
@@ -274,8 +264,8 @@ class TaskManager {
     );
   }
 
-  bool _isDateValidForRepeat(
-      DateTime dateToCheck, DateTime startDate, RepeatSettings settings) {
+
+  bool _isDateValidForRepeat(DateTime dateToCheck, DateTime startDate, RepeatSettings settings) {
     dateToCheck = DateUtils.dateOnly(dateToCheck);
     startDate = DateUtils.dateOnly(startDate);
 
@@ -283,35 +273,26 @@ class TaskManager {
 
     switch (settings.repeatType) {
       case RepeatType.daily:
-        return dateToCheck.difference(startDate).inDays % settings.interval ==
-            0;
+        return dateToCheck.difference(startDate).inDays % settings.interval == 0;
       case RepeatType.weekly:
         if (!settings.weekDays.contains(dateToCheck.weekday)) return false;
 
-        DateTime startOfWeekForStartDate =
-        startDate.subtract(Duration(days: startDate.weekday - 1));
-        DateTime startOfWeekForDateToCheck =
-        dateToCheck.subtract(Duration(days: dateToCheck.weekday - 1));
-        int weekDifference =
-        (startOfWeekForDateToCheck.difference(startOfWeekForStartDate).inDays / 7)
-            .round();
+        DateTime startOfWeekForStartDate = startDate.subtract(Duration(days: startDate.weekday - 1));
+        DateTime startOfWeekForDateToCheck = dateToCheck.subtract(Duration(days: dateToCheck.weekday - 1));
+        int weekDifference = (startOfWeekForDateToCheck.difference(startOfWeekForStartDate).inDays ~/ 7);
         return weekDifference % settings.interval == 0;
       case RepeatType.monthly:
         if (dateToCheck.day != startDate.day) return false;
-        int monthDiff = (dateToCheck.year - startDate.year) * 12 +
-            dateToCheck.month -
-            startDate.month;
+        int monthDiff = (dateToCheck.year - startDate.year) * 12 + dateToCheck.month - startDate.month;
         return monthDiff % settings.interval == 0;
       case RepeatType.yearly:
-        if (dateToCheck.day != startDate.day ||
-            dateToCheck.month != startDate.month) {
-          return false;
-        }
+        if (dateToCheck.day != startDate.day || dateToCheck.month != startDate.month) return false;
         return (dateToCheck.year - startDate.year) % settings.interval == 0;
       case RepeatType.none:
         return false;
     }
   }
+
 
   Future<void> deleteTask(BuildContext context, String taskId, {bool deleteAllSeries = false}) async {
     final baseTaskId = taskId.split('_').first;
@@ -326,8 +307,8 @@ class TaskManager {
         task.repeatSettings != null &&
         task.repeatSettings!.repeatType != RepeatType.none;
 
-    await LocalNotifications.cancelNotification(taskId);
-    await LocalNotifications.cancelNotification(baseTaskId);
+    await LocalNotifications.cancelNotifications(taskId);
+    await LocalNotifications.cancelNotifications(baseTaskId);
 
     if (deleteAllSeries || !isRepeatingInstance) {
       _tasks.removeWhere((t) => t.id == baseTaskId);
@@ -361,81 +342,62 @@ class TaskManager {
       final occurrenceDate = DateTime.tryParse(occurrenceDateString);
       if (occurrenceDate != null) {
         final dateKey = DateUtils.dateOnly(occurrenceDate).toIso8601String();
-        task.notificationOverrides[dateKey] = notificationSetting;
+
+        if (notificationSetting == task.notificationSetting) {
+          // Если новая настройка совпадает с базовой, удаляем переопределение
+          task.notificationOverrides.remove(dateKey);
+        } else {
+          task.notificationOverrides[dateKey] = notificationSetting;
+        }
       }
     } else {
       task.notificationSetting = notificationSetting;
+      // При изменении базовой настройки, есть смысл очистить все переопределения
+      task.notificationOverrides.clear();
     }
 
     await _scheduleNextNotification(context, task);
     await saveTasks();
   }
 
-  Future<DateTime?> _findNextOccurrenceDate(Task baseTask) async {
-    final now = DateTime.now();
-    DateTime searchDate = DateUtils.dateOnly(
-        baseTask.date.isBefore(now) ? now : baseTask.date);
-    int validOccurrencesCount = 0;
-
-    DateTime preSearchDate = DateUtils.dateOnly(baseTask.date);
-    while (preSearchDate.isBefore(searchDate)) {
-      if (_isDateValidForRepeat(
-          preSearchDate, baseTask.date, baseTask.repeatSettings!)) {
-        validOccurrencesCount++;
-      }
-      preSearchDate = preSearchDate.add(const Duration(days: 1));
-    }
-
-    while (searchDate.isBefore(now.add(const Duration(days: 365 * 2)))) {
-      if (baseTask.repeatSettings!.endCondition == EndCondition.date &&
-          searchDate.isAfter(baseTask.repeatSettings!.endDate!)) {
-        return null;
-      }
-
-      if (_isDateValidForRepeat(
-          searchDate, baseTask.date, baseTask.repeatSettings!)) {
-        validOccurrencesCount++;
-        if (baseTask.repeatSettings!.endCondition == EndCondition.count &&
-            validOccurrencesCount > baseTask.repeatSettings!.endCount!) {
-          return null;
-        }
-
-        bool isCompleted = baseTask.completedOccurrences
-            .any((d) => DateUtils.isSameDay(d, searchDate));
-        bool isSkipped = baseTask.skippedOccurrences
-            .any((d) => DateUtils.isSameDay(d, searchDate));
-
-        if (!isCompleted && !isSkipped) {
-          return DateTime(searchDate.year, searchDate.month, searchDate.day,
-              baseTask.date.hour, baseTask.date.minute);
-        }
-      }
-      searchDate = searchDate.add(const Duration(days: 1));
-    }
-    return null;
-  }
-
   Future<void> _scheduleNextNotification(BuildContext context, Task baseTask) async {
     await LocalNotifications.cancelNotification(baseTask.id);
+    final strings = NotificationStrings.from(context);
 
-    final nextOccurrenceDate = await _findNextOccurrenceDate(baseTask);
-
-    if (nextOccurrenceDate != null) {
-      final settingForNext =
-      baseTask.getNotificationSettingForDate(nextOccurrenceDate);
-
-      if (settingForNext != null) {
-        // Создаем NotificationStrings из контекста
-        final strings = NotificationStrings.from(context);
+    if (baseTask.repeatSettings == null || baseTask.repeatSettings!.repeatType == RepeatType.none) {
+      if (baseTask.notificationSetting != null &&
+          !baseTask.manuallyCompleted &&
+          baseTask.date.isAfter(DateTime.now())) {
         await LocalNotifications.showTaskNotification(
           taskId: baseTask.id,
           taskTitle: baseTask.title,
           taskDescription: baseTask.notes,
-          taskTime: nextOccurrenceDate,
-          notificationSetting: settingForNext,
-          strings: strings, // Передаем локализованные строки
+          taskTime: baseTask.date,
+          notificationSetting: baseTask.notificationSetting!,
+          strings: strings,
         );
       }
+      return;
+    }
+
+    final dummyTask = _createTaskInstance(baseTask, DateTime(0), false);
+    final nextOccurrence = getAllTasks().firstWhere(
+          (t) =>
+      t.id.startsWith(baseTask.id) &&
+          !t.isCompleted &&
+          t.date.isAfter(DateTime.now()),
+      orElse: () => dummyTask,
+    );
+
+    if (nextOccurrence.id != dummyTask.id && nextOccurrence.notificationSetting != null) {
+      await LocalNotifications.showTaskNotification(
+        taskId: nextOccurrence.id,
+        taskTitle: nextOccurrence.title,
+        taskDescription: nextOccurrence.notes,
+        taskTime: nextOccurrence.date,
+        notificationSetting: nextOccurrence.notificationSetting!,
+        strings: strings,
+      );
     }
   }
 

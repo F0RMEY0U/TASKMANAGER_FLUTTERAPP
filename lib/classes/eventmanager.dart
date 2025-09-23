@@ -7,6 +7,10 @@ import 'notif_strings.dart';
 import 'repeat_settings.dart';
 import '../notifications/notifications.dart';
 
+DateTime addDays(DateTime date, int days) {
+  return DateTime(date.year, date.month, date.day + days);
+}
+
 class EventManager {
   static final EventManager _instance = EventManager._internal();
   factory EventManager() => _instance;
@@ -80,7 +84,7 @@ class EventManager {
     final isRepeatingInstance = eventId.contains('_') && event.repeatSettings != null && event.repeatSettings!.repeatType != RepeatType.none;
 
     if (deleteAllSeries || !isRepeatingInstance) {
-      await LocalNotifications.cancelNotification(baseEventId);
+      await LocalNotifications.cancelNotifications(baseEventId);
       _events.removeWhere((e) => e.id == baseEventId);
     } else {
       final idParts = eventId.split('_');
@@ -133,7 +137,7 @@ class EventManager {
         DateTime searchDate = DateUtils.dateOnly(event.date);
         int validOccurrencesCount = 0;
 
-        while (searchDate.isBefore(now.add(const Duration(days: 365)))) {
+        while (searchDate.isBefore(now.add(const Duration(days: 365 * 5)))) {
           if (event.repeatSettings!.endCondition == EndCondition.date && searchDate.isAfter(event.repeatSettings!.endDate!)) {
             break;
           }
@@ -149,7 +153,7 @@ class EventManager {
               allOccurrences.add(_createEventInstance(event, searchDate, isCompleted));
             }
           }
-          searchDate = searchDate.add(const Duration(days: 1));
+          searchDate = addDays(searchDate, 1);
         }
       }
     }
@@ -191,7 +195,7 @@ class EventManager {
 
         DateTime startOfWeekForStartDate = startDate.subtract(Duration(days: startDate.weekday - 1));
         DateTime startOfWeekForDateToCheck = dateToCheck.subtract(Duration(days: dateToCheck.weekday - 1));
-        int weekDifference = (startOfWeekForDateToCheck.difference(startOfWeekForStartDate).inDays / 7).round();
+        int weekDifference = (startOfWeekForDateToCheck.difference(startOfWeekForStartDate).inDays ~/ 7);
         return weekDifference % settings.interval == 0;
       case RepeatType.monthly:
         if (dateToCheck.day != startDate.day) return false;

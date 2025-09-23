@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 
 enum RepeatType { none, daily, weekly, monthly, yearly }
-enum EndCondition { forever, count, date }
+enum EndCondition { forever , count, date }
 
 class RepeatSettings {
   RepeatType repeatType;
@@ -57,7 +57,7 @@ class RepeatSettings {
         break;
       case EndCondition.date:
         if (endDate != null) {
-          result += ', до ${DateFormat.yMMMd('ru').format(endDate!)}';
+          result += ', до ${DateFormat.yMMMd('en').format(endDate!)}';
         }
         break;
       case EndCondition.forever:

@@ -200,5 +200,7 @@
   "notificationEventWillStart": "Событие начнется",
   "notificationEventStarted": "Событие началось",
   "notificationEventEnded": "Событие завершилось",
-  "notificationEndTime": "Время окончания"
+  "notificationEndTime": "Время окончания",
+  "translatedUnit": "За {value} {translatedUnit}",
+  "selectTime": "Выберите время"
 }

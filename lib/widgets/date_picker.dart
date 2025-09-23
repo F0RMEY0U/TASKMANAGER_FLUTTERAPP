@@ -15,34 +15,30 @@ Future<DateTime?> showStyledDatePicker({
     firstDate: firstDate,
     lastDate: lastDate,
     builder: (context, child) {
-      // This builder wraps the default Date Picker with a custom theme.
       return Theme(
         data: theme.copyWith(
-          // Apply custom colors that match the app's theme.
           colorScheme: theme.colorScheme.copyWith(
-            primary: theme.colorScheme.primary, // Color for selected day
+            primary: theme.colorScheme.primary,
             onPrimary:
-            theme.colorScheme.onPrimary, // Text color on selected day
+            theme.colorScheme.onPrimary,
             surface: isDark
                 ? theme.cardColor
                 : theme
-                .scaffoldBackgroundColor, // Background of the date picker
+                .scaffoldBackgroundColor,
             onSurface:
-            theme.colorScheme.onSurface, // Color for text (days, months)
+            theme.colorScheme.onSurface,
           ),
-          // Style the dialog itself with rounded corners.
           dialogTheme: DialogThemeData(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24.0),
             ),
             backgroundColor: isDark
                 ? theme.cardColor
-                : theme.scaffoldBackgroundColor, // Dialog background
+                : theme.scaffoldBackgroundColor,
           ),
-          // Fine-tune button styles.
           textButtonTheme: TextButtonThemeData(
             style: TextButton.styleFrom(
-              foregroundColor: theme.colorScheme.primary, // OK/Cancel button text color
+              foregroundColor: theme.colorScheme.primary,
               textStyle: const TextStyle(
                 fontWeight: FontWeight.bold,
               ),

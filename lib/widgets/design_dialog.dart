@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
 import '../widgets/color_picker.dart';
@@ -15,14 +16,13 @@ class DesignSettings {
   });
 }
 
-/// Отображает панель настроек дизайна в ModalBottomSheet.
 void showDesignPanel(
-    BuildContext context, {
-      required DesignSettings initialSettings,
-      required List<Color> colorOptions,
-      required Function(DesignSettings) onSettingsChanged,
-      required Function(List<Color>) onPaletteChanged,
-    }) {
+  BuildContext context, {
+  required DesignSettings initialSettings,
+  required List<Color> colorOptions,
+  required Function(DesignSettings) onSettingsChanged,
+  required Function(List<Color>) onPaletteChanged,
+}) {
   showModalBottomSheet(
     context: context,
     builder: (context) {
@@ -36,7 +36,6 @@ void showDesignPanel(
   );
 }
 
-/// Виджет, который отображает настройки цвета и фона.
 class DesignPanel extends StatefulWidget {
   final DesignSettings initialSettings;
   final List<Color> colorOptions;
@@ -80,7 +79,6 @@ class _DesignPanelState extends State<DesignPanel> {
     _colorOptions = List.from(widget.colorOptions);
   }
 
-  /// Уведомляет родительский виджет об изменениях настроек.
   void _notifyParentAboutSettings() {
     widget.onSettingsChanged(
       DesignSettings(
@@ -97,11 +95,12 @@ class _DesignPanelState extends State<DesignPanel> {
       maxWidth: 900,
       quality: 85,
     );
+
+    if (!mounted) return;
+
     if (path != null) {
       setState(() => _backgroundImagePath = path);
-      if (mounted) {
-        await ImageUtils.precacheFileImage(context, path, targetWidth: 900);
-      }
+      await ImageUtils.precacheFileImage(context, path, targetWidth: 900);
       _notifyParentAboutSettings();
     }
   }
@@ -111,6 +110,9 @@ class _DesignPanelState extends State<DesignPanel> {
       context,
       initialColor: _selectedColor,
     );
+
+    if (!mounted) return;
+
     if (pickedColor != null) {
       _replaceColorInSlot(pickedColor);
     }
@@ -148,11 +150,24 @@ class _DesignPanelState extends State<DesignPanel> {
       padding: const EdgeInsets.all(16.0),
       child: Wrap(
         children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           _buildColorPicker(),
           const SizedBox(height: 8),
           Card(
             elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: ListTile(
               leading: const Icon(Icons.image_outlined),
               title: Text(
@@ -185,102 +200,299 @@ class _DesignPanelState extends State<DesignPanel> {
   }
 
   Widget _buildColorPicker() {
+    if (_colorOptions.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 16.0, right: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    S.of(context).design,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey),
-                  ),
-                  GestureDetector(
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme
+                            .of(context)
+                            .colorScheme
+                            .primary
+                            .withAlpha(25),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.palette,
+                        color: Theme
+                            .of(context)
+                            .colorScheme
+                            .primary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      S
+                          .of(context)
+                          .design,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                AnimatedScale(
+                  scale: _noColorSelected ? 1.05 : 1.0,
+                  duration: const Duration(milliseconds: 200),
+                  child: GestureDetector(
                     onTap: () {
-                      setState(() => _noColorSelected = !_noColorSelected);
-                      _notifyParentAboutSettings();
+                      setState(() {
+                        _noColorSelected = !_noColorSelected;
+                        _notifyParentAboutSettings();
+                      });
+                      HapticFeedback.lightImpact();
                     },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: _noColorSelected
+                            ? Theme
+                            .of(context)
+                            .colorScheme
+                            .primary
+                            .withAlpha(25)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: _noColorSelected
+                              ? Theme
+                              .of(context)
+                              .colorScheme
+                              .primary
+                              : Colors.grey.shade300,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: _noColorSelected
+                                  ? Theme
+                                  .of(context)
+                                  .colorScheme
+                                  .primary
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(3),
+                              border: Border.all(
+                                color: _noColorSelected
+                                    ? Theme
+                                    .of(context)
+                                    .colorScheme
+                                    .primary
+                                    : Colors.grey.shade400,
+                              ),
+                            ),
+                            child: _noColorSelected
+                                ? const Icon(
+                                Icons.check, color: Colors.white, size: 12)
+                                : null,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            S
+                                .of(context)
+                                .noColor
+                                .toUpperCase(),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                return SizeTransition(
+                  sizeFactor: CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeInOutCubic,
+                  ),
+                  axisAlignment: -1.0,
+                  child: child,
+                );
+              },
+              child: !_noColorSelected
+                  ? Column(
+                key: const ValueKey('color-picker-content'),
+                children: [
+                  const SizedBox(height: 20),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme
+                          .of(context)
+                          .brightness == Brightness.dark
+                          ? Colors.grey.shade800.withAlpha(80)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: _noColorSelected,
-                          onChanged: (bool? value) {
-                            setState(() => _noColorSelected = value ?? false);
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: _colorOptions
+                          .asMap()
+                          .entries
+                          .map((entry) {
+                        final index = entry.key;
+                        final color = entry.value;
+                        final isSelected = _selectedColor.toARGB32() == color.toARGB32();
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() => _selectedColor = color);
+                            HapticFeedback.selectionClick();
                             _notifyParentAboutSettings();
                           },
-                        ),
-                        Text(
-                          S.of(context).noColor.toUpperCase(),
-                          style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.bold),
-                        ),
-                        const Padding(padding: EdgeInsets.all(8.0)),
-                      ],
+                          child: AnimatedContainer(
+                            duration: Duration(
+                                milliseconds: 200 + (index * 50)),
+                            curve: Curves.elasticOut,
+                            width: isSelected ? 44 : 36,
+                            height: isSelected ? 44 : 36,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: isSelected
+                                  ? Border.all(
+                                color: Theme
+                                    .of(context)
+                                    .brightness == Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black,
+                                width: 2,
+                              )
+                                  : null,
+                            ),
+                            child: AnimatedScale(
+                              scale: isSelected ? 1.0 : 0.0,
+                              duration: const Duration(milliseconds: 200),
+                              child: isSelected
+                                  ? const Icon(
+                                  Icons.check, color: Colors.white, size: 20)
+                                  : null,
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
                   ),
-                ],
-              ),
-            ),
-            if (!_noColorSelected) ...[
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 8.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: _colorOptions.map((color) {
-                    final isSelected = _selectedColor.toARGB32() == color.toARGB32();
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() => _selectedColor = color);
-                        _notifyParentAboutSettings();
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: isSelected
-                              ? Border.all(
-                            color: Theme.of(context).brightness == Brightness.dark
-                                ? Colors.white
-                                : Colors.black,
-                            width: 1.5,
-                          )
-                              : null,
-                        ),
-                        child: isSelected ? const Icon(Icons.check, color: Colors.white, size: 20) : null,
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildActionButton(
+                        context,
+                        icon: Icons.add,
+                        label: S.of(context).custom,
+                        onPressed: _pickCustomColor,
+                        isPrimary: true,
                       ),
-                    );
-                  }).toList(),
+                      const SizedBox(width: 16),
+                      _buildActionButton(
+                        context,
+                        icon: Icons.refresh,
+                        label: S.of(context).reset,
+                        onPressed: _resetPalette,
+                        isPrimary: false,
+                      ),
+                    ],
+                  ),
+                ],
+              )
+                  : const SizedBox.shrink(key: ValueKey('empty')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton(BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+    required bool isPrimary,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onPressed();
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: isPrimary
+                ? Theme
+                .of(context)
+                .colorScheme
+                .primary
+                .withValues(alpha: 0.1)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isPrimary
+                  ? Theme
+                  .of(context)
+                  .colorScheme
+                  .primary
+                  : Colors.grey.shade400,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isPrimary
+                    ? Theme
+                    .of(context)
+                    .colorScheme
+                    .primary
+                    : Colors.grey.shade600,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: isPrimary
+                      ? Theme
+                      .of(context)
+                      .colorScheme
+                      .primary
+                      : Colors.grey.shade600,
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  TextButton(
-                    onPressed: _pickCustomColor,
-                    child: Text(S.of(context).custom, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: _resetPalette,
-                    child: Text(
-                      S.of(context).reset,
-                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey.shade600),
-                    ),
-                  ),
-                ],
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );

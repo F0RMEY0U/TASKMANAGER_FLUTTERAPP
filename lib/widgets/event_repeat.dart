@@ -350,7 +350,7 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
                   ),
                   child: Text(
                     _settings.endDate != null
-                        ? DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(_settings.endDate!)
+                        ? DateFormat.yMMMd('en').format(_settings.endDate!)
                         : S.of(context).chooseDate,
                   ),
                 ),

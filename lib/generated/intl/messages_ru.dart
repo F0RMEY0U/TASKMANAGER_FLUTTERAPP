@@ -56,6 +56,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m12(completed, total) =>
       "${completed}/${total} задач выполнено";
 
+  static String m13(value, translatedUnit) => "За ${value} ${translatedUnit}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "addAtLeastOneTodo": MessageLookupByLibrary.simpleMessage(
@@ -302,6 +304,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectBackgroundImage": MessageLookupByLibrary.simpleMessage(
       "Выберите изображение",
     ),
+    "selectTime": MessageLookupByLibrary.simpleMessage("Выберите время"),
     "september": MessageLookupByLibrary.simpleMessage("сентября"),
     "settings": MessageLookupByLibrary.simpleMessage("Настройки"),
     "specifiedTimes": MessageLookupByLibrary.simpleMessage(
@@ -322,6 +325,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "time": MessageLookupByLibrary.simpleMessage("Время"),
     "today": MessageLookupByLibrary.simpleMessage("Сегодня"),
     "todoList": MessageLookupByLibrary.simpleMessage("Список дел"),
+    "translatedUnit": m13,
     "tuesday": MessageLookupByLibrary.simpleMessage("Вт"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("В"),
     "turnOnNotifications": MessageLookupByLibrary.simpleMessage(

@@ -241,6 +241,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         centerTitle: true,
         elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       body: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, state) {

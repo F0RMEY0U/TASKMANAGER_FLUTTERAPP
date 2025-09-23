@@ -32,18 +32,18 @@ class NotificationStrings {
   factory NotificationStrings.from(context) {
     final s = S.of(context);
     return NotificationStrings(
-      reminderTitle: '🔔 ${s.notificationReminderTitle}', // "Напоминание:"
-      reminderBody: '📝 {taskDescription}\n⏰ ${s.notificationScheduledFor}: {formattedDate}', // "Запланировано на:"
-      urgentReminderTitle: '🔔 ${s.notificationUrgentReminderTitle}', // "Срочное напоминание:"
-      urgentReminderBody: '📝 {taskDescription}\n⏰ ${s.notificationTime}: {formattedDate}', // "Время:"
-      timeToStartBody: '${s.notificationTimeToStart}: {formattedDate}\n{taskDescription}', // "Время к началу:"
-      startedBody: '😱 ${s.notificationStarted}: {formattedDate}\n{taskDescription}', // "Почалось:"
-      overdueTitle: '😔 ${s.notificationTaskOverdue}', // "Задача просрочилась"
+      reminderTitle: '🔔 ${s.notificationReminderTitle}',
+      reminderBody: '📝 {taskDescription}\n⏰ ${s.notificationScheduledFor}: {formattedDate}',
+      urgentReminderTitle: '🔔 ${s.notificationUrgentReminderTitle}',
+      urgentReminderBody: '📝 {taskDescription}\n⏰ ${s.notificationTime}: {formattedDate}',
+      timeToStartBody: '${s.notificationTimeToStart}: {formattedDate}\n{taskDescription}',
+      startedBody: '😱 ${s.notificationStarted}: {formattedDate}\n{taskDescription}',
+      overdueTitle: '😔 ${s.notificationTaskOverdue}',
       overdueBody: '{taskTitle}\n{formattedDate}',
-      eventWillStartBody: '${s.notificationEventWillStart}: {formattedDate}', // "Событие начнется:"
-      eventStartedBody: '😱 ${s.notificationEventStarted}: {formattedDate}', // "Событие началось:"
-      eventEndedTitle: '${s.notificationEventEnded}: {eventTitle}', // "Событие завершилось:"
-      eventEndedBody: '${s.notificationEndTime}: {formattedEndDate}', // "Время окончания:"
+      eventWillStartBody: '${s.notificationEventWillStart}: {formattedDate}',
+      eventStartedBody: '😱 ${s.notificationEventStarted}: {formattedDate}',
+      eventEndedTitle: '${s.notificationEventEnded}: {eventTitle}',
+      eventEndedBody: '${s.notificationEndTime}: {formattedEndDate}',
     );
   }
 }

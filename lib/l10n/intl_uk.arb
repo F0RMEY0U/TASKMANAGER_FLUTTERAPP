@@ -39,9 +39,9 @@
   "weekly": "Щотижня",
   "monthly": "Щомісяця",
   "yearly": "Щороку",
-  "deleteTask": "Видалення задачу",
+  "deleteTask": "Видалення задачі",
   "deleteEvent": "Видалення події",
-  "confirmDeleteTask": "Ви дійсно хочете видалити це задачу?",
+  "confirmDeleteTask": "Ви дійсно хочете видалити цю задачу?",
   "confirmDeleteEvent": "Ви дійсно хочете видалити цю подію?",
   "deleteAllTasks": "Видалити всі задачі?",
   "deleteAllEvents": "Видалити всі події?",
@@ -147,7 +147,7 @@
   "eventEnded": "Завершилося",
   "endTimeCondition": "Час завершення не може бути раніше часу початку",
   "endTime": "Кінець",
-  "eventDate": "о",
+  "eventDate": "в",
   "congrats": "Вітаємо!",
   "completedTask": "Ви виконали задачу",
   "continueReward": "Продовжити",
@@ -200,5 +200,7 @@
   "notificationEventWillStart": "Подія розпочнеться",
   "notificationEventStarted": "Подія розпочалася",
   "notificationEventEnded": "Подія завершилася",
-  "notificationEndTime": "Час завершення"
+  "notificationEndTime": "Час завершення",
+  "translatedUnit": "За {value} {translatedUnit}",
+  "selectTime": "Оберіть час"
 }

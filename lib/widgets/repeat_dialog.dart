@@ -165,7 +165,11 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
             _buildIntervalEditor(theme, S.of(context).repeatWeeklyInterval),
             _buildWeekDaySelector(theme),
           ],
-          _buildRadioTile(theme, S.of(context).repeatMonthly, RepeatType.monthly),
+          _buildRadioTile(
+            theme,
+            S.of(context).repeatMonthly,
+            RepeatType.monthly,
+          ),
           if (_settings.repeatType == RepeatType.monthly)
             _buildIntervalEditor(theme, S.of(context).repeatMonthlyInterval),
           _buildRadioTile(theme, S.of(context).repeatYearly, RepeatType.yearly),
@@ -192,8 +196,8 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
   }
 
   Widget _buildIntervalEditor(
-      ThemeData theme,
-      String Function(int count) localizedInterval,
+    ThemeData theme,
+    String Function(int count) localizedInterval,
   ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -337,12 +341,10 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
                   }
                 },
                 child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: S.of(context).endDate,
-                  ),
+                  decoration: InputDecoration(labelText: S.of(context).endDate),
                   child: Text(
                     _settings.endDate != null
-                        ? DateFormat.yMMMd(Localizations.localeOf(context).languageCode).format(_settings.endDate!)
+                        ? DateFormat.yMMMd('en').format(_settings.endDate!)
                         : S.of(context).chooseDate,
                   ),
                 ),

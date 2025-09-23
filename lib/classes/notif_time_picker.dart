@@ -34,7 +34,7 @@ class NotificationTypePicker extends StatelessWidget {
               return Center(
                 child: Text(
                   displayTypes[index],
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                   ),
                 ),
