@@ -2527,25 +2527,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       }
     }
   }
-
-  String _getFormattedDate(BuildContext context, DateTime date) {
-    final monthNames = [
-      S.of(context).january,
-      S.of(context).february,
-      S.of(context).march,
-      S.of(context).april,
-      S.of(context).may,
-      S.of(context).june,
-      S.of(context).july,
-      S.of(context).august,
-      S.of(context).september,
-      S.of(context).october,
-      S.of(context).november,
-      S.of(context).december,
-    ];
-    return '${date.day} ${monthNames[date.month - 1]} ${date.year}';
-  }
-
+  
   void _showDesignPanel() {
     return showDesignPanel(
       context,
