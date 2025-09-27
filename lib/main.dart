@@ -33,6 +33,7 @@ Future<void> main() async {
 
 class MyApp extends StatefulWidget {
   final Locale locale;
+
   const MyApp({super.key, required this.locale});
 
   static void setLocale(BuildContext context, Locale newLocale) {
@@ -90,19 +91,45 @@ class _MyAppState extends State<MyApp> {
       DateTime nextUpdate;
 
       if (startTimeInMinutes > endTimeInMinutes) {
-        if (currentTimeInMinutes >= startTimeInMinutes || currentTimeInMinutes < endTimeInMinutes) {
-          nextUpdate = DateTime(now.year, now.month, now.day, endHour, endMinute);
+        if (currentTimeInMinutes >= startTimeInMinutes ||
+            currentTimeInMinutes < endTimeInMinutes) {
+          nextUpdate = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            endHour,
+            endMinute,
+          );
           if (nextUpdate.isBefore(now)) {
             nextUpdate = nextUpdate.add(const Duration(days: 1));
           }
         } else {
-          nextUpdate = DateTime(now.year, now.month, now.day, startHour, startMinute);
+          nextUpdate = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            startHour,
+            startMinute,
+          );
         }
       } else {
-        if (currentTimeInMinutes >= startTimeInMinutes && currentTimeInMinutes < endTimeInMinutes) {
-          nextUpdate = DateTime(now.year, now.month, now.day, endHour, endMinute);
+        if (currentTimeInMinutes >= startTimeInMinutes &&
+            currentTimeInMinutes < endTimeInMinutes) {
+          nextUpdate = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            endHour,
+            endMinute,
+          );
         } else {
-          nextUpdate = DateTime(now.year, now.month, now.day, startHour, startMinute);
+          nextUpdate = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            startHour,
+            startMinute,
+          );
           if (nextUpdate.isBefore(now)) {
             nextUpdate = nextUpdate.add(const Duration(days: 1));
           }
@@ -139,7 +166,9 @@ class _MyAppState extends State<MyApp> {
             locale: _locale,
             supportedLocales: S.delegate.supportedLocales,
             title: 'TaskManager',
-            theme: state.isDarkMode ? AppThemes.darkTheme : AppThemes.lightTheme,
+            theme: state.isDarkMode
+                ? AppThemes.darkTheme
+                : AppThemes.lightTheme,
             home: const HomePage(),
           );
         },
@@ -174,32 +203,61 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _pages[_selectedIndex],
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-            child: Container(
-              height: 70,
-              decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: Theme.of(context).primaryColorLight.withValues(alpha: 0.2),
-                  width: 1.5,
+      body: Stack(
+        children: [
+          _pages[_selectedIndex],
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: _buildFloatingNavBar(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFloatingNavBar() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+          child: Container(
+            height: 70,
+            decoration: BoxDecoration(
+              color: Theme.of(context).primaryColor.withAlpha(25),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: Theme.of(context).primaryColorLight.withAlpha(50),
+                width: 1.5,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(
+                  Icons.check_circle_outline,
+                  S.of(context).tasks,
+                  0,
                 ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildNavItem(Icons.check_circle_outline, S.of(context).tasks, 0),
-                  _buildNavItem(Icons.calendar_today_outlined, S.of(context).calendar, 1),
-                  _buildNavItem(Icons.celebration_outlined, S.of(context).events, 2),
-                  _buildNavItem(Icons.settings_outlined, S.of(context).settings, 3),
-                ],
-              ),
+                _buildNavItem(
+                  Icons.calendar_today_outlined,
+                  S.of(context).calendar,
+                  1,
+                ),
+                _buildNavItem(
+                  Icons.celebration_outlined,
+                  S.of(context).events,
+                  2,
+                ),
+                _buildNavItem(
+                  Icons.settings_outlined,
+                  S.of(context).settings,
+                  3,
+                ),
+              ],
             ),
           ),
         ),
@@ -222,7 +280,7 @@ class _HomePageState extends State<HomePage> {
           curve: Curves.easeOut,
           decoration: BoxDecoration(
             color: isSelected
-                ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15)
+                ? Theme.of(context).colorScheme.primary.withAlpha(40)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
           ),
@@ -230,24 +288,24 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 24, fontWeight: FontWeight.w500,),
+              Icon(icon, color: color, size: 24, weight: 500),
               AnimatedSize(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOut,
                 child: isSelected
                     ? Padding(
-                  padding: const EdgeInsets.only(top: 4.0),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: color,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                )
+                        padding: const EdgeInsets.only(top: 4.0),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      )
                     : const SizedBox.shrink(),
               ),
             ],

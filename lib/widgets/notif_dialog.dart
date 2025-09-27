@@ -127,26 +127,58 @@ class _NotificationSettingsDialogState
                       });
                     },
                   ),
-                  if (_enableNotifications) ...[
-                    const Divider(height: 1),
-                    _buildRadioTile(
-                      theme,
-                      S.of(context).fifteen_min,
-                      'За 15 минут',
-                    ),
-                    _buildRadioTile(
-                      theme,
-                      S.of(context).thirty_min,
-                      'За 30 минут',
-                    ),
-                    _buildRadioTile(theme, S.of(context).one_hour, 'За 1 час'),
-                    _buildRadioTile(theme, S.of(context).one_day, 'За 1 день'),
-                    ListTile(
-                      title: Text(S.of(context).custom),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _showCustomNotificationPicker,
-                    ),
-                  ],
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 400),
+                    transitionBuilder:
+                        (Widget child, Animation<double> animation) {
+                          return SizeTransition(
+                            sizeFactor: CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeInOutCubic,
+                            ),
+                            axisAlignment: -1.0,
+                            child: FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            ),
+                          );
+                        },
+                    child: _enableNotifications
+                        ? Column(
+                            key: const ValueKey(
+                              'notification-settings-content',
+                            ),
+                            children: [
+                              const Divider(height: 1),
+                              _buildRadioTile(
+                                theme,
+                                S.of(context).fifteen_min,
+                                'За 15 минут',
+                              ),
+                              _buildRadioTile(
+                                theme,
+                                S.of(context).thirty_min,
+                                'За 30 минут',
+                              ),
+                              _buildRadioTile(
+                                theme,
+                                S.of(context).one_hour,
+                                'За 1 час',
+                              ),
+                              _buildRadioTile(
+                                theme,
+                                S.of(context).one_day,
+                                'За 1 день',
+                              ),
+                              ListTile(
+                                title: Text(S.of(context).custom),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _showCustomNotificationPicker,
+                              ),
+                            ],
+                          )
+                        : const SizedBox.shrink(key: ValueKey('empty')),
+                  ),
                 ],
               ),
             ),
@@ -214,8 +246,12 @@ class _NotificationSettingsDialogState
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                            Theme.of(context).primaryColor.withValues(alpha: 0.05),
+                            Theme.of(
+                              context,
+                            ).primaryColor.withValues(alpha: 0.1),
+                            Theme.of(
+                              context,
+                            ).primaryColor.withValues(alpha: 0.05),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -307,16 +343,24 @@ class _NotificationSettingsDialogState
                                     onSelectedItemChanged: (index) {
                                       HapticFeedback.selectionClick();
                                       setDialogState(() {
-                                        tempValue = (index % (LocalNotifications.maxNotificationValues[tempType] ?? 60)) + 1;
+                                        tempValue =
+                                            (index %
+                                                (LocalNotifications
+                                                        .maxNotificationValues[tempType] ??
+                                                    60)) +
+                                            1;
                                       });
                                     },
                                     childDelegate:
                                         ListWheelChildLoopingListDelegate(
                                           children: List.generate(
-                                            LocalNotifications.maxNotificationValues[tempType] ?? 60,
+                                            LocalNotifications
+                                                    .maxNotificationValues[tempType] ??
+                                                60,
                                             (index) {
                                               final value = index + 1;
-                                              final isSelected = value == tempValue;
+                                              final isSelected =
+                                                  value == tempValue;
                                               return Center(
                                                 child: Text(
                                                   '$value',
@@ -343,19 +387,22 @@ class _NotificationSettingsDialogState
                                     onTypeChanged: (newType) {
                                       HapticFeedback.selectionClick();
                                       setDialogState(() {
-                                        final maxValueForNewType = LocalNotifications
-                                            .maxNotificationValues[newType] ??
+                                        final maxValueForNewType =
+                                            LocalNotifications
+                                                .maxNotificationValues[newType] ??
                                             60;
                                         if (tempValue > maxValueForNewType) {
                                           tempValue = maxValueForNewType;
                                           valueController.jumpToItem(
-                                              tempValue - 1);
+                                            tempValue - 1,
+                                          );
                                         }
                                         tempType = newType;
-                                      },
-                                      );
-                                    }),
-                                )],
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -390,9 +437,11 @@ class _NotificationSettingsDialogState
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                color: Theme.of(
-                                  context,
-                                ).textTheme.bodyLarge?.color?.withValues(alpha: 0.8),
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.color
+                                    ?.withValues(alpha: 0.8),
                               ),
                             ),
                           ),
@@ -426,7 +475,8 @@ class _NotificationSettingsDialogState
                                 setState(() {
                                   _customNotificationValue = tempValue;
                                   _customNotificationType = tempType;
-                                  _selectedNotification = 'За $tempValue $tempType';
+                                  _selectedNotification =
+                                      'За $tempValue $tempType';
                                   _updateAndNotify();
                                 });
                                 Navigator.pop(context);

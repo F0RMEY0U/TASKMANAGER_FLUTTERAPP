@@ -31,13 +31,10 @@ class LocalNotifications {
     final status = await Permission.notification.request();
 
     if (status.isGranted) {
-      print('[Permissions] Разрешение на уведомления получено.');
       return true;
     } else if (status.isPermanentlyDenied) {
-      print('[Permissions] Разрешение на уведомления навсегда отклонено.');
       return false;
     } else {
-      print('[Permissions] Разрешение на уведомления отклонено.');
       return false;
     }
   }
@@ -62,7 +59,6 @@ class LocalNotifications {
           }
         });
       } catch (e) {
-        print('Ошибка декодирования ID уведомлений: $e');
         _notificationIds.clear();
       }
     }
@@ -90,7 +86,6 @@ class LocalNotifications {
         try {
           tz.setLocalLocation(tz.getLocation('Europe/Kyiv'));
         } catch (e) {
-          print('Ошибка установки временной зоны: $e, используем UTC');
           tz.setLocalLocation(tz.getLocation('UTC'));
         }
 
@@ -125,7 +120,6 @@ class LocalNotifications {
           onDidReceiveNotificationResponse:
               (NotificationResponse details) async {
             if (details.payload != null) {
-              print('Получено уведомление с payload: ${details.payload}');
             }
           },
         );
@@ -134,7 +128,6 @@ class LocalNotifications {
 
         _initialized = true;
       } catch (e) {
-        print('Ошибка инициализации уведомлений: $e');
         _initialized = false;
       }
     }
@@ -167,7 +160,7 @@ class LocalNotifications {
         await androidImplementation.createNotificationChannel(eventChannel);
       }
     } catch (e) {
-      print('Ошибка создания каналов уведомлений: $e');
+    // exception
     }
   }
 
@@ -176,7 +169,6 @@ class LocalNotifications {
 
     final permissionStatus = await Permission.notification.status;
     if (!permissionStatus.isGranted) {
-      print('Уведомления не могут быть показаны: разрешение не предоставлено.');
       return false;
     }
 
@@ -184,7 +176,6 @@ class LocalNotifications {
       try {
         await init();
       } catch (e) {
-        print('Ошибка инициализации уведомлений: $e');
         return false;
       }
     }
@@ -199,13 +190,11 @@ class LocalNotifications {
         final areNotificationsEnabled = await androidImplementation
             .areNotificationsEnabled();
         if (areNotificationsEnabled != true) {
-          print('Уведомления отключены в системе');
           return false;
         }
       }
       return true;
     } catch (e) {
-      print('Ошибка проверки разрешений уведомлений: $e');
       return false;
     }
   }
@@ -241,7 +230,6 @@ class LocalNotifications {
       );
       return true;
     } catch (e) {
-      print('Ошибка отображения простого уведомления: $e');
       return false;
     }
   }
@@ -267,15 +255,12 @@ class LocalNotifications {
         }
       }
     } catch (e) {
-      print('Ошибка отмены уведомлений: $e');
+      // exception
     }
   }
 
   static Duration _parseNotificationSetting(String? setting) {
     if (setting == null || setting.isEmpty) {
-      print(
-        '[Notification] Некорректная настройка (null/empty), fallback 1 час',
-      );
       return const Duration(hours: 1);
     }
 
@@ -297,22 +282,15 @@ class LocalNotifications {
 
     final parts = normalized.split(' ');
     if (parts.length < 3) {
-      print(
-        '[Notification] Некорректный формат настройки: $setting, fallback 1 час',
-      );
       return const Duration(hours: 1);
     }
 
     final value = int.tryParse(parts[1]);
     final type = parts[2];
     if (value == null || value <= 0) {
-      print(
-        '[Notification] Некорректное значение value: $value, fallback 1 час',
-      );
       return const Duration(hours: 1);
     }
     if (!maxNotificationValues.keys.contains(type)) {
-      print('[Notification] Некорректный тип: $type, fallback 1 час');
       return const Duration(hours: 1);
     }
 
@@ -326,40 +304,32 @@ class LocalNotifications {
       case 'недель':
         return Duration(days: value * 7);
       default:
-        print('[Notification] Неизвестный тип: $type, fallback 1 час');
         return const Duration(hours: 1);
     }
   }
 
-  // Создание строки уведомления из значения и типа
   static String createNotificationString(int value, String type) {
-    // Унификация типа
     if (!maxNotificationValues.keys.contains(type)) {
-      print(
-        '[Notification] Некорректный тип при создании строки: $type, fallback минут',
-      );
       type = 'минут';
     }
     return 'За $value $type';
   }
 
-  // Проверка валидности значения уведомления
   static bool isValidNotificationValue(int value, String type) {
     final valid =
         value > 0 &&
             maxNotificationValues.keys.contains(type) &&
             value <= (maxNotificationValues[type] ?? 99);
-    if (!valid)
-      print('[Notification] Некорректное значение value/type: $value/$type');
+    if (!valid) {
+      // incorrect value 
+    }
     return valid;
   }
 
-  // Получение стандартных опций уведомлений
   static List<String> getDefaultNotificationOptions() {
     return ['За 15 минут', 'За 30 минут', 'За 1 час', 'За 1 день'];
   }
 
-  // Обновление настроек уведомления для задачи/события
   static Future<bool> updateNotificationSettings({
     required String id,
     required String title,
@@ -368,11 +338,10 @@ class LocalNotifications {
     DateTime? endTime,
     required String? notificationSetting,
     bool isTask = true,
-    required NotificationStrings strings, // Pass localized strings
+    required NotificationStrings strings,
   }) async {
     try {
       if (!await _canShowNotification()) {
-        print('[Notification] Уведомления недоступны');
         return false;
       }
 
@@ -381,7 +350,6 @@ class LocalNotifications {
       if (notificationSetting != null && notificationSetting.isNotEmpty) {
         final duration = _parseNotificationSetting(notificationSetting);
         if (duration.inMinutes < 0) {
-          print('[Notification] duration < 0, уведомление не будет создано');
           return false;
         }
 
@@ -409,8 +377,7 @@ class LocalNotifications {
         return success;
       }
       return true;
-    } catch (e, s) {
-      print('[Notification] Ошибка в updateNotificationSettings: $e\n$s');
+    } catch (e) {
       return false;
     }
   }
@@ -438,9 +405,6 @@ class LocalNotifications {
     bool isTimeBasedNotification = false,
   }) async {
     if (!await _canShowNotification()) {
-      print(
-        'Невозможно показать уведомление: не инициализировано или отключено',
-      );
       return false;
     }
 
@@ -498,9 +462,6 @@ class LocalNotifications {
               ),
             );
           } else {
-            print(
-              'Предварительное время уведомления прошло, показываем немедленно',
-            );
             final immediatePreId = _generateDeterministicId(
               taskId,
               'immediate_pre',
@@ -542,7 +503,6 @@ class LocalNotifications {
           ),
         );
       } else {
-        print('Время задачи уже прошло, показываем немедленное уведомление');
         final immediateNotificationId = _generateDeterministicId(
           taskId,
           'overdue',
@@ -570,14 +530,12 @@ class LocalNotifications {
           }
           return true;
         } catch (e) {
-          print('Ошибка при планировании уведомлений: $e');
           await cancelNotifications(taskId);
           return false;
         }
       }
       return true;
     } catch (e) {
-      print('Ошибка создания уведомления для задачи: $e');
       return false;
     }
   }
@@ -591,9 +549,6 @@ class LocalNotifications {
     String notificationSetting = 'За 10 минут',
   }) async {
     if (!await _canShowNotification()) {
-      print(
-        'Невозможно показать уведомление события: не инициализировано или отключено',
-      );
       return false;
     }
 
@@ -648,9 +603,6 @@ class LocalNotifications {
               ),
             );
           } else {
-            print(
-              'Предварительное время события прошло, показываем немедленно',
-            );
             final immediatePreId = _generateDeterministicId(
               eventId,
               'immediate_pre',
@@ -714,14 +666,12 @@ class LocalNotifications {
           }
           return true;
         } catch (e) {
-          print('Ошибка при планировании уведомлений события: $e');
           await cancelNotifications(eventId);
           return false;
         }
       }
       return true;
     } catch (e) {
-      print('Ошибка создания уведомления для события: $e');
       return false;
     }
   }
@@ -729,10 +679,9 @@ class LocalNotifications {
   static Future<void> debugPendingNotifications() async {
     final pending = await _flutterLocalNotificationsPlugin
         .pendingNotificationRequests();
-    print('Количество ожидающих уведомлений: ${pending.length}');
     for (final notification in pending) {
       print(
-        'ID: ${notification.id}, Title: ${notification.title}, Payload: ${notification.payload}',
+      'ID: ${notification.id}, Title: ${notification.title}, Payload: ${notification.payload}',
       );
     }
   }

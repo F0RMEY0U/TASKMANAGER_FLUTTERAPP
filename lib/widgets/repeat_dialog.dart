@@ -58,6 +58,17 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
     }
   }
 
+  void _updateAndNotify() {
+    final selectedDays = <int>[];
+    for (int i = 0; i < _selectedWeekDays.length; i++) {
+      if (_selectedWeekDays[i]) {
+        selectedDays.add(i + 1);
+      }
+    }
+    _settings.weekDays = selectedDays;
+    widget.onSettingsChanged(_settings);
+  }
+
   String _getSummaryText() {
     switch (_settings.repeatType) {
       case RepeatType.none:
@@ -126,24 +137,6 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
               _buildDurationOptions(theme),
             ],
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  final selectedDays = <int>[];
-                  for (int i = 0; i < _selectedWeekDays.length; i++) {
-                    if (_selectedWeekDays[i]) {
-                      selectedDays.add(i + 1);
-                    }
-                  }
-                  _settings.weekDays = selectedDays;
-
-                  widget.onSettingsChanged(_settings);
-                  Navigator.pop(context);
-                },
-                child: Text(S.of(context).done),
-              ),
-            ),
           ],
         ),
       ),
@@ -189,6 +182,7 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
         setState(() {
           _settings.repeatType = newValue!;
           _settings.interval = 1;
+          _updateAndNotify();
         });
       },
       activeColor: theme.colorScheme.primary,
@@ -214,6 +208,7 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
               onChanged: (val) {
                 setState(() {
                   _settings.interval = int.tryParse(val) ?? 1;
+                  _updateAndNotify();
                 });
               },
               decoration: InputDecoration(
@@ -251,6 +246,7 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
             if (_selectedWeekDays.every((d) => !d)) {
               _selectedWeekDays[index] = true;
             }
+            _updateAndNotify();
           });
         },
         borderRadius: BorderRadius.circular(8),
@@ -272,7 +268,10 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
             title: Text(S.of(context).infinity),
             value: EndCondition.forever,
             groupValue: _settings.endCondition,
-            onChanged: (val) => setState(() => _settings.endCondition = val!),
+            onChanged: (val) => setState(() {
+              _settings.endCondition = val!;
+              _updateAndNotify();
+            }),
           ),
           RadioListTile<EndCondition>(
             title: Text(S.of(context).specifiedTimes),
@@ -284,6 +283,7 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
                 if (_settings.endCount == null || _settings.endCount! < 2) {
                   _settings.endCount = 2;
                 }
+                _updateAndNotify();
               });
             },
           ),
@@ -297,12 +297,15 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
                   labelText: S.of(context).repeatTimes,
                 ),
                 onChanged: (val) {
-                  final repeatCount = int.tryParse(val);
-                  if (repeatCount != null && repeatCount >= 1) {
-                    _settings.endCount = repeatCount + 1;
-                  } else {
-                    _settings.endCount = 2;
-                  }
+                  setState(() {
+                    final repeatCount = int.tryParse(val);
+                    if (repeatCount != null && repeatCount >= 1) {
+                      _settings.endCount = repeatCount + 1;
+                    } else {
+                      _settings.endCount = 2;
+                    }
+                    _updateAndNotify();
+                  });
                 },
               ),
             ),
@@ -316,6 +319,7 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
                 _settings.endDate ??= widget.taskStartDate.add(
                   const Duration(days: 1),
                 );
+                _updateAndNotify();
               });
             },
           ),
@@ -337,6 +341,7 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
                   if (pickedDate != null) {
                     setState(() {
                       _settings.endDate = pickedDate;
+                      _updateAndNotify();
                     });
                   }
                 },

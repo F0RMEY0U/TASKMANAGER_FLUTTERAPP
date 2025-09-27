@@ -155,7 +155,7 @@ class _DateSelectorState extends State<DateSelector> {
 
 class EventPage extends StatefulWidget {
   final DateTime? selectedDate;
-  
+
   const EventPage({super.key, this.selectedDate});
 
   @override
@@ -261,7 +261,10 @@ class _EventPageState extends State<EventPage> {
                     builder: (context) => CreateEventPage(
                       selectedDate: picked,
                       onEventCreated: (event) async {
-                        await _eventManager.addEvent(event, strings: notificationStrings);
+                        await _eventManager.addEvent(
+                          event,
+                          strings: notificationStrings,
+                        );
                       },
                     ),
                   ),
@@ -278,12 +281,15 @@ class _EventPageState extends State<EventPage> {
           Expanded(
             child: _filteredEvents.isEmpty
                 ? Center(
-                    child: Text(
-                      S.of(context).noEventsForToday,
-                      style: TextStyle(
-                        fontSize: 20,
-                        color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w500,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 100),
+                      child: Text(
+                        S.of(context).noEventsForToday,
+                        style: TextStyle(
+                          fontSize: 20,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   )
@@ -296,12 +302,17 @@ class _EventPageState extends State<EventPage> {
                         key: ValueKey(event.id),
                         event: event,
                         onEventCompleted: (eventId) async {
-                          await _eventManager.markEventCompleted(eventId, true, strings: notificationStrings);
+                          await _eventManager.markEventCompleted(
+                            eventId,
+                            true,
+                            strings: notificationStrings,
+                          );
                         },
                         onEventDeleted: (eventId, deleteAll) async {
                           await _eventManager.deleteEvent(
                             eventId,
-                            deleteAllSeries: deleteAll, strings: notificationStrings
+                            deleteAllSeries: deleteAll,
+                            strings: notificationStrings,
                           );
                         },
                       );
@@ -336,7 +347,6 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
   late Animation<double> _animation;
   late final locale = Localizations.localeOf(context).languageCode;
 
-
   @override
   void initState() {
     super.initState();
@@ -353,8 +363,11 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     _controller.dispose();
     super.dispose();
   }
-  
-  String _getTranslatedNotificationString(BuildContext context, String setting) {
+
+  String _getTranslatedNotificationString(
+    BuildContext context,
+    String setting,
+  ) {
     final s = S.of(context);
 
     if (setting.isEmpty) {
@@ -378,11 +391,11 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
 
       if (value != null) {
         final logicTypes = ['минут', 'часов', 'дней', 'недель'];
-        
+
         final displayTypes = [
-          s.notif_minutes, 
-          s.notif_hours, 
-          s.notif_days, 
+          s.notif_minutes,
+          s.notif_hours,
+          s.notif_days,
           s.notif_weeks,
         ];
 
@@ -398,18 +411,15 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     return setting;
   }
 
-
-
   void _changeColor() async {
     final Color? pickedColor = await showColorSelectionDialog(
       context,
       initialColor: Color(widget.event.color),
     );
     if (pickedColor != null && mounted) {
-      await EventManager().updateEventDetails(
-        widget.event.id,
-        {'color': pickedColor.toARGB32()},
-      );
+      await EventManager().updateEventDetails(widget.event.id, {
+        'color': pickedColor.toARGB32(),
+      });
     }
   }
 
@@ -423,12 +433,13 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
             child: Text(S.of(context).newImage),
             onPressed: () async {
               Navigator.pop(context);
-              final path = await ImageUtils.pickAndResizeImage(context: context);
+              final path = await ImageUtils.pickAndResizeImage(
+                context: context,
+              );
               if (path != null && mounted) {
-                await EventManager().updateEventDetails(
-                  widget.event.id,
-                  {'backgroundImagePath': path},
-                );
+                await EventManager().updateEventDetails(widget.event.id, {
+                  'backgroundImagePath': path,
+                });
               }
             },
           ),
@@ -438,11 +449,10 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
               isDestructiveAction: true,
               child: Text(S.of(context).deleteImage),
               onPressed: () async {
-                Navigator.pop(context); 
-                await EventManager().updateEventDetails(
-                  widget.event.id,
-                  {'backgroundImagePath': null},
-                );
+                Navigator.pop(context);
+                await EventManager().updateEventDetails(widget.event.id, {
+                  'backgroundImagePath': null,
+                });
               },
             ),
         ],
@@ -454,7 +464,6 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     );
   }
 
-
   void _showNotificationPicker(Event event) {
     final notificationStrings = NotificationStrings.from(context);
     final currentSetting = event.notificationSetting;
@@ -462,13 +471,18 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
     String tempType = 'минут';
 
     if (currentSetting.isNotEmpty) {
-      final predefined = ['За 15 минут', 'За 30 минут', 'За 1 час', 'За 1 день'];
+      final predefined = [
+        'За 15 минут',
+        'За 30 минут',
+        'За 1 час',
+        'За 1 день',
+      ];
       if (!predefined.contains(currentSetting)) {
-          final parts = currentSetting.replaceFirst('За ', '').split(' ');
-          if (parts.length == 2 && int.tryParse(parts[0]) != null) {
-            tempValue = int.parse(parts[0]);
-            tempType = parts[1];
-          }
+        final parts = currentSetting.replaceFirst('За ', '').split(' ');
+        if (parts.length == 2 && int.tryParse(parts[0]) != null) {
+          tempValue = int.parse(parts[0]);
+          tempType = parts[1];
+        }
       }
     }
 
@@ -486,7 +500,8 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
             : '';
         EventManager().updateEventNotification(
           event.id,
-          newNotificationSetting, strings: notificationStrings
+          newNotificationSetting,
+          strings: notificationStrings,
         );
       },
     );
@@ -565,7 +580,8 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                   onPressed: () {
                     eventManager.deleteEvent(
                       event.id,
-                      deleteAllSeries: deleteAllSeries,strings: notificationStrings
+                      deleteAllSeries: deleteAllSeries,
+                      strings: notificationStrings,
                     );
                     Navigator.pop(context);
                     onDeleted?.call();
@@ -606,7 +622,9 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
   Widget build(BuildContext context) {
     final event = widget.event;
     final isCompleted = event.isCompleted;
-    final hasImage = event.backgroundImagePath != null && event.backgroundImagePath!.isNotEmpty;
+    final hasImage =
+        event.backgroundImagePath != null &&
+        event.backgroundImagePath!.isNotEmpty;
 
     final onSurfaceColor = isCompleted
         ? Theme.of(context).colorScheme.onSurface.withAlpha(150)
@@ -617,8 +635,12 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
         : Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(180);
 
     final textColor = hasImage ? Colors.white : onSurfaceColor;
-    final subTextColor = hasImage ? Colors.white.withAlpha(220) : onSurfaceColor.withAlpha(200);
-    final secondaryIconColor = hasImage ? Colors.white : Theme.of(context).colorScheme.secondary;
+    final subTextColor = hasImage
+        ? Colors.white.withAlpha(220)
+        : onSurfaceColor.withAlpha(200);
+    final secondaryIconColor = hasImage
+        ? Colors.white
+        : Theme.of(context).colorScheme.secondary;
 
     final now = DateTime.now();
     final bool hasStarted = now.isAfter(event.eventDateTime);
@@ -785,17 +807,17 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                     Icon(
                                       Icons.color_lens_outlined,
                                       size: 20,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
                                       S.of(context).changeColor,
                                       style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
                                       ),
                                     ),
                                   ],
@@ -808,17 +830,17 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                     Icon(
                                       Icons.image_outlined,
                                       size: 20,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
                                       S.of(context).changeBackground,
                                       style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
                                       ),
                                     ),
                                   ],
@@ -877,16 +899,18 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                         Icon(
                           Icons.notifications,
                           size: 16,
-                          color: isCompleted ? subTextColor : secondaryIconColor,
+                          color: isCompleted
+                              ? subTextColor
+                              : secondaryIconColor,
                         ),
                         const SizedBox(width: 8),
                         // ИЗМЕНЕНИЕ ЗДЕСЬ
                         Text(
-                          _getTranslatedNotificationString(context, event.notificationSetting),
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: subTextColor,
+                          _getTranslatedNotificationString(
+                            context,
+                            event.notificationSetting,
                           ),
+                          style: TextStyle(fontSize: 14, color: subTextColor),
                         ),
                       ],
                     ),
@@ -1075,13 +1099,9 @@ class _CreateEventPageState extends State<CreateEventPage> {
   void _createEvent() async {
     if (_titleController.text.isNotEmpty) {
       if (_endTime != null && _endTime!.isBefore(_startTime)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              S.of(context).endTimeCondition,
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(S.of(context).endTimeCondition)));
         return;
       }
 
@@ -1164,8 +1184,12 @@ class _CreateEventPageState extends State<CreateEventPage> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                            Theme.of(context).primaryColor.withValues(alpha: 0.05),
+                            Theme.of(
+                              context,
+                            ).primaryColor.withValues(alpha: 0.1),
+                            Theme.of(
+                              context,
+                            ).primaryColor.withValues(alpha: 0.05),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -1180,11 +1204,15 @@ class _CreateEventPageState extends State<CreateEventPage> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                              color: Theme.of(
+                                context,
+                              ).primaryColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
-                              isStartTime ? Icons.schedule_outlined : Icons.schedule_outlined,
+                              isStartTime
+                                  ? Icons.schedule_outlined
+                                  : Icons.schedule_outlined,
                               size: 24,
                             ),
                           ),
@@ -1207,31 +1235,44 @@ class _CreateEventPageState extends State<CreateEventPage> {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 32,
+                      ),
                       child: Stack(
                         children: [
                           Positioned.fill(
                             child: Center(
                               child: Container(
                                 height: 60,
-                                margin: const EdgeInsets.symmetric(horizontal: 16),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      Theme.of(context).primaryColor.withValues(alpha: 0.08),
-                                      Theme.of(context).primaryColor.withValues(alpha: 0.12),
+                                      Theme.of(
+                                        context,
+                                      ).primaryColor.withValues(alpha: 0.08),
+                                      Theme.of(
+                                        context,
+                                      ).primaryColor.withValues(alpha: 0.12),
                                     ],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                   ),
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
-                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.2),
+                                    color: Theme.of(
+                                      context,
+                                    ).primaryColor.withValues(alpha: 0.2),
                                     width: 1.5,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                                      color: Theme.of(
+                                        context,
+                                      ).primaryColor.withValues(alpha: 0.1),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -1266,27 +1307,39 @@ class _CreateEventPageState extends State<CreateEventPage> {
                                     },
                                     childDelegate: ListWheelChildLoopingListDelegate(
                                       children: List.generate(24, (index) {
-                                        final hour = index.toString().padLeft(2, '0');
-                                        final isSelected = index == tempTime.hour;
+                                        final hour = index.toString().padLeft(
+                                          2,
+                                          '0',
+                                        );
+                                        final isSelected =
+                                            index == tempTime.hour;
 
                                         return AnimatedContainer(
-                                          duration: const Duration(milliseconds: 200),
+                                          duration: const Duration(
+                                            milliseconds: 200,
+                                          ),
                                           curve: Curves.easeOut,
                                           child: Center(
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                borderRadius: BorderRadius.circular(8),
-                                              )
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
                                                   : null,
                                               child: Text(
                                                 hour,
                                                 style: TextStyle(
-                                                  fontSize: isSelected ? 26 : 22,
+                                                  fontSize: isSelected
+                                                      ? 26
+                                                      : 22,
                                                   fontWeight: isSelected
                                                       ? FontWeight.w700
                                                       : FontWeight.w500,
@@ -1340,27 +1393,39 @@ class _CreateEventPageState extends State<CreateEventPage> {
                                     },
                                     childDelegate: ListWheelChildLoopingListDelegate(
                                       children: List.generate(60, (index) {
-                                        final minute = index.toString().padLeft(2, '0');
-                                        final isSelected = index == tempTime.minute;
+                                        final minute = index.toString().padLeft(
+                                          2,
+                                          '0',
+                                        );
+                                        final isSelected =
+                                            index == tempTime.minute;
 
                                         return AnimatedContainer(
-                                          duration: const Duration(milliseconds: 200),
+                                          duration: const Duration(
+                                            milliseconds: 200,
+                                          ),
                                           curve: Curves.easeOut,
                                           child: Center(
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
-                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                borderRadius: BorderRadius.circular(8),
-                                              )
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
                                                   : null,
                                               child: Text(
                                                 minute,
                                                 style: TextStyle(
-                                                  fontSize: isSelected ? 26 : 22,
+                                                  fontSize: isSelected
+                                                      ? 26
+                                                      : 22,
                                                   fontWeight: isSelected
                                                       ? FontWeight.w700
                                                       : FontWeight.w500,
@@ -1391,11 +1456,16 @@ class _CreateEventPageState extends State<CreateEventPage> {
                               Navigator.pop(context);
                             },
                             style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 14,
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 side: BorderSide(
-                                  color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                                  color: Theme.of(
+                                    context,
+                                  ).dividerColor.withValues(alpha: 0.3),
                                 ),
                               ),
                             ),
@@ -1404,7 +1474,11 @@ class _CreateEventPageState extends State<CreateEventPage> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.8),
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.color
+                                    ?.withValues(alpha: 0.8),
                               ),
                             ),
                           ),
@@ -1414,7 +1488,9 @@ class _CreateEventPageState extends State<CreateEventPage> {
                               gradient: LinearGradient(
                                 colors: [
                                   Theme.of(context).primaryColor,
-                                  Theme.of(context).primaryColor.withValues(alpha: 0.8),
+                                  Theme.of(
+                                    context,
+                                  ).primaryColor.withValues(alpha: 0.8),
                                 ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
@@ -1422,7 +1498,9 @@ class _CreateEventPageState extends State<CreateEventPage> {
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                  color: Theme.of(
+                                    context,
+                                  ).primaryColor.withValues(alpha: 0.3),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -1434,8 +1512,11 @@ class _CreateEventPageState extends State<CreateEventPage> {
                                 setState(() {
                                   if (isStartTime) {
                                     _startTime = tempTime;
-                                    if (_endTime != null && _endTime!.isBefore(_startTime)) {
-                                      _endTime = _startTime.add(const Duration(hours: 1));
+                                    if (_endTime != null &&
+                                        _endTime!.isBefore(_startTime)) {
+                                      _endTime = _startTime.add(
+                                        const Duration(hours: 1),
+                                      );
                                     }
                                   } else {
                                     _endTime = tempTime;
@@ -1446,7 +1527,10 @@ class _CreateEventPageState extends State<CreateEventPage> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.transparent,
                                 shadowColor: Colors.transparent,
-                                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                  vertical: 14,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -1484,6 +1568,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
       },
     );
   }
+
   void _showNotificationPicker() {
     showNotificationSettingsDialog(
       context,
@@ -1701,7 +1786,10 @@ class _CreateEventPageState extends State<CreateEventPage> {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: Text(S.of(context).createEventButton, style: TextStyle(fontSize: 16)),
+          child: Text(
+            S.of(context).createEventButton,
+            style: TextStyle(fontSize: 16),
+          ),
         ),
       ),
     );
@@ -1768,9 +1856,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
     }
     return Card(
       elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -1783,7 +1869,9 @@ class _CreateEventPageState extends State<CreateEventPage> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                        color: Theme.of(
+                          context,
+                        ).primaryColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
@@ -1804,82 +1892,82 @@ class _CreateEventPageState extends State<CreateEventPage> {
                 ),
               ],
             ),
-              const SizedBox(height: 20),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey.shade800.withValues(alpha: 0.3)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: _colorOptions.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final color = entry.value;
-                    final isSelected =
-                        _selectedColor.toARGB32() == color.toARGB32();
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() => _selectedColor = color);
-                        HapticFeedback.selectionClick();
-                      },
-                      child: AnimatedContainer(
-                        duration: Duration(milliseconds: 200 + (index * 50)),
-                        curve: Curves.elasticOut,
-                        width: isSelected ? 44 : 36,
-                        height: isSelected ? 44 : 36,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: isSelected
-                              ? Border.all(
-                            color:
-                            Theme.of(context).brightness ==
-                                Brightness.dark
-                                ? Colors.white
-                                : Colors.black,
-                            width: 2,
-                          )
-                              : null,
-                        ),
-                        child: AnimatedScale(
-                          scale: isSelected ? 1.0 : 0.8,
-                          duration: const Duration(milliseconds: 200),
-                          child: isSelected
-                              ? const Icon(
-                            Icons.check,
-                            color: Colors.white,
-                            size: 20,
-                          )
-                              : null,
-                        ),
+            const SizedBox(height: 20),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.grey.shade800.withValues(alpha: 0.3)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: _colorOptions.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final color = entry.value;
+                  final isSelected =
+                      _selectedColor.toARGB32() == color.toARGB32();
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() => _selectedColor = color);
+                      HapticFeedback.selectionClick();
+                    },
+                    child: AnimatedContainer(
+                      duration: Duration(milliseconds: 200 + (index * 50)),
+                      curve: Curves.elasticOut,
+                      width: isSelected ? 44 : 36,
+                      height: isSelected ? 44 : 36,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: isSelected
+                            ? Border.all(
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black,
+                                width: 2,
+                              )
+                            : null,
                       ),
-                    );
-                  }).toList(),
+                      child: AnimatedScale(
+                        scale: isSelected ? 1.0 : 0.8,
+                        duration: const Duration(milliseconds: 200),
+                        child: isSelected
+                            ? const Icon(
+                                Icons.check,
+                                color: Colors.white,
+                                size: 20,
+                              )
+                            : null,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildActionButton(
+                  icon: Icons.add,
+                  label: S.of(context).custom,
+                  onPressed: _pickCustomColor,
+                  isPrimary: true,
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildActionButton(
-                    icon: Icons.add,
-                    label: S.of(context).custom,
-                    onPressed: _pickCustomColor,
-                    isPrimary: true,
-                  ),
-                  const SizedBox(width: 16),
-                  _buildActionButton(
-                    icon: Icons.refresh,
-                    label: S.of(context).reset,
-                    onPressed: _resetPalette,
-                    isPrimary: false,
-                  ),
-                ],
-              ),
+                const SizedBox(width: 16),
+                _buildActionButton(
+                  icon: Icons.refresh,
+                  label: S.of(context).reset,
+                  onPressed: _resetPalette,
+                  isPrimary: false,
+                ),
+              ],
+            ),
           ],
         ),
       ),

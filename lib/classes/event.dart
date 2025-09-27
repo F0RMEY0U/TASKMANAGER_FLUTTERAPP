@@ -17,7 +17,8 @@ class Event {
   List<DateTime> completedOccurrences;
   List<DateTime> skippedOccurrences;
   Map<DateTime, String> notificationOverrides;
-
+  Map<DateTime, int?> colorOverrides;
+  Map<DateTime, String?> backgroundImageOverrides;
 
   Event({
     String? id,
@@ -28,25 +29,23 @@ class Event {
     this.notificationSetting = 'За 10 минут',
     this.isCompleted = false,
     int? color,
-    this.backgroundImagePath, 
+    this.backgroundImagePath,
     this.repeatSettings,
     List<DateTime>? completedOccurrences,
     List<DateTime>? skippedOccurrences,
     Map<DateTime, String>? notificationOverrides,
-  })  : id = id ?? const Uuid().v4(),
-        color = color ?? Colors.blue.toARGB32(),
-        completedOccurrences = completedOccurrences ?? [],
-        skippedOccurrences = skippedOccurrences ?? [],
-        notificationOverrides = notificationOverrides ?? {};
+    Map<DateTime, int?>? colorOverrides,
+    Map<DateTime, String?>? backgroundImageOverrides,
+  }) : id = id ?? const Uuid().v4(),
+       color = color ?? Colors.blue.toARGB32(),
+       completedOccurrences = completedOccurrences ?? [],
+       skippedOccurrences = skippedOccurrences ?? [],
+       notificationOverrides = notificationOverrides ?? {},
+       colorOverrides = colorOverrides ?? {},
+       backgroundImageOverrides = backgroundImageOverrides ?? {};
 
   DateTime get eventDateTime {
-    return DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
 
   String get timeString {
@@ -66,7 +65,8 @@ class Event {
 
   String get summary {
     String summaryText = timeString;
-    if (repeatSettings != null && repeatSettings!.repeatType != RepeatType.none) {
+    if (repeatSettings != null &&
+        repeatSettings!.repeatType != RepeatType.none) {
       summaryText += ', ${repeatSettings!.summary.toLowerCase()}';
     }
     return summaryText;
@@ -84,10 +84,20 @@ class Event {
       'color': color,
       'backgroundImagePath': backgroundImagePath,
       'repeatSettings': repeatSettings?.toJson(),
-      'completedOccurrences': completedOccurrences.map((d) => d.toIso8601String()).toList(),
-      'skippedOccurrences': skippedOccurrences.map((d) => d.toIso8601String()).toList(),
+      'completedOccurrences': completedOccurrences
+          .map((d) => d.toIso8601String())
+          .toList(),
+      'skippedOccurrences': skippedOccurrences
+          .map((d) => d.toIso8601String())
+          .toList(),
       'notificationOverrides': notificationOverrides.map(
-            (key, value) => MapEntry(key.toIso8601String(), value),
+        (key, value) => MapEntry(key.toIso8601String(), value),
+      ),
+      'colorOverrides': colorOverrides.map(
+        (key, value) => MapEntry(key.toIso8601String(), value),
+      ),
+      'backgroundImageOverrides': backgroundImageOverrides.map(
+        (key, value) => MapEntry(key.toIso8601String(), value),
       ),
     };
   }
@@ -98,23 +108,41 @@ class Event {
       title: json['title'] as String,
       date: DateTime.parse(json['date'] as String),
       time: DateTime.parse(json['time'] as String),
-      endTime: json['endTime'] != null ? DateTime.parse(json['endTime'] as String) : null,
-      notificationSetting: json['notificationSetting'] as String? ?? 'За 10 минут',
+      endTime: json['endTime'] != null
+          ? DateTime.parse(json['endTime'] as String)
+          : null,
+      notificationSetting:
+          json['notificationSetting'] as String? ?? 'За 10 минут',
       isCompleted: json['isCompleted'] as bool? ?? false,
       color: json['color'] as int? ?? Colors.blue.toARGB32(),
       backgroundImagePath: json['backgroundImagePath'] as String?,
       repeatSettings: json['repeatSettings'] != null
           ? RepeatSettings.fromJson(json['repeatSettings'])
           : null,
-      completedOccurrences: (json['completedOccurrences'] as List<dynamic>?)
-          ?.map((d) => DateTime.parse(d as String))
-          .toList() ?? [],
-      skippedOccurrences: (json['skippedOccurrences'] as List<dynamic>?)
-          ?.map((d) => DateTime.parse(d as String))
-          .toList() ?? [],
-      notificationOverrides: (json['notificationOverrides'] as Map<String, dynamic>?)?.map(
+      completedOccurrences:
+          (json['completedOccurrences'] as List<dynamic>?)
+              ?.map((d) => DateTime.parse(d as String))
+              .toList() ??
+          [],
+      skippedOccurrences:
+          (json['skippedOccurrences'] as List<dynamic>?)
+              ?.map((d) => DateTime.parse(d as String))
+              .toList() ??
+          [],
+      notificationOverrides:
+          (json['notificationOverrides'] as Map<String, dynamic>?)?.map(
             (key, value) => MapEntry(DateTime.parse(key), value as String),
-      ) ??
+          ) ??
+          {},
+      colorOverrides:
+          (json['colorOverrides'] as Map<String, dynamic>?)?.map(
+            (key, value) => MapEntry(DateTime.parse(key), value as int?),
+          ) ??
+          {},
+      backgroundImageOverrides:
+          (json['backgroundImageOverrides'] as Map<String, dynamic>?)?.map(
+            (key, value) => MapEntry(DateTime.parse(key), value as String?),
+          ) ??
           {},
     );
   }
@@ -133,6 +161,8 @@ class Event {
     List<DateTime>? completedOccurrences,
     List<DateTime>? skippedOccurrences,
     Map<DateTime, String>? notificationOverrides,
+    Map<DateTime, int?>? colorOverrides,
+    Map<DateTime, String?>? backgroundImageOverrides,
   }) {
     return Event(
       id: id ?? this.id,
@@ -143,11 +173,15 @@ class Event {
       notificationSetting: notificationSetting ?? this.notificationSetting,
       isCompleted: isCompleted ?? this.isCompleted,
       color: color ?? this.color,
-      backgroundImagePath: backgroundImagePath ?? this.backgroundImagePath, 
+      backgroundImagePath: backgroundImagePath ?? this.backgroundImagePath,
       repeatSettings: repeatSettings ?? this.repeatSettings,
       completedOccurrences: completedOccurrences ?? this.completedOccurrences,
       skippedOccurrences: skippedOccurrences ?? this.skippedOccurrences,
-      notificationOverrides: notificationOverrides ?? this.notificationOverrides,
+      notificationOverrides:
+          notificationOverrides ?? this.notificationOverrides,
+      colorOverrides: colorOverrides ?? this.colorOverrides,
+      backgroundImageOverrides:
+          backgroundImageOverrides ?? this.backgroundImageOverrides,
     );
   }
 }
