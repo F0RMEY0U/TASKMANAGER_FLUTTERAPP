@@ -77,8 +77,6 @@ class LocalNotifications {
   static Future<void> init() async {
     if (!_initialized) {
       try {
-        await requestPermission();
-
         _prefs = await SharedPreferences.getInstance();
         await _loadIdsFromPrefs();
 
@@ -124,10 +122,23 @@ class LocalNotifications {
           },
         );
 
+        // Request permissions after initialization for iOS
+        final iosImplementation = _flutterLocalNotificationsPlugin
+            .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>();
+        if (iosImplementation != null) {
+          await iosImplementation.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          );
+        }
+
         await _createNotificationChannels();
 
         _initialized = true;
       } catch (e) {
+        print('Error initializing notifications: $e');
         _initialized = false;
       }
     }
@@ -135,7 +146,6 @@ class LocalNotifications {
 
   static Future<void> _createNotificationChannels() async {
     try {
-      // Android channels
       const AndroidNotificationChannel taskChannel = AndroidNotificationChannel(
         'task_channel',
         'Task Notifications',
@@ -159,37 +169,6 @@ class LocalNotifications {
       if (androidImplementation != null) {
         await androidImplementation.createNotificationChannel(taskChannel);
         await androidImplementation.createNotificationChannel(eventChannel);
-      }
-
-      // iOS categories
-      const DarwinNotificationCategory taskCategory = DarwinNotificationCategory(
-        'task_channel',
-        actions: <DarwinNotificationAction>[],
-        options: <DarwinNotificationCategoryOption>{
-          DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
-        },
-      );
-
-      const DarwinNotificationCategory eventCategory = DarwinNotificationCategory(
-        'event_channel',
-        actions: <DarwinNotificationAction>[],
-        options: <DarwinNotificationCategoryOption>{
-          DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
-        },
-      );
-
-      final iosImplementation = _flutterLocalNotificationsPlugin
-          .resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin
-      >();
-
-      if (iosImplementation != null) {
-        await iosImplementation.setNotificationCategories(
-          <DarwinNotificationCategory>[
-            taskCategory,
-            eventCategory,
-          ],
-        );
       }
     } catch (e) {
     // exception
@@ -232,13 +211,14 @@ class LocalNotifications {
       >();
 
       if (iosImplementation != null) {
-        final areNotificationsEnabled = await iosImplementation
-            .requestPermissions(
+        // Request permissions if not already granted
+        final settings = await iosImplementation.requestPermissions(
           alert: true,
           badge: true,
           sound: true,
         );
-        if (areNotificationsEnabled != true) {
+        if (settings != true) {
+          print('iOS notification permissions not granted');
           return false;
         }
       }
@@ -501,7 +481,6 @@ class LocalNotifications {
         presentBadge: true,
         presentSound: true,
         interruptionLevel: InterruptionLevel.active,
-        categoryIdentifier: 'task_channel',
       );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
@@ -543,6 +522,8 @@ class LocalNotifications {
                 preNotificationDate,
                 platformChannelSpecifics,
                 androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+                uiLocalNotificationDateInterpretation:
+                    UILocalNotificationDateInterpretation.absoluteTime,
                 payload: 'task_pre_$taskId',
               ),
             );
@@ -582,6 +563,8 @@ class LocalNotifications {
             taskDateTime,
             platformChannelSpecifics,
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
             payload: isTimeBasedNotification
                 ? 'task_time_$taskId'
                 : 'task_due_$taskId',
@@ -655,7 +638,6 @@ class LocalNotifications {
         presentBadge: true,
         presentSound: true,
         interruptionLevel: InterruptionLevel.active,
-        categoryIdentifier: 'event_channel',
       );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
@@ -694,6 +676,8 @@ class LocalNotifications {
                 preNotificationDate,
                 platformChannelSpecifics,
                 androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+                uiLocalNotificationDateInterpretation:
+                    UILocalNotificationDateInterpretation.absoluteTime,
                 payload: 'event_pre_$eventId',
               ),
             );
@@ -725,6 +709,8 @@ class LocalNotifications {
             startDateTime,
             platformChannelSpecifics,
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
             payload: 'event_start_$eventId',
           ),
         );
@@ -746,6 +732,8 @@ class LocalNotifications {
               endDateTime,
               platformChannelSpecifics,
               androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
               payload: 'event_end_$eventId',
             ),
           );
