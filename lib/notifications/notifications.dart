@@ -135,6 +135,7 @@ class LocalNotifications {
 
   static Future<void> _createNotificationChannels() async {
     try {
+      // Android channels
       const AndroidNotificationChannel taskChannel = AndroidNotificationChannel(
         'task_channel',
         'Task Notifications',
@@ -158,6 +159,37 @@ class LocalNotifications {
       if (androidImplementation != null) {
         await androidImplementation.createNotificationChannel(taskChannel);
         await androidImplementation.createNotificationChannel(eventChannel);
+      }
+
+      // iOS categories
+      const DarwinNotificationCategory taskCategory = DarwinNotificationCategory(
+        'task_channel',
+        actions: <DarwinNotificationAction>[],
+        options: <DarwinNotificationCategoryOption>{
+          DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
+        },
+      );
+
+      const DarwinNotificationCategory eventCategory = DarwinNotificationCategory(
+        'event_channel',
+        actions: <DarwinNotificationAction>[],
+        options: <DarwinNotificationCategoryOption>{
+          DarwinNotificationCategoryOption.hiddenPreviewShowTitle,
+        },
+      );
+
+      final iosImplementation = _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+      >();
+
+      if (iosImplementation != null) {
+        await iosImplementation.setNotificationCategories(
+          <DarwinNotificationCategory>[
+            taskCategory,
+            eventCategory,
+          ],
+        );
       }
     } catch (e) {
     // exception
@@ -469,6 +501,7 @@ class LocalNotifications {
         presentBadge: true,
         presentSound: true,
         interruptionLevel: InterruptionLevel.active,
+        categoryIdentifier: 'task_channel',
       );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
@@ -622,6 +655,7 @@ class LocalNotifications {
         presentBadge: true,
         presentSound: true,
         interruptionLevel: InterruptionLevel.active,
+        categoryIdentifier: 'event_channel',
       );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
