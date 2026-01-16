@@ -137,6 +137,7 @@ class LocalNotifications {
         await _createNotificationChannels();
 
         _initialized = true;
+        print('Notifications initialized successfully');
       } catch (e) {
         print('Error initializing notifications: $e');
         _initialized = false;
@@ -596,8 +597,11 @@ class LocalNotifications {
             _notificationIds[taskId] = notificationIds;
             await _saveIdsToPrefs();
           }
+          print('Task notifications scheduled successfully for task: $taskId');
+          await debugPendingNotifications();
           return true;
         } catch (e) {
+          print('Error scheduling task notifications: $e');
           await cancelNotifications(taskId);
           return false;
         }
@@ -747,8 +751,11 @@ class LocalNotifications {
             _notificationIds[eventId] = notificationIds;
             await _saveIdsToPrefs();
           }
+          print('Event notifications scheduled successfully for event: $eventId');
+          await debugPendingNotifications();
           return true;
         } catch (e) {
+          print('Error scheduling event notifications: $e');
           await cancelNotifications(eventId);
           return false;
         }
