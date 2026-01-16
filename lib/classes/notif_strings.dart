@@ -32,16 +32,16 @@ class NotificationStrings {
   factory NotificationStrings.from(context) {
     final s = S.of(context);
     return NotificationStrings(
-      reminderTitle: '🔔 ${s.notificationReminderTitle}',
-      reminderBody: '📝 {taskDescription}\n⏰ ${s.notificationScheduledFor}: {formattedDate}',
-      urgentReminderTitle: '🔔 ${s.notificationUrgentReminderTitle}',
-      urgentReminderBody: '📝 {taskDescription}\n⏰ ${s.notificationTime}: {formattedDate}',
+      reminderTitle: '{taskTitle} ${s.notificationReminderTitle}',
+      reminderBody: '{taskDescription}\n ${s.notificationScheduledFor}: {formattedDate}',
+      urgentReminderTitle: '{taskTitle} ${s.notificationUrgentReminderTitle}',
+      urgentReminderBody: '{taskDescription}\n ${s.notificationTime}: {formattedDate}',
       timeToStartBody: '${s.notificationTimeToStart}: {formattedDate}\n{taskDescription}',
-      startedBody: '😱 ${s.notificationStarted}: {formattedDate}\n{taskDescription}',
-      overdueTitle: '😔 ${s.notificationTaskOverdue}',
+      startedBody: '${s.notificationStarted}: {formattedDate}\n{taskDescription}',
+      overdueTitle: '${s.notificationTaskOverdue}',
       overdueBody: '{taskTitle}\n{formattedDate}',
       eventWillStartBody: '${s.notificationEventWillStart}: {formattedDate}',
-      eventStartedBody: '😱 ${s.notificationEventStarted}: {formattedDate}',
+      eventStartedBody: '${s.notificationEventStarted}: {formattedDate}',
       eventEndedTitle: '${s.notificationEventEnded}: {eventTitle}',
       eventEndedBody: '${s.notificationEndTime}: {formattedEndDate}',
     );

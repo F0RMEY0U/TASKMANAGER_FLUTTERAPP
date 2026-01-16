@@ -193,6 +193,41 @@ class LocalNotifications {
           return false;
         }
       }
+
+      final iosImplementation = _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+      >();
+
+      if (iosImplementation != null) {
+        final areNotificationsEnabled = await iosImplementation
+            .requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        if (areNotificationsEnabled != true) {
+          return false;
+        }
+      }
+
+      final macOSImplementation = _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin
+      >();
+
+      if (macOSImplementation != null) {
+        final areNotificationsEnabled = await macOSImplementation
+            .requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        if (areNotificationsEnabled != true) {
+          return false;
+        }
+      }
+
       return true;
     } catch (e) {
       return false;
@@ -218,8 +253,16 @@ class LocalNotifications {
         priority: Priority.high,
         ticker: 'ticker',
       );
+      const DarwinNotificationDetails iosPlatformChannelSpecifics =
+      DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
+        iOS: iosPlatformChannelSpecifics,
+        macOS: iosPlatformChannelSpecifics,
       );
       await _flutterLocalNotificationsPlugin.show(
         0,
@@ -321,7 +364,7 @@ class LocalNotifications {
             maxNotificationValues.keys.contains(type) &&
             value <= (maxNotificationValues[type] ?? 99);
     if (!valid) {
-      // incorrect value 
+      // incorrect value
     }
     return valid;
   }
@@ -420,8 +463,17 @@ class LocalNotifications {
         priority: Priority.high,
         showWhen: true,
       );
+      const DarwinNotificationDetails iosPlatformChannelSpecifics =
+      DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        interruptionLevel: InterruptionLevel.active,
+      );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
+        iOS: iosPlatformChannelSpecifics,
+        macOS: iosPlatformChannelSpecifics,
       );
 
       final String formattedDate =
@@ -564,8 +616,17 @@ class LocalNotifications {
         priority: Priority.high,
         showWhen: true,
       );
+      const DarwinNotificationDetails iosPlatformChannelSpecifics =
+      DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        interruptionLevel: InterruptionLevel.active,
+      );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
+        iOS: iosPlatformChannelSpecifics,
+        macOS: iosPlatformChannelSpecifics,
       );
 
       final now = tz.TZDateTime.now(tz.local);
