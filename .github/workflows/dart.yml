@@ -23,7 +23,7 @@ jobs:
         working-directory: ios
 
       - name: Generate Xcode configuration
-        run: flutter build ios --release --config-only
+        run: flutter build ios --release --config-only --no-codesign
 
       - name: Build unsigned iOS app bundle
         run: |
