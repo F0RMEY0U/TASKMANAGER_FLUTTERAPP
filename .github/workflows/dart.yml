@@ -35,10 +35,10 @@ jobs:
             -configuration Release \
             -archivePath build/ios/archive/Runner.xcarchive \
             archive \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM=""
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=YES \
+            CODE_SIGN_IDENTITY="mader123" \
+            DEVELOPMENT_TEAM="MaderCompany"
 
       - name: Create Payload directory
         run: mkdir -p build/ios/ipa/Payload
