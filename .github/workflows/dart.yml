@@ -22,9 +22,14 @@ jobs:
 
       - run: flutter build ios --release --config-only --no-codesign
 
-      - run: mkdir Payload
+      - run: |
+          if [ ! -d "build/ios/iphoneos" ]; then
+            echo "Error: build/ios/iphoneos directory not found"
+            exit 1
+          fi
+          mkdir -p Payload
         working-directory: build/ios/iphoneos
-
+      
       - run: mv Runner.app/ Payload
         working-directory: build/ios/iphoneos
 
