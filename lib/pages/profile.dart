@@ -1,0 +1,1072 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../classes/taskmanager.dart';
+import '../generated/l10n.dart';
+import '../services/image_utils.dart';
+import '../services/profile_service.dart';
+import '../services/remote_backend_service.dart';
+import '../widgets/design_dialog.dart';
+import 'friends_page.dart';
+import 'settings.dart';
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final RemoteBackendService _remoteService = RemoteBackendService.instance;
+  static const Color _profileAccent = Color(0xFF7C62C7);
+  late final Color _defaultProfileBackground = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.15);
+  static const List<Color> _profileStylePalette = <Color>[
+    Colors.blue,
+    Colors.pink,
+    Colors.green,
+    Colors.orange,
+    Colors.purple,
+    Colors.teal,
+    Colors.red,
+  ];
+  ProfileData? _profile;
+  RemoteProfile? _remoteCurrentProfile;
+  List<RemoteTask> _remoteTasks = const <RemoteTask>[];
+  int _incomingRequestCount = 0;
+  StreamSubscription<bool>? _taskSubscription;
+  StreamSubscription<bool>? _eventSubscription;
+  bool _isAnalyticsLoading = true;
+  String? _analyticsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _remoteService.revision.addListener(_handleRemoteRevision);
+    _taskSubscription = TaskManager().onChange.listen((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+    _loadProfile();
+    _loadRemoteSocialData();
+    _loadRemoteTasks();
+  }
+
+  @override
+  void dispose() {
+    _remoteService.revision.removeListener(_handleRemoteRevision);
+    _taskSubscription?.cancel();
+    _eventSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _handleRemoteRevision() {
+    _loadRemoteSocialData();
+    _loadRemoteTasks();
+  }
+
+  Future<void> _loadProfile() async {
+    final profile = await ProfileService.loadProfile();
+    if (!mounted) return;
+    setState(() {
+      _profile = profile;
+    });
+  }
+
+  Future<void> _loadRemoteSocialData() async {
+    try {
+      final currentProfile = await _remoteService.loadCurrentProfile();
+      if (currentProfile == null) {
+        if (!mounted) return;
+        setState(() {
+          _remoteCurrentProfile = null;
+          _incomingRequestCount = 0;
+        });
+        return;
+      }
+
+      var incomingRequestCount = 0;
+      try {
+        incomingRequestCount =
+            (await _remoteService.fetchIncomingFriendRequests()).length;
+      } catch (_) {
+        incomingRequestCount = 0;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _remoteCurrentProfile = currentProfile;
+        _incomingRequestCount = incomingRequestCount;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _remoteCurrentProfile = null;
+        _incomingRequestCount = 0;
+      });
+    }
+  }
+
+  String weekdayShortLabel(int weekday) {
+    final s = S.of(context);
+
+    return switch (weekday) {
+      DateTime.monday    => s.monday,
+      DateTime.tuesday   => s.tuesday,
+      DateTime.wednesday => s.wednesday,
+      DateTime.thursday  => s.thursday,
+      DateTime.friday    => s.friday,
+      DateTime.saturday  => s.saturday,
+      DateTime.sunday    => s.sunday,
+      _ => '',
+    };
+  }
+
+
+  Future<void> _loadRemoteTasks() async {
+    setState(() {
+      _isAnalyticsLoading = true;
+      _analyticsError = null;
+    });
+
+    try {
+      final currentProfile = await _remoteService.loadCurrentProfile();
+      if (currentProfile == null) {
+        if (!mounted) return;
+        setState(() {
+          _remoteTasks = const <RemoteTask>[];
+          _analyticsError = null;
+          _isAnalyticsLoading = false;
+        });
+        return;
+      }
+
+      final tasks = await _remoteService.fetchTasks(currentProfile.id);
+      if (!mounted) return;
+      setState(() {
+        _remoteTasks = tasks;
+        _isAnalyticsLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _remoteTasks = const <RemoteTask>[];
+        _analyticsError = '$error';
+        _isAnalyticsLoading = false;
+      });
+    }
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const SettingsPage()));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openFriendsPage() async {
+    await Navigator.of(
+      context,
+    ).push(
+      MaterialPageRoute(builder: (context) => const FriendsPage()),
+    );
+    if (mounted) {
+      _loadRemoteSocialData();
+      _loadRemoteTasks();
+    }
+  }
+
+  Future<void> _showProfileMenu() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 52,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _ProfileActionTile(
+                  icon: Icons.badge_outlined,
+                  title: S.of(context).editName,
+                  onTap: () =>
+                      _closeSheetAndRun(sheetContext, _showEditNameDialog),
+                ),
+                _ProfileActionTile(
+                  icon: Icons.palette_outlined,
+                  title: S.of(context).profileStyle,
+                  onTap: () =>
+                      _closeSheetAndRun(sheetContext, _showProfileStylePicker),
+                ),
+                _ProfileActionTile(
+                  icon: Icons.image_outlined,
+                  title: S.of(context).changeAvatar,
+                  onTap: () => _closeSheetAndRun(sheetContext, _changeAvatar),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _closeSheetAndRun(
+    BuildContext sheetContext,
+    Future<void> Function() action,
+  ) async {
+    Navigator.of(sheetContext).pop();
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    if (mounted) await action();
+  }
+
+  Future<void> _showEditNameDialog() async {
+    final theme = Theme.of(context);
+    final controller = TextEditingController(text: _displayName);
+    String draftName = controller.text.trim();
+
+    final String? nextName = await showDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final backgroundColor =
+                _profile?.backgroundColor ?? const Color(0xFFE9E1F6);
+            final canSave = draftName.isNotEmpty;
+            final isDarkSurface =
+                ThemeData.estimateBrightnessForColor(backgroundColor) ==
+                Brightness.dark;
+            final accentTextColor =
+                isDarkSurface ? Colors.white : const Color(0xFF2D2430);
+
+            return Dialog(
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 24,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(32),
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(32),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      backgroundColor,
+                      Color.alphaBlend(
+                        Colors.white.withValues(alpha: 0.72),
+                        backgroundColor,
+                      ),
+                    ],
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 54,
+                          height: 54,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.45),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.55),
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              draftName.isNotEmpty
+                                  ? draftName[0].toUpperCase()
+                                  : _displayName[0].toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                color: accentTextColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                S.of(context).editName,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: accentTextColor,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                S.of(context).nameDialogSubtitle,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: accentTextColor.withValues(alpha: 0.72),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.6),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 16,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: controller,
+                        autofocus: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: canSave
+                            ? (_) => Navigator.of(dialogContext).pop(draftName)
+                            : null,
+                        decoration: InputDecoration(
+                          // hintText: S.of(context).nameHint,
+                          prefixIcon: const Icon(Icons.badge_outlined),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 18,
+                          ),
+                        ),
+                        onChanged: (value) => setDialogState(() {
+                          draftName = value.trim();
+                        }),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: theme.colorScheme.outline.withValues(
+                                  alpha: 0.25,
+                                ),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.56,
+                              ),
+                            ),
+                            child: Text(S.of(context).cancel),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: canSave
+                                ? () => Navigator.of(dialogContext).pop(
+                                    draftName,
+                                  )
+                                : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _profileAccent,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                            child: Text(S.of(context).save),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (nextName != null && nextName.trim().isNotEmpty) {
+      await ProfileService.saveName(nextName);
+      final remoteCurrentProfile = _remoteCurrentProfile;
+      if (remoteCurrentProfile != null) {
+        await _remoteService.updateProfileName(
+          userId: remoteCurrentProfile.id,
+          name: nextName,
+        );
+      }
+      await _loadProfile();
+      await _loadRemoteSocialData();
+    }
+  }
+
+  Future<void> _showProfileStylePicker() async {
+    var lastSavedColor = _profile?.backgroundColor ?? _defaultProfileBackground;
+    showDesignPanel(
+      context,
+      initialSettings: DesignSettings(
+        backgroundImagePath: null,
+        selectedColor: lastSavedColor,
+        noColorSelected:
+            lastSavedColor.toARGB32() == _defaultProfileBackground.toARGB32(),
+      ),
+      colorOptions: List<Color>.from(_profileStylePalette),
+      allowImagePicker: false,
+      allowNoColor: true,
+      onPaletteChanged: (_) {},
+      onSettingsChanged: (settings) async {
+        final nextColor = settings.noColorSelected
+            ? _defaultProfileBackground
+            : settings.selectedColor;
+
+        if (nextColor.toARGB32() == lastSavedColor.toARGB32()) {
+          return;
+        }
+        await ProfileService.saveBackgroundColor(nextColor);
+        lastSavedColor = nextColor;
+        final remoteCurrentProfile = _remoteCurrentProfile;
+        if (remoteCurrentProfile != null) {
+          await _remoteService.updateProfileAppearance(
+            userId: remoteCurrentProfile.id,
+            backgroundColorValue: nextColor.toARGB32(),
+          );
+        }
+        await _loadProfile();
+        await _loadRemoteSocialData();
+      },
+    );
+  }
+
+  Future<void> _changeAvatar() async {
+    final avatarPath = await ImageUtils.pickAndResizeImage(
+      context: context,
+      maxWidth: 960,
+      quality: 86,
+    );
+    if (avatarPath != null && avatarPath.isNotEmpty) {
+      await ProfileService.saveAvatarPath(avatarPath);
+      final remoteCurrentProfile = _remoteCurrentProfile;
+      if (remoteCurrentProfile != null) {
+        await _remoteService.updateProfileAppearance(
+          userId: remoteCurrentProfile.id,
+          avatarBase64: await ImageUtils.encodeFileToBase64(avatarPath),
+        );
+      }
+      await _loadProfile();
+      await _loadRemoteSocialData();
+    }
+  }
+
+  String get _displayName {
+    final remoteName = _remoteCurrentProfile?.name.trim() ?? '';
+    if (remoteName.isNotEmpty) {
+      return remoteName;
+    }
+
+    final localName = _profile?.name.trim() ?? '';
+    if (localName.isNotEmpty) {
+      return localName;
+    }
+
+    return S.of(context).defaultName;
+  }
+
+  String get _incomingRequestBadgeLabel {
+    if (_incomingRequestCount > 9) {
+      return '9+';
+    }
+    return '$_incomingRequestCount';
+  }
+
+  ({
+    int completed,
+    int active,
+    int overdue,
+    int total,
+    int efficiency,
+    List<int> weekdayValues,
+  })
+  _buildAnalyticsSnapshot() {
+    final localStats = TaskManager().getAllTimeAnalytics();
+    final remoteStats = _remoteService.buildAnalytics(_remoteTasks);
+    final completed = localStats.completed + remoteStats.completed;
+    final active = localStats.active + remoteStats.active;
+    final overdue = localStats.overdue + remoteStats.overdue;
+    final total = completed + active + overdue;
+
+    return (
+      completed: completed,
+      active: active,
+      overdue: overdue,
+      total: total,
+      efficiency: total == 0 ? 0 : ((completed / total) * 100).round(),
+      weekdayValues: List<int>.generate(
+        7,
+        (index) => localStats.weekdayValues[index] + remoteStats.weekdayValues[index],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = S.of(context);
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: Colors.transparent,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(texts.profile),
+            const SizedBox(height: 4),
+            Container(
+              width: 100,
+              height: 3,
+              decoration: BoxDecoration(
+                color: theme.primaryColorLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: _openSettings,
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: S.of(context).settings,
+          ),
+        ],
+        leading: IconButton(
+          onPressed: _openFriendsPage,
+          icon: SizedBox(
+            width: 28,
+            height: 28,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Align(
+                  alignment: Alignment.center,
+                  child: Icon(Icons.group_rounded),
+                ),
+                if (_incomingRequestCount > 0)
+                  Positioned(
+                    top: -2,
+                    right: -4,
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Color(0xFFE53935),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _incomingRequestBadgeLabel,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          tooltip: 'Friends',
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+          children: [
+            _buildProfileHero(),
+            const SizedBox(height: 24),
+            _buildAnalyticsSection(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileHero() {
+    final theme = Theme.of(context);
+
+    final savedColor = _profile?.backgroundColor ?? _defaultProfileBackground;
+    final isNoColor = savedColor.toARGB32() == _defaultProfileBackground.toARGB32();
+
+    final primaryTextColor = isNoColor
+        ? theme.colorScheme.onSurface
+        : (ThemeData.estimateBrightnessForColor(savedColor) == Brightness.dark
+        ? Colors.white
+        : const Color(0xFF2D2430));
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(32),
+        color: isNoColor ? theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.3) : null,
+        gradient: isNoColor
+            ? null
+            : LinearGradient(
+          colors: [
+            savedColor,
+            Color.alphaBlend(
+              Colors.white.withValues(alpha: 0.7),
+              savedColor,
+            ),
+          ],
+        ),
+        boxShadow: [
+          if (!isNoColor)
+            BoxShadow(
+              color: savedColor.withValues(alpha: 0.3),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            )
+        ],
+      ),
+      child: Row(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _buildAvatar(primaryTextColor),
+              Positioned(
+                right: -4,
+                bottom: -4,
+                child: GestureDetector(
+                  onTap: _showProfileMenu,
+                  child: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: _profileAccent,
+                    child: const Icon(
+                      Icons.edit_outlined,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Text(
+              _displayName,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w900,
+                color: primaryTextColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnalyticsSection() {
+    final theme = Theme.of(context);
+    final stats = _buildAnalyticsSnapshot();
+    final showsConnectionHint =
+        _remoteCurrentProfile == null &&
+        _analyticsError == null &&
+        stats.total == 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          S.of(context).analyticsTitle,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.3,
+            ),
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: _isAnalyticsLoading
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              : Column(
+                  children: [
+                    if (showsConnectionHint) ...[
+                      Text(
+                        S.of(context).sharedTaskAppear,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    if (_analyticsError != null) ...[
+                      Text(
+                        _analyticsError!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 24,
+                      runSpacing: 20,
+                      children: [
+                        _buildStatItem(
+                          S.of(context).completed,
+                          "${stats.completed}",
+                          Icons.check_circle_outline_rounded,
+                        ),
+                        _buildStatItem(
+                          S.of(context).activeLabel,
+                          "${stats.active}",
+                          Icons.timelapse_rounded,
+                        ),
+                        _buildStatItem(
+                          S.of(context).overdue,
+                          "${stats.overdue}",
+                          Icons.error_outline_rounded,
+                        ),
+                        _buildStatItem(
+                          S.of(context).efficiency,
+                          "${stats.efficiency}%",
+                          Icons.bolt_rounded,
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Divider(height: 1),
+                    ),
+                    Text(
+                      S.of(context).reportHeadline(stats.completed, stats.total),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+        const SizedBox(height: 16),
+        if (!_isAnalyticsLoading)
+          _buildCompletedTasksChart(
+            weekdayValues: stats.weekdayValues,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCompletedTasksChart({
+    required List<int> weekdayValues,
+  }) {
+    final theme = Theme.of(context);
+    final maxCompleted = weekdayValues.fold<int>(
+      0,
+      (currentMax, value) => math.max(currentMax, value),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            S.of(context).completedChartTitle,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            S.of(context).completedChartHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 220,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < weekdayValues.length; i++)
+                  Expanded(
+                    child: _buildCompletedTasksBar(
+                      label: weekdayShortLabel(i + 1),
+                      value: weekdayValues[i],
+                      maxValue: maxCompleted,
+                      isHighlighted: i + 1 == DateTime.now().weekday,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (maxCompleted == 0) ...[
+            const SizedBox(height: 16),
+            Text(
+              S.of(context).noCompletedTasks,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompletedTasksBar({
+    required String label,
+    required int value,
+    required int maxValue,
+    required bool isHighlighted,
+  }) {
+    final theme = Theme.of(context);
+    final ratio = maxValue == 0 ? 0.0 : value / maxValue;
+    final barHeight = value == 0 ? 14.0 : 28.0 + (ratio * 108);
+    final valueColor = isHighlighted
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurfaceVariant;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            style: (theme.textTheme.titleSmall ?? const TextStyle()).copyWith(
+              fontWeight: FontWeight.w800,
+              color: valueColor,
+            ),
+            child: Text('$value'),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: 32,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  height: barHeight,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: isHighlighted
+                          ? <Color>[
+                              _profileAccent,
+                              Color.alphaBlend(
+                                Colors.white.withValues(alpha: 0.15),
+                                _profileAccent,
+                              ),
+                            ]
+                          : <Color>[
+                              _profileAccent.withValues(alpha: 0.24),
+                              _profileAccent.withValues(alpha: 0.44),
+                            ],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isHighlighted
+                          ? _profileAccent.withValues(alpha: 0.92)
+                          : _profileAccent.withValues(alpha: 0.12),
+                    ),
+                    boxShadow: [
+                      if (isHighlighted)
+                        BoxShadow(
+                          color: _profileAccent.withValues(alpha: 0.24),
+                          blurRadius: 16,
+                          offset: const Offset(0, 8),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: isHighlighted ? FontWeight.w700 : FontWeight.w500,
+              color: isHighlighted
+                  ? theme.colorScheme.onSurface
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem(String label, String value, IconData icon) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Icon(icon, color: _profileAccent, size: 28),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAvatar(Color textColor) {
+    final avatarPath = _profile?.avatarPath;
+    final hasAvatar =
+        avatarPath != null &&
+        avatarPath.isNotEmpty &&
+        File(avatarPath).existsSync();
+    final displayInitial = _displayName.isNotEmpty
+        ? _displayName[0].toUpperCase()
+        : 'P';
+
+    return Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: 0.4),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.5),
+          width: 2,
+        ),
+      ),
+      child: ClipOval(
+        child: hasAvatar
+            ? Image.file(File(avatarPath), fit: BoxFit.cover)
+            : _AvatarFallback(initial: displayInitial, textColor: textColor),
+      ),
+    );
+  }
+}
+
+class _ProfileActionTile extends StatelessWidget {
+  const _ProfileActionTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      leading: Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+      title: Text(
+        title,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+class _AvatarFallback extends StatelessWidget {
+  const _AvatarFallback({required this.initial, required this.textColor});
+  final String initial;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontSize: 32,
+          fontWeight: FontWeight.w900,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+}

@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import '../notifications/notifications.dart';
 import 'package:marquee/marquee.dart';
 import '../widgets/reward_screen.dart';
+import 'shared_tasks_page.dart';
 
 void _showDeleteConfirmationDialog(
   BuildContext context,
@@ -242,6 +243,19 @@ class _TaskListPageState extends State<TaskListPage> {
         centerTitle: true,
         elevation: 0,
         scrolledUnderElevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Shared tasks',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const SharedTasksPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.folder_shared_rounded),
+          ),
+        ],
       ),
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 100),

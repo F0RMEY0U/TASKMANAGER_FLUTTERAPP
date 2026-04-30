@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -76,5 +77,50 @@ class ImageUtils {
   static void clearImageCache() {
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
+  }
+
+  static Future<String?> encodeFileToBase64(String? path) async {
+    try {
+      if (path == null || path.isEmpty) {
+        return null;
+      }
+      final file = File(path);
+      if (!await file.exists()) {
+        return null;
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        return null;
+      }
+      return base64Encode(bytes);
+    } catch (e) {
+      if (kDebugMode) print('encodeFileToBase64 error: $e');
+      return null;
+    }
+  }
+
+  static Future<String?> saveBase64Image(
+    String? base64Data, {
+    String prefix = 'img_sync',
+  }) async {
+    try {
+      if (base64Data == null || base64Data.trim().isEmpty) {
+        return null;
+      }
+
+      final bytes = base64Decode(base64Data.trim());
+      if (bytes.isEmpty) {
+        return null;
+      }
+
+      final dir = await getApplicationDocumentsDirectory();
+      final path = '${dir.path}/${prefix}_${DateTime.now().microsecondsSinceEpoch}.jpg';
+      final file = File(path);
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } catch (e) {
+      if (kDebugMode) print('saveBase64Image error: $e');
+      return null;
+    }
   }
 }

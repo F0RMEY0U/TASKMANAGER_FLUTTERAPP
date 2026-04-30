@@ -1,4 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
@@ -254,6 +255,19 @@ class LocalNotifications {
           await _flutterLocalNotificationsPlugin.cancel(notification.id);
         }
       }
+    } catch (e) {
+      // exception
+    }
+  }
+
+  static Future<void> clearAllNotifications() async {
+    try {
+      if (!_initialized) {
+        await init();
+      }
+      await _flutterLocalNotificationsPlugin.cancelAll();
+      _notificationIds.clear();
+      await _prefs.remove(_notificationIdsKey);
     } catch (e) {
       // exception
     }
@@ -680,8 +694,8 @@ class LocalNotifications {
     final pending = await _flutterLocalNotificationsPlugin
         .pendingNotificationRequests();
     for (final notification in pending) {
-      print(
-      'ID: ${notification.id}, Title: ${notification.title}, Payload: ${notification.payload}',
+      debugPrint(
+        'ID: ${notification.id}, Title: ${notification.title}, Payload: ${notification.payload}',
       );
     }
   }

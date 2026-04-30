@@ -12,6 +12,24 @@ DateTime addDays(DateTime date, int days) {
   return DateTime(date.year, date.month, date.day + days);
 }
 
+class TaskAnalyticsSnapshot {
+  const TaskAnalyticsSnapshot({
+    required this.completed,
+    required this.active,
+    required this.overdue,
+    required this.total,
+    required this.efficiency,
+    required this.weekdayValues,
+  });
+
+  final int completed;
+  final int active;
+  final int overdue;
+  final int total;
+  final int efficiency;
+  final List<int> weekdayValues;
+}
+
 class TaskManager {
   static final TaskManager _instance = TaskManager._internal();
 
@@ -22,14 +40,27 @@ class TaskManager {
   final List<Task> _tasks = [];
   static const String _storageKey = 'tasks';
   late SharedPreferences _prefs;
+  bool _isInitialized = false;
 
   Future<void> init() async {
+    if (_isInitialized) {
+      return;
+    }
     _prefs = await SharedPreferences.getInstance();
+    _isInitialized = true;
     await loadTasks();
     _changeController.add(true);
   }
 
+  Future<void> _ensureInitialized() async {
+    if (_isInitialized) {
+      return;
+    }
+    await init();
+  }
+
   Future<void> loadTasks() async {
+    await _ensureInitialized();
     final String? tasksJson = _prefs.getString(_storageKey);
     if (tasksJson != null) {
       final List<dynamic> decoded = jsonDecode(tasksJson);
@@ -39,10 +70,22 @@ class TaskManager {
   }
 
   Future<void> saveTasks() async {
+    await _ensureInitialized();
     final String encoded = jsonEncode(
       _tasks.map((task) => task.toJson()).toList(),
     );
     await _prefs.setString(_storageKey, encoded);
+    _changeController.add(true);
+    notifyListeners();
+  }
+
+  Future<void> clearAllTasks() async {
+    await _ensureInitialized();
+    for (final task in _tasks) {
+      await LocalNotifications.cancelNotifications(task.id);
+    }
+    _tasks.clear();
+    await _prefs.remove(_storageKey);
     _changeController.add(true);
     notifyListeners();
   }
@@ -71,17 +114,20 @@ class TaskManager {
       final occurrenceDate = DateTime.tryParse(occurrenceDateString);
 
       if (occurrenceDate != null) {
+        final dateKey = DateUtils.dateOnly(occurrenceDate).toIso8601String();
         if (isCompleted) {
           if (!baseTask.completedOccurrences.any(
             (d) => DateUtils.isSameDay(d, occurrenceDate),
           )) {
             baseTask.completedOccurrences.add(occurrenceDate);
           }
+          baseTask.completedOccurrenceMoments[dateKey] = DateTime.now();
           await _scheduleNextNotification(context, baseTask);
         } else {
           baseTask.completedOccurrences.removeWhere(
             (d) => DateUtils.isSameDay(d, occurrenceDate),
           );
+          baseTask.completedOccurrenceMoments.remove(dateKey);
           await _scheduleNextNotification(context, baseTask);
         }
       }
@@ -94,6 +140,7 @@ class TaskManager {
       }
       if (task != null) {
         task.manuallyCompleted = isCompleted;
+        task.completedAt = isCompleted ? DateTime.now() : null;
         if (isCompleted) {
           await LocalNotifications.cancelNotification(taskId);
         }
@@ -116,6 +163,90 @@ class TaskManager {
       StreamController<bool>.broadcast();
 
   Stream<bool> get onChange => _changeController.stream;
+
+  List<Task> getStoredTasks() {
+    return List.unmodifiable(_tasks);
+  }
+
+  Future<void> replaceAllTasks(
+    BuildContext context,
+    List<Task> tasks,
+  ) async {
+    await _ensureInitialized();
+    for (final task in _tasks) {
+      await LocalNotifications.cancelNotifications(task.id);
+    }
+    _tasks
+      ..clear()
+      ..addAll(tasks);
+    for (final task in _tasks) {
+      // ignore: use_build_context_synchronously
+      await _scheduleNextNotification(context, task);
+    }
+    await saveTasks();
+  }
+
+  TaskAnalyticsSnapshot getAllTimeAnalytics() {
+    if (_tasks.isEmpty) {
+      return const TaskAnalyticsSnapshot(
+        completed: 0,
+        active: 0,
+        overdue: 0,
+        total: 0,
+        efficiency: 0,
+        weekdayValues: <int>[0, 0, 0, 0, 0, 0, 0],
+      );
+    }
+
+    final now = DateTime.now();
+    final currentTasks = getAllTasks();
+
+    var completed = 0;
+    var active = 0;
+    var overdue = 0;
+    final weekdayValues = List<int>.filled(7, 0);
+
+    for (final task in _tasks) {
+      if (task.repeatSettings == null ||
+          task.repeatSettings!.repeatType == RepeatType.none) {
+        if (task.manuallyCompleted) {
+          final completedMoment = task.completedAt ?? task.date;
+          completed++;
+          weekdayValues[completedMoment.weekday - 1]++;
+        }
+        continue;
+      }
+
+      for (final occurrenceDate in task.completedOccurrences) {
+        final dateKey = DateUtils.dateOnly(occurrenceDate).toIso8601String();
+        final completedMoment =
+            task.completedOccurrenceMoments[dateKey] ?? occurrenceDate;
+        completed++;
+        weekdayValues[completedMoment.weekday - 1]++;
+      }
+    }
+
+    for (final task in currentTasks) {
+      if (task.isCompleted) continue;
+      if (task.date.isBefore(now)) {
+        overdue++;
+      } else {
+        active++;
+      }
+    }
+
+    final total = completed + active + overdue;
+    final efficiency = total > 0 ? ((completed / total) * 100).round() : 0;
+
+    return TaskAnalyticsSnapshot(
+      completed: completed,
+      active: active,
+      overdue: overdue,
+      total: total,
+      efficiency: efficiency,
+      weekdayValues: weekdayValues,
+    );
+  }
 
   List<Task> getAllTasks() {
     final List<Task> occurrencesToShow = [];
@@ -283,6 +414,114 @@ class TaskManager {
     return allOccurrences;
   }
 
+  List<Task> getTasksInRange(DateTime start, DateTime end) {
+    if (end.isBefore(start)) {
+      return [];
+    }
+
+    final normalizedStart = DateTime(
+      start.year,
+      start.month,
+      start.day,
+      start.hour,
+      start.minute,
+      start.second,
+      start.millisecond,
+      start.microsecond,
+    );
+    final normalizedEnd = DateTime(
+      end.year,
+      end.month,
+      end.day,
+      end.hour,
+      end.minute,
+      end.second,
+      end.millisecond,
+      end.microsecond,
+    );
+    final rangeStartDate = DateUtils.dateOnly(normalizedStart);
+    final rangeEndDate = DateUtils.dateOnly(normalizedEnd);
+
+    final List<Task> occurrences = [];
+
+    for (final task in _tasks) {
+      if (task.repeatSettings == null ||
+          task.repeatSettings!.repeatType == RepeatType.none) {
+        if (!task.date.isBefore(normalizedStart) &&
+            !task.date.isAfter(normalizedEnd)) {
+          occurrences.add(task);
+        }
+        continue;
+      }
+
+      DateTime searchDate = DateUtils.dateOnly(
+        task.date.isAfter(rangeStartDate) ? task.date : rangeStartDate,
+      );
+
+      int validOccurrencesCount = 0;
+      DateTime preSearchDate = DateUtils.dateOnly(task.date);
+      while (preSearchDate.isBefore(searchDate)) {
+        if (_isDateValidForRepeat(
+          preSearchDate,
+          task.date,
+          task.repeatSettings!,
+        )) {
+          validOccurrencesCount++;
+        }
+        preSearchDate = addDays(preSearchDate, 1);
+      }
+
+      while (!searchDate.isAfter(rangeEndDate)) {
+        if (task.repeatSettings!.endCondition == EndCondition.date &&
+            searchDate.isAfter(task.repeatSettings!.endDate!)) {
+          break;
+        }
+
+        if (_isDateValidForRepeat(
+          searchDate,
+          task.date,
+          task.repeatSettings!,
+        )) {
+          validOccurrencesCount++;
+          if (task.repeatSettings!.endCondition == EndCondition.count &&
+              validOccurrencesCount > task.repeatSettings!.endCount!) {
+            break;
+          }
+
+          final isSkipped = task.skippedOccurrences.any(
+            (d) => DateUtils.isSameDay(d, searchDate),
+          );
+          if (!isSkipped) {
+            final isCompleted = task.completedOccurrences.any(
+              (d) => DateUtils.isSameDay(d, searchDate),
+            );
+            final occurrenceDate = DateTime(
+              searchDate.year,
+              searchDate.month,
+              searchDate.day,
+              task.date.hour,
+              task.date.minute,
+              task.date.second,
+              task.date.millisecond,
+              task.date.microsecond,
+            );
+
+            if (!occurrenceDate.isBefore(normalizedStart) &&
+                !occurrenceDate.isAfter(normalizedEnd)) {
+              occurrences.add(
+                _createTaskInstance(task, occurrenceDate, isCompleted),
+              );
+            }
+          }
+        }
+        searchDate = addDays(searchDate, 1);
+      }
+    }
+
+    occurrences.sort((a, b) => a.date.compareTo(b.date));
+    return occurrences;
+  }
+
   Task _createTaskInstance(
     Task baseTask,
     DateTime occurrenceDate,
@@ -298,6 +537,7 @@ class TaskManager {
         baseTask.backgroundImageOverrides[dateKey];
     final bool hasBackgroundOverride = baseTask.backgroundImageOverrides
         .containsKey(dateKey);
+    final DateTime? completedAt = baseTask.completedOccurrenceMoments[dateKey];
 
     return Task(
       id: '${baseTask.id}_${occurrenceDate.toIso8601String()}',
@@ -310,9 +550,11 @@ class TaskManager {
           )
           .toList(),
       manuallyCompleted: isCompleted,
+      completedAt: isCompleted ? (completedAt ?? occurrenceDate) : null,
       notificationSetting: notificationSettingForDate,
       repeatSettings: baseTask.repeatSettings,
       completedOccurrences: baseTask.completedOccurrences,
+      completedOccurrenceMoments: baseTask.completedOccurrenceMoments,
       skippedOccurrences: baseTask.skippedOccurrences,
       notificationOverrides: baseTask.notificationOverrides,
       color: colorOverride ?? baseTask.color,
@@ -401,9 +643,11 @@ class TaskManager {
         final occurrenceDate = DateTime.tryParse(occurrenceDateString);
 
         if (occurrenceDate != null) {
+          final dateKey = DateUtils.dateOnly(occurrenceDate).toIso8601String();
           task.completedOccurrences.removeWhere(
             (d) => DateUtils.isSameDay(d, occurrenceDate),
           );
+          task.completedOccurrenceMoments.remove(dateKey);
 
           if (!task.skippedOccurrences.any(
             (d) => DateUtils.isSameDay(d, occurrenceDate),
@@ -411,6 +655,9 @@ class TaskManager {
             task.skippedOccurrences.add(occurrenceDate);
           }
         }
+      }
+      if (!context.mounted) {
+        return;
       }
       await _scheduleNextNotification(context, task);
     }
@@ -529,8 +776,8 @@ class TaskManager {
     BuildContext context,
     Task baseTask,
   ) async {
-    await LocalNotifications.cancelNotification(baseTask.id);
     final strings = NotificationStrings.from(context);
+    await LocalNotifications.cancelNotification(baseTask.id);
 
     final Task? nextOccurrenceToNotify = _findNextNotificationOccurrence(
       baseTask,

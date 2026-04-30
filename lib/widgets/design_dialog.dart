@@ -22,6 +22,8 @@ void showDesignPanel(
   required List<Color> colorOptions,
   required Function(DesignSettings) onSettingsChanged,
   required Function(List<Color>) onPaletteChanged,
+  bool allowImagePicker = true,
+  bool allowNoColor = true,
 }) {
   showModalBottomSheet(
     context: context,
@@ -31,6 +33,8 @@ void showDesignPanel(
         colorOptions: colorOptions,
         onSettingsChanged: onSettingsChanged,
         onPaletteChanged: onPaletteChanged,
+        allowImagePicker: allowImagePicker,
+        allowNoColor: allowNoColor,
       );
     },
   );
@@ -41,6 +45,8 @@ class DesignPanel extends StatefulWidget {
   final List<Color> colorOptions;
   final Function(DesignSettings) onSettingsChanged;
   final Function(List<Color>) onPaletteChanged;
+  final bool allowImagePicker;
+  final bool allowNoColor;
 
   const DesignPanel({
     super.key,
@@ -48,6 +54,8 @@ class DesignPanel extends StatefulWidget {
     required this.colorOptions,
     required this.onSettingsChanged,
     required this.onPaletteChanged,
+    this.allowImagePicker = true,
+    this.allowNoColor = true,
   });
 
   @override
@@ -162,38 +170,40 @@ class _DesignPanelState extends State<DesignPanel> {
           ),
           const SizedBox(height: 16),
           _buildColorPicker(),
-          const SizedBox(height: 8),
-          Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: ListTile(
-              leading: const Icon(Icons.image_outlined),
-              title: Text(
-                _backgroundImagePath == null
-                    ? S.of(context).selectBackgroundImage
-                    : S.of(context).imageSelected,
+          if (widget.allowImagePicker) ...[
+            const SizedBox(height: 8),
+            Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
-              subtitle: _backgroundImagePath != null
-                  ? Text(
-                _backgroundImagePath!.split('/').last,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              )
-                  : null,
-              trailing: _backgroundImagePath != null
-                  ? IconButton(
-                icon: const Icon(Icons.clear, color: Colors.red),
-                onPressed: () {
-                  setState(() => _backgroundImagePath = null);
-                  _notifyParentAboutSettings();
-                },
-              )
-                  : null,
-              onTap: _pickImage,
+              child: ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: Text(
+                  _backgroundImagePath == null
+                      ? S.of(context).selectBackgroundImage
+                      : S.of(context).imageSelected,
+                ),
+                subtitle: _backgroundImagePath != null
+                    ? Text(
+                        _backgroundImagePath!.split('/').last,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      )
+                    : null,
+                trailing: _backgroundImagePath != null
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, color: Colors.red),
+                        onPressed: () {
+                          setState(() => _backgroundImagePath = null);
+                          _notifyParentAboutSettings();
+                        },
+                      )
+                    : null,
+                onTap: _pickImage,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -246,81 +256,73 @@ class _DesignPanelState extends State<DesignPanel> {
                     ),
                   ],
                 ),
-                AnimatedScale(
-                  scale: _noColorSelected ? 1.05 : 1.0,
-                  duration: const Duration(milliseconds: 200),
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _noColorSelected = !_noColorSelected;
-                        _notifyParentAboutSettings();
-                      });
-                      HapticFeedback.lightImpact();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: _noColorSelected
-                            ? Theme
-                            .of(context)
-                            .colorScheme
-                            .primary
-                            .withAlpha(25)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: _noColorSelected
-                              ? Theme
-                              .of(context)
-                              .colorScheme
-                              .primary
-                              : Colors.grey.shade300,
+                if (widget.allowNoColor)
+                  AnimatedScale(
+                    scale: _noColorSelected ? 1.05 : 1.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _noColorSelected = !_noColorSelected;
+                          _notifyParentAboutSettings();
+                        });
+                        HapticFeedback.lightImpact();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              color: _noColorSelected
-                                  ? Theme
-                                  .of(context)
-                                  .colorScheme
-                                  .primary
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(3),
-                              border: Border.all(
+                        decoration: BoxDecoration(
+                          color: _noColorSelected
+                              ? Theme.of(context).colorScheme.primary.withAlpha(25)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _noColorSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.grey.shade300,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
                                 color: _noColorSelected
-                                    ? Theme
-                                    .of(context)
-                                    .colorScheme
-                                    .primary
-                                    : Colors.grey.shade400,
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(3),
+                                border: Border.all(
+                                  color: _noColorSelected
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Colors.grey.shade400,
+                                ),
+                              ),
+                              child: _noColorSelected
+                                  ? const Icon(
+                                      Icons.check,
+                                      color: Colors.white,
+                                      size: 12,
+                                    )
+                                  : null,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              S.of(context).noColor.toUpperCase(),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
                               ),
                             ),
-                            child: _noColorSelected
-                                ? const Icon(
-                                Icons.check, color: Colors.white, size: 12)
-                                : null,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            S
-                                .of(context)
-                                .noColor
-                                .toUpperCase(),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 12),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
             AnimatedSwitcher(

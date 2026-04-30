@@ -7,7 +7,9 @@ import '../classes/task.dart';
 import '../classes/taskmanager.dart';
 import '../classes/eventmanager.dart';
 import '../generated/l10n.dart';
+import '../services/remote_backend_service.dart';
 import 'events.dart';
+import 'shared_task_details_page.dart';
 import 'tasks.dart';
 import '../classes/notif_strings.dart';
 import '../widgets/task_card.dart';
@@ -24,15 +26,14 @@ class _CalendarPageState extends State<CalendarPage> {
   DateTime _selectedDate = DateTime.now();
   final TaskManager _taskManager = TaskManager();
   final EventManager _eventManager = EventManager();
+  final RemoteBackendService _remoteService = RemoteBackendService.instance;
   StreamSubscription? _taskSubscription;
   StreamSubscription? _eventSubscription;
 
   Map<int, List<Task>> _tasksByDay = {};
   Map<int, List<Event>> _eventsByDay = {};
-
-  DateTime? _overlayDate;
-  Offset _overlayPosition = Offset.zero;
-  Size _overlayCellSize = Size.zero;
+  List<RemoteTask> _remoteTasks = const <RemoteTask>[];
+  Map<int, List<RemoteTask>> _sharedTasksByDay = {};
 
   late PageController _pageController;
   DateTime _focusedMonth = DateTime.now();
@@ -42,6 +43,8 @@ class _CalendarPageState extends State<CalendarPage> {
     super.initState();
     _pageController = PageController(initialPage: 1200);
     _loadAndGroupDataForMonth(_focusedMonth);
+    _remoteService.revision.addListener(_handleRemoteRevision);
+    _loadRemoteTasks();
 
     _taskSubscription = _taskManager.onChange.listen((_) {
       if (mounted) {
@@ -56,7 +59,45 @@ class _CalendarPageState extends State<CalendarPage> {
     });
   }
 
-  Future<void> _loadAndGroupDataForMonth(DateTime month) async {
+  void _handleRemoteRevision() {
+    _loadRemoteTasks();
+  }
+
+  Future<void> _loadRemoteTasks() async {
+    try {
+      final currentProfile = await _remoteService.loadCurrentProfile();
+      if (currentProfile == null) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _remoteTasks = const <RemoteTask>[];
+        });
+        _loadAndGroupDataForMonth(_focusedMonth);
+        return;
+      }
+
+      final tasks = await _remoteService.fetchTasks(currentProfile.id);
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _remoteTasks = tasks;
+      });
+      _loadAndGroupDataForMonth(_focusedMonth);
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _remoteTasks = const <RemoteTask>[];
+      });
+      _loadAndGroupDataForMonth(_focusedMonth);
+    }
+  }
+
+  void _loadAndGroupDataForMonth(DateTime month) {
     final allCalendarTasks = _taskManager.getAllTasksForCalendar();
     final allCalendarEvents = _eventManager.getAllEvents();
 
@@ -74,10 +115,18 @@ class _CalendarPageState extends State<CalendarPage> {
       }
     }
 
+    final newSharedTasksByDay = <int, List<RemoteTask>>{};
+    for (final task in _remoteTasks) {
+      if (task.date.year == month.year && task.date.month == month.month) {
+        (newSharedTasksByDay[task.date.day] ??= []).add(task);
+      }
+    }
+
     if (mounted) {
       setState(() {
         _tasksByDay = newTasksByDay;
         _eventsByDay = newEventsByDay;
+        _sharedTasksByDay = newSharedTasksByDay;
       });
     }
   }
@@ -87,6 +136,7 @@ class _CalendarPageState extends State<CalendarPage> {
     _pageController.dispose();
     _taskSubscription?.cancel();
     _eventSubscription?.cancel();
+    _remoteService.revision.removeListener(_handleRemoteRevision);
     super.dispose();
   }
 
@@ -98,22 +148,41 @@ class _CalendarPageState extends State<CalendarPage> {
     );
   }
 
-  void _showDetailsOverlay(DateTime date, BuildContext cellContext) {
-    final renderBox = cellContext.findRenderObject() as RenderBox;
-    final position = renderBox.localToGlobal(Offset.zero);
-    final size = renderBox.size;
-
-    setState(() {
-      _overlayDate = date;
-      _overlayPosition = position;
-      _overlayCellSize = size;
-    });
-  }
-
-  void _hideDetailsOverlay() {
-    setState(() {
-      _overlayDate = null;
-    });
+  Future<void> _showDetailsOverlay(DateTime date) async {
+    await showGeneralDialog<void>(
+      context: context,
+      barrierLabel: 'calendar_day_details',
+      barrierDismissible: false,
+      barrierColor: Colors.transparent,
+      transitionDuration: Duration.zero,
+      pageBuilder: (dialogContext, _, __) {
+        return Material(
+          type: MaterialType.transparency,
+            child: _DayDetailsOverlay(
+              date: date,
+              position: Offset.zero,
+              cellSize: Size.zero,
+              tasks: _tasksByDay[date.day] ?? [],
+              events: _eventsByDay[date.day] ?? [],
+              sharedTasks: _sharedTasksByDay[date.day] ?? [],
+              onClose: () => Navigator.of(dialogContext).pop(),
+              onTaskDeleted: (taskId) => _taskManager.deleteTask(context, taskId),
+            onEventDeleted: (eventId) {
+              final notificationStrings = NotificationStrings.from(context);
+              _eventManager.deleteEvent(
+                eventId,
+                strings: notificationStrings,
+              );
+            },
+            onDateSelected: (selectedDate) {
+              setState(() {
+                _selectedDate = selectedDate;
+              });
+            },
+          ),
+        );
+      },
+    );
   }
 
   void _showAddTaskDialog() {
@@ -209,47 +278,18 @@ class _CalendarPageState extends State<CalendarPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: Stack(
+      body: Column(
         children: [
-          Column(
-            children: [
-              _buildMonthHeader(),
-              _buildWeekdaysHeader(),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: _buildCalendarBody(),
-                ),
-              ),
-              _buildBottomNavBar(),
-            ],
-          ),
-          if (_overlayDate != null)
-            _DayDetailsOverlay(
-              key: ValueKey(_overlayDate),
-              date: _overlayDate!,
-              position: _overlayPosition,
-              cellSize: _overlayCellSize,
-              tasks: _tasksByDay[_overlayDate!.day] ?? [],
-              events: _eventsByDay[_overlayDate!.day] ?? [],
-              onClose: _hideDetailsOverlay,
-              onTaskDeleted: (taskId) =>
-                  _taskManager.deleteTask(context, taskId),
-              onEventDeleted: (eventId) {
-                final notificationStrings = NotificationStrings.from(context);
-                _eventManager.deleteEvent(
-                  eventId,
-                  strings: notificationStrings,
-                );
-              },
-              onDateSelected: (date) {
-                setState(() {
-                  _selectedDate = date;
-                  _hideDetailsOverlay();
-                });
-              },
+          _buildMonthHeader(),
+          _buildWeekdaysHeader(),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: _buildCalendarBody(),
             ),
+          ),
+          _buildBottomNavBar(),
         ],
       ),
     );
@@ -354,22 +394,20 @@ class _CalendarPageState extends State<CalendarPage> {
         final date = DateTime(year, month.month, dayOffset + 1);
         final tasks = _tasksByDay[date.day] ?? [];
         final events = _eventsByDay[date.day] ?? [];
+        final sharedTasks = _sharedTasksByDay[date.day] ?? [];
 
-        return Builder(
-          builder: (cellContext) {
-            return _CalendarDayCell(
-              date: date,
-              isSelected: DateUtils.isSameDay(_selectedDate, date),
-              isToday: DateUtils.isSameDay(DateTime.now(), date),
-              tasks: tasks,
-              events: events,
-              onTap: () => setState(() => _selectedDate = date),
-              onLongPress: () {
-                if (tasks.isNotEmpty || events.isNotEmpty) {
-                  _showDetailsOverlay(date, cellContext);
-                }
-              },
-            );
+        return _CalendarDayCell(
+          date: date,
+          isSelected: DateUtils.isSameDay(_selectedDate, date),
+          isToday: DateUtils.isSameDay(DateTime.now(), date),
+          tasks: tasks,
+          events: events,
+          sharedTasks: sharedTasks,
+          onTap: () => setState(() => _selectedDate = date),
+          onLongPress: () {
+            if (tasks.isNotEmpty || events.isNotEmpty || sharedTasks.isNotEmpty) {
+              _showDetailsOverlay(date);
+            }
           },
         );
       },
@@ -457,6 +495,7 @@ class _CalendarDayCell extends StatelessWidget {
   final bool isToday;
   final List<Task> tasks;
   final List<Event> events;
+  final List<RemoteTask> sharedTasks;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
@@ -466,6 +505,7 @@ class _CalendarDayCell extends StatelessWidget {
     required this.isToday,
     required this.tasks,
     required this.events,
+    required this.sharedTasks,
     required this.onTap,
     this.onLongPress,
   });
@@ -473,7 +513,8 @@ class _CalendarDayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final hasItems = tasks.isNotEmpty || events.isNotEmpty;
+    final hasItems =
+        tasks.isNotEmpty || events.isNotEmpty || sharedTasks.isNotEmpty;
 
     return InkWell(
       onTap: onTap,
@@ -511,6 +552,7 @@ class _CalendarDayCell extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   children: [
                     ...tasks.map((task) => _TaskItem(task: task)),
+                    ...sharedTasks.map((task) => _SharedTaskItem(task: task)),
                     ...events.map((event) => _EventItem(event: event)),
                   ],
                 ),
@@ -599,24 +641,61 @@ class _EventItem extends StatelessWidget {
   }
 }
 
+class _SharedTaskItem extends StatelessWidget {
+  final RemoteTask task;
+
+  const _SharedTaskItem({required this.task});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final itemColor = colorScheme.secondaryContainer;
+    final onColor = colorScheme.onSecondaryContainer;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: itemColor,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.groups_2_outlined, size: 8, color: onColor),
+          const SizedBox(width: 2),
+          Expanded(
+            child: Text(
+              task.title,
+              style: TextStyle(fontSize: 10, color: onColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DayDetailsOverlay extends StatefulWidget {
   final DateTime date;
   final Offset position;
   final Size cellSize;
   final List<Task> tasks;
   final List<Event> events;
+  final List<RemoteTask> sharedTasks;
   final VoidCallback onClose;
   final Function(String)? onTaskDeleted;
   final Function(String)? onEventDeleted;
   final Function(DateTime) onDateSelected;
 
   const _DayDetailsOverlay({
-    super.key,
     required this.date,
     required this.position,
     required this.cellSize,
     required this.tasks,
     required this.events,
+    required this.sharedTasks,
     required this.onClose,
     this.onTaskDeleted,
     this.onEventDeleted,
@@ -796,6 +875,19 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
               ),
               const SizedBox(height: 16),
             ],
+            if (widget.sharedTasks.isNotEmpty) ...[
+              Text(
+                'Shared tasks',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...widget.sharedTasks.map(
+                (task) => _RemoteTaskCard(task: task),
+              ),
+              const SizedBox(height: 16),
+            ],
             if (widget.events.isNotEmpty) ...[
               Text(
                 S.of(context).events,
@@ -812,6 +904,56 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RemoteTaskCard extends StatelessWidget {
+  const _RemoteTaskCard({required this.task});
+
+  final RemoteTask task;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => SharedTaskDetailsPage(taskId: task.id),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.groups_2_outlined,
+                    color: theme.colorScheme.secondary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      task.title,
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
+                    size: 20,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

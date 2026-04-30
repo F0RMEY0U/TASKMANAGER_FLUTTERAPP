@@ -1,26 +1,45 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:untitled1/services/theme_service.dart';
 import 'dart:async';
 import 'package:untitled1/notifications/notifications.dart';
-import '../classes/taskmanager.dart';
-import '../classes/eventmanager.dart';
-import 'pages/events.dart';
-import 'pages/tasks.dart';
+import 'classes/eventmanager.dart';
+import 'classes/taskmanager.dart';
 import 'pages/calendar.dart';
-import 'pages/settings.dart';
+import 'pages/events.dart';
+import 'pages/profile.dart';
+import 'pages/profile_setup.dart';
+import 'pages/tasks.dart';
+import 'classes/notif_strings.dart';
+import 'services/profile_service.dart';
+import 'services/account_sync_service.dart';
+import 'services/firebase_auth_service.dart';
+import 'services/remote_backend_service.dart';
+import 'services/shared_task_notification_service.dart';
 import 'theme/app_themes.dart';
 import 'theme/bloc/theme_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'generated/l10n.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'dart:ui';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  String? firebaseInitializationError;
+  try {
+    await Firebase.initializeApp();
+  } catch (error) {
+    firebaseInitializationError = '$error';
+  }
   await LocalNotifications.init();
-  await initializeDateFormatting('ru');
+  await initializeDateFormatting();
+  if (!kIsWeb) {
+  await MobileAds.instance.initialize();
+  }
   await TaskManager().init();
   await EventManager().init();
   await ThemeService.initialize();
@@ -28,13 +47,23 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final languageCode = prefs.getString('languageCode') ?? 'en';
 
-  runApp(MyApp(locale: Locale(languageCode)));
+  runApp(
+    MyApp(
+      locale: Locale(languageCode),
+      firebaseInitializationError: firebaseInitializationError,
+    ),
+  );
 }
 
 class MyApp extends StatefulWidget {
   final Locale locale;
+  final String? firebaseInitializationError;
 
-  const MyApp({super.key, required this.locale});
+  const MyApp({
+    super.key,
+    required this.locale,
+    this.firebaseInitializationError,
+  });
 
   static void setLocale(BuildContext context, Locale newLocale) {
     _MyAppState? state = context.findAncestorStateOfType<_MyAppState>();
@@ -169,11 +198,104 @@ class _MyAppState extends State<MyApp> {
             theme: state.isDarkMode
                 ? AppThemes.darkTheme
                 : AppThemes.lightTheme,
-            home: const HomePage(),
+            home: AppEntryPage(
+              firebaseInitializationError: widget.firebaseInitializationError,
+            ),
           );
         },
       ),
     );
+  }
+}
+
+class AppEntryPage extends StatefulWidget {
+  const AppEntryPage({
+    super.key,
+    this.firebaseInitializationError,
+  });
+
+  final String? firebaseInitializationError;
+
+  @override
+  State<AppEntryPage> createState() => _AppEntryPageState();
+}
+
+class _AppEntryPageState extends State<AppEntryPage> {
+  bool? _hasProfileName;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfileState();
+  }
+
+  Future<void> _loadProfileState() async {
+    if (mounted) {
+      setState(() {
+        _hasProfileName = null;
+      });
+    }
+
+    try {
+      if (widget.firebaseInitializationError != null) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _hasProfileName = false;
+        });
+        return;
+      }
+
+      final restored =
+          await AccountSyncService.instance.bootstrapFromFirebaseSession(context);
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _hasProfileName = restored;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      final hasLocalProfile = await ProfileService.hasName();
+
+      setState(() {
+        _hasProfileName =
+            FirebaseAuthService.instance.isSignedIn && hasLocalProfile;
+      });
+    }
+  }
+
+  void _handleProfileCreated() {
+    setState(() {
+      _hasProfileName = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hasProfileName == null) {
+      return Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+      );
+    }
+
+    if (_hasProfileName == false) {
+      return ProfileSetupPage(
+        onCompleted: _handleProfileCreated,
+        firebaseInitializationError: widget.firebaseInitializationError,
+      );
+    }
+
+    return const HomePage();
   }
 }
 
@@ -185,14 +307,84 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final RemoteBackendService _remoteService = RemoteBackendService.instance;
   int _selectedIndex = 0;
+  StreamSubscription<bool>? _taskSyncSubscription;
+  StreamSubscription<bool>? _eventSyncSubscription;
 
   final List<Widget> _pages = [
     const TaskListPage(),
     const CalendarPage(),
     const EventPage(),
-    const SettingsPage(),
+    const ProfilePage(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _remoteService.revision.addListener(_handleRemoteRevision);
+    _taskSyncSubscription = TaskManager().onChange.listen((_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(_syncAccountState());
+    });
+    _eventSyncSubscription = EventManager().onChange.listen((_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(_syncAccountState());
+    });
+    ProfileService.revision.addListener(_handleProfileRevision);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(_syncSharedTaskNotifications());
+      unawaited(_syncAccountState());
+    });
+  }
+
+  @override
+  void dispose() {
+    _remoteService.revision.removeListener(_handleRemoteRevision);
+    _taskSyncSubscription?.cancel();
+    _eventSyncSubscription?.cancel();
+    ProfileService.revision.removeListener(_handleProfileRevision);
+    super.dispose();
+  }
+
+  void _handleRemoteRevision() {
+    if (!mounted) {
+      return;
+    }
+    unawaited(_syncSharedTaskNotifications());
+  }
+
+  void _handleProfileRevision() {
+    if (!mounted) {
+      return;
+    }
+    unawaited(_syncAccountState());
+  }
+
+  Future<void> _syncSharedTaskNotifications() async {
+    try {
+      await SharedTaskNotificationService.instance.syncForCurrentProfile(
+        strings: NotificationStrings.from(context),
+      );
+    } catch (_) {
+      // Keep the UI responsive if the backend is unavailable.
+    }
+  }
+
+  Future<void> _syncAccountState() async {
+    try {
+      await AccountSyncService.instance.pushLocalState();
+    } catch (_) {
+      // Keep local-first flows responsive if the backend is temporarily unavailable.
+    }
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -253,8 +445,8 @@ class _HomePageState extends State<HomePage> {
                   2,
                 ),
                 _buildNavItem(
-                  Icons.settings_outlined,
-                  S.of(context).settings,
+                  Icons.person_outline_rounded,
+                  S.of(context).profile,
                   3,
                 ),
               ],

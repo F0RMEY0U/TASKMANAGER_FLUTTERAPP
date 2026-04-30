@@ -155,8 +155,13 @@ class _DateSelectorState extends State<DateSelector> {
 
 class EventPage extends StatefulWidget {
   final DateTime? selectedDate;
+  final bool showBackButton;
 
-  const EventPage({super.key, this.selectedDate});
+  const EventPage({
+    super.key,
+    this.selectedDate,
+    this.showBackButton = false,
+  });
 
   @override
   State<EventPage> createState() => _EventPageState();
@@ -228,6 +233,19 @@ class _EventPageState extends State<EventPage> {
         },
       ),
       appBar: AppBar(
+        leading: widget.showBackButton
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : Builder(
+                builder: (drawerContext) {
+                  return IconButton(
+                    icon: const Icon(Icons.menu_rounded),
+                    onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+                  );
+                },
+              ),
         title: Column(
           children: [
             Text(S.of(context).events),
@@ -1166,7 +1184,9 @@ class _CreateEventPageState extends State<CreateEventPage> {
               child: Container(
                 width: 340,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).dialogBackgroundColor,
+                  color:
+                      Theme.of(context).dialogTheme.backgroundColor ??
+                      Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(

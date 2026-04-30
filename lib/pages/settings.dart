@@ -1,13 +1,29 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../classes/eventmanager.dart';
+import '../classes/taskmanager.dart';
 import '../main.dart';
+import '../notifications/notifications.dart';
+import '../services/account_sync_service.dart';
+import '../services/image_utils.dart';
+import '../services/profile_service.dart';
+import '../services/remote_backend_service.dart';
 import '../theme/bloc/theme_bloc.dart';
 import '../generated/l10n.dart';
 import '../widgets/lang_picker.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({
+    super.key,
+    this.showAccountSection = true,
+  });
+
+  final bool showAccountSection;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -20,15 +36,75 @@ class _SettingsPageState extends State<SettingsPage> {
   TimeOfDay _endTime = const TimeOfDay(hour: 7, minute: 0);
   String _selectedHour = '22';
   String _selectedMinute = '00';
+  bool _isDeletingProfile = false;
+  bool _isSigningOut = false;
+  String? _profileId;
+
+  RewardedAd? _rewardedAd;
+  bool _isAdLoaded = false;
 
   @override
   void initState() {
     super.initState();
     _loadSettings();
+    if (!kIsWeb) {
+      _loadRewardedAd();
+    }
+  }
+
+  void _loadRewardedAd() {
+    RewardedAd.load(
+      adUnitId: 'ca-app-pub-3940256099942544/5224354917', // Тестовый ID
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          setState(() {
+            _rewardedAd = ad;
+            _isAdLoaded = true;
+          });
+        },
+        onAdFailedToLoad: (error) {
+          debugPrint('Ошибка загрузки рекламы: $error');
+          _isAdLoaded = false;
+        },
+      ),
+    );
+  }
+
+  // Метод только для ПОКАЗА рекламы (вызывается при нажатии)
+  void _showAd() {
+    if (_isAdLoaded && _rewardedAd != null) {
+      _rewardedAd!.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) {
+          ad.dispose();
+          _isAdLoaded = false;
+          _loadRewardedAd(); // Загружаем следующую после закрытия
+        },
+        onAdFailedToShowFullScreenContent: (ad, error) {
+          ad.dispose();
+          _isAdLoaded = false;
+          _loadRewardedAd();
+        },
+      );
+
+      _rewardedAd!.show(onUserEarnedReward: (ad, reward) {
+        debugPrint('Reward earned: ${reward.amount}');
+      });
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Реклама еще загружается, попробуйте через секунду')),
+      );
+      if (!_isAdLoaded) _loadRewardedAd();
+    }
   }
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    final currentUserId = await RemoteBackendService.instance.loadCurrentUserId();
+    final normalizedProfileId = currentUserId?.trim();
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _darkMode = prefs.getBool('darkMode') ?? false;
       _autoTheme = prefs.getBool('autoTheme') ?? false;
@@ -40,6 +116,9 @@ class _SettingsPageState extends State<SettingsPage> {
         hour: prefs.getInt('endTimeHour') ?? 7,
         minute: prefs.getInt('endTimeMinute') ?? 0,
       );
+      _profileId = normalizedProfileId == null || normalizedProfileId.isEmpty
+          ? null
+          : normalizedProfileId;
     });
   }
 
@@ -52,6 +131,176 @@ class _SettingsPageState extends State<SettingsPage> {
     await prefs.setInt('endTimeHour', _endTime.hour);
     await prefs.setInt('endTimeMinute', _endTime.minute);
   }
+
+  Future<void> _launchPatreon() async {
+    final Uri url = Uri.parse('https://www.patreon.com/ABTManager');
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      debugPrint('Could not launch $url');
+    }
+  }
+
+  void _showSupportMenu(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: '',
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, anim1, anim2) => const SizedBox.shrink(),
+      transitionBuilder: (context, anim1, anim2, child) {
+        return ScaleTransition(
+          scale: CurvedAnimation(parent: anim1, curve: Curves.easeOutBack),
+          child: FadeTransition(
+            opacity: anim1,
+            child: AlertDialog(
+              backgroundColor: _darkMode
+                  ? theme.dialogTheme.backgroundColor ??
+                      theme.colorScheme.surface
+                  : theme.cardColor,
+              scrollable: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28),
+              ),
+              title: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer.withValues(alpha: 0.5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.favorite_rounded,
+                      color: colorScheme.primary,
+                      size: 32,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    S.of(context).supportMe.toUpperCase(),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildSupportTile(
+                    context: context,
+                    title: S.of(context).patreon,
+                    subtitle: S.of(context).patreonSub,
+                    icon: Icons.rocket_launch_rounded,
+                    color: Colors.orange.shade700,
+                    onTap: () {
+                      Navigator.pop(context);
+                      _launchPatreon();
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _buildSupportTile(
+                    context: context,
+                    title: S.of(context).watchAd,
+                    subtitle: S.of(context).supportAd,
+                    icon: Icons.play_circle_filled_rounded,
+                    color: Colors.blue.shade600,
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showAd();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ВИДЖЕТ ПЛИТКИ (TILE)
+  Widget _buildSupportTile({
+    required BuildContext context,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4), // Легкий фон
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+            color: theme.dividerColor.withValues(alpha: 0.1),
+            width: 1
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          child: Row(
+            children: [
+              // Иконка слева в цветном контейнере
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 16),
+              // Текст
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Стрелочка справа
+              Icon(
+                Icons.chevron_right_rounded,
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- ВЫБОР ВРЕМЕНИ И ЯЗЫКА ---
 
   Future<void> _selectTime(BuildContext context, bool isStartTime) async {
     TimeOfDay currentTime = isStartTime ? _startTime : _endTime;
@@ -84,9 +333,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     useMagnifier: true,
                     magnification: 1.5,
                     onSelectedItemChanged: (index) {
-                      setState(() {
-                        _selectedHour = (index % 24).toString().padLeft(2, '0');
-                      });
+                      _selectedHour = (index % 24).toString().padLeft(2, '0');
                     },
                     childDelegate: ListWheelChildLoopingListDelegate(
                       children: List.generate(24, (index) {
@@ -108,12 +355,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     useMagnifier: true,
                     magnification: 1.5,
                     onSelectedItemChanged: (index) {
-                      setState(() {
-                        _selectedMinute = (index % 60).toString().padLeft(
-                          2,
-                          '0',
-                        );
-                      });
+                      _selectedMinute = (index % 60).toString().padLeft(2, '0');
                     },
                     childDelegate: ListWheelChildLoopingListDelegate(
                       children: List.generate(60, (index) {
@@ -163,42 +405,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // 2. THIS OLD METHOD IS NO LONGER NEEDED AND CAN BE REMOVED
-  /*
-  void _showLanguagePicker(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(S.of(context).language),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                ListTile(
-                  title: Text(S.of(context).english),
-                  onTap: () {
-                    _changeLanguage(const Locale('en'));
-                    Navigator.of(context).pop();
-                  },
-                ),
-                ListTile(
-                  title: Text(S.of(context).russian),
-                  onTap: () {
-                    _changeLanguage(const Locale('ru'));
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-  */
-
   Future<void> _changeLanguage(Locale locale) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('languageCode', locale.languageCode);
@@ -221,8 +427,161 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _copyProfileId() async {
+    final profileId = _profileId;
+    if (profileId == null || profileId.isEmpty) {
+      return;
+    }
+
+    await Clipboard.setData(ClipboardData(text: profileId));
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Profile ID copied')),
+    );
+  }
+
+  Future<void> _confirmDeleteProfile() async {
+    if (_isDeletingProfile) {
+      return;
+    }
+
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete profile'),
+          content: const Text(
+            'This will delete your current profile, remove local tasks and events on this device, and if social features are connected it will also delete your backend profile. You will return to the start screen and can create a new profile again.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red.shade600,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true) {
+      return;
+    }
+
+    await _deleteProfile();
+  }
+
+  Future<void> _deleteProfile() async {
+    setState(() {
+      _isDeletingProfile = true;
+    });
+
+    try {
+      final remoteService = RemoteBackendService.instance;
+      final currentRemoteUserId = await remoteService.loadCurrentUserId();
+      if (currentRemoteUserId != null && currentRemoteUserId.isNotEmpty) {
+        await remoteService.deleteCurrentProfile();
+      } else {
+        await remoteService.clearLocalAuthState();
+      }
+
+      await AccountSyncService.instance.signOut(
+        clearLocalState: false,
+      );
+
+      await TaskManager().clearAllTasks();
+      await EventManager().clearAllEvents();
+      await LocalNotifications.clearAllNotifications();
+      await ProfileService.clearProfile();
+      ImageUtils.clearImageCache();
+
+      if (!mounted) {
+        return;
+      }
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const AppEntryPage()),
+        (route) => false,
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$error'),
+          backgroundColor: Colors.red.shade600,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDeletingProfile = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _signOut() async {
+    if (_isSigningOut || _isDeletingProfile) {
+      return;
+    }
+
+    setState(() {
+      _isSigningOut = true;
+    });
+
+    try {
+      await AccountSyncService.instance.signOut();
+      await LocalNotifications.clearAllNotifications();
+      ImageUtils.clearImageCache();
+
+      if (!mounted) {
+        return;
+      }
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const AppEntryPage()),
+        (route) => false,
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$error'),
+          backgroundColor: Colors.red.shade600,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSigningOut = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.colorScheme.primary;
+    final cardColor = theme.cardColor;
+    final shadowColor = theme.shadowColor.withValues(alpha: 0.1);
+    final textColor = theme.colorScheme.onSurfaceVariant;
+
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -241,142 +600,250 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         centerTitle: true,
         elevation: 0,
-        scrolledUnderElevation: 0,
       ),
-      body: BlocBuilder<ThemeBloc, ThemeState>(
-        builder: (context, state) {
-          return ListView(
-            padding: const EdgeInsets.all(16.0),
-            children: [
-              _buildSettingsSection(
-                context,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: Icon(
-                        Icons.brightness_4_outlined,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      title: Text(S.of(context).darkTheme),
-                      trailing: Switch(
-                        value: state.isDarkMode,
-                        onChanged: !_autoTheme
-                            ? (bool value) {
-                          context.read<ThemeBloc>().add(
-                            ToggleTheme(isDarkMode: value),
-                          );
-                          setState(() {
-                            _darkMode = value;
-                            _saveSettings();
-                          });
-                        }
-                            : null,
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(
-                        Icons.watch_later_outlined,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      title: Text(S.of(context).autoThemeChange),
-                      trailing: Switch(
-                        value: _autoTheme,
-                        onChanged: (bool value) {
-                          setState(() {
-                            _autoTheme = value;
-                            _saveSettings().then((_) {
-                              if (context.mounted) {
-                                context.read<ThemeBloc>().add(LoadTheme());
-                              }
-                            });
-                          });
-                        },
-                      ),
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeInOut,
-                      child: _autoTheme
-                          ? Column(
-                        children: [
-                          ListTile(
-                            contentPadding: const EdgeInsets.only(
-                              left: 64,
-                              right: 16,
-                            ),
-                            title: Text(S.of(context).darkThemeOnTime),
-                            trailing: TextButton(
-                              onPressed: () => _selectTime(context, true),
-                              child: Text(_startTime.format(context)),
-                            ),
+      body: Stack(
+        children: [
+          BlocBuilder<ThemeBloc, ThemeState>(
+            builder: (context, state) {
+              return ListView(
+                padding: const EdgeInsets.all(16.0),
+                children: [
+                  _buildSettingsSection(
+                    context,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: Icon(
+                            Icons.brightness_4_outlined,
+                            color: primaryColor,
                           ),
-                          ListTile(
-                            contentPadding: const EdgeInsets.only(
-                              left: 64,
-                              right: 16,
-                            ),
-                            title: Text(S.of(context).darkThemeOffTime),
-                            trailing: TextButton(
-                              onPressed: () =>
-                                  _selectTime(context, false),
-                              child: Text(_endTime.format(context)),
-                            ),
-                          ),
-                        ],
-                      )
-                          : const SizedBox.shrink(),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: Icon(
-                        Icons.language_outlined,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      title: Text(S.of(context).language),
-                      trailing: Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
-                        child: Text(
-                          _getCurrentLanguageName(context),
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
+                          title: Text(S.of(context).darkTheme),
+                          trailing: Switch(
+                            value: state.isDarkMode,
+                            onChanged: !_autoTheme
+                                ? (bool value) {
+                              context.read<ThemeBloc>().add(
+                                ToggleTheme(isDarkMode: value),
+                              );
+                              setState(() {
+                                _darkMode = value;
+                                _saveSettings();
+                              });
+                            }
+                                : null,
                           ),
                         ),
-                      ),
-                      // 3. UPDATE the onTap handler to call the new dialog
-                      onTap: () => showLanguageSelectionDialog(
-                        context,
-                        onLanguageSelected: (locale) {
-                          _changeLanguage(locale);
-                        },
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                        ListTile(
+                          leading: Icon(
+                            Icons.watch_later_outlined,
+                            color: primaryColor,
+                          ),
+                          title: Text(S.of(context).autoThemeChange),
+                          trailing: Switch(
+                            value: _autoTheme,
+                            onChanged: (bool value) {
+                              setState(() {
+                                _autoTheme = value;
+                                _saveSettings().then((_) {
+                                  if (context.mounted) {
+                                    context.read<ThemeBloc>().add(LoadTheme());
+                                  }
+                                });
+                              });
+                            },
+                          ),
+                        ),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                          child: _autoTheme
+                              ? Column(
+                            children: [
+                              ListTile(
+                                contentPadding: const EdgeInsets.only(
+                                  left: 64,
+                                  right: 16,
+                                ),
+                                title:
+                                Text(S.of(context).darkThemeOnTime),
+                                trailing: TextButton(
+                                  onPressed: () =>
+                                      _selectTime(context, true),
+                                  child: Text(_startTime.format(context)),
+                                ),
+                              ),
+                              ListTile(
+                                contentPadding: const EdgeInsets.only(
+                                  left: 64,
+                                  right: 16,
+                                ),
+                                title:
+                                Text(S.of(context).darkThemeOffTime),
+                                trailing: TextButton(
+                                  onPressed: () =>
+                                      _selectTime(context, false),
+                                  child: Text(_endTime.format(context)),
+                                ),
+                              ),
+                            ],
+                          )
+                              : const SizedBox.shrink(),
+                        ),
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                        ListTile(
+                          leading: Icon(
+                            Icons.language_outlined,
+                            color: primaryColor,
+                          ),
+                          title: Text(S.of(context).language),
+                          trailing: Padding(
+                            padding: const EdgeInsets.only(right: 8.0),
+                            child: Text(
+                              _getCurrentLanguageName(context),
+                              style: TextStyle(
+                                color: textColor,
+                              ),
+                            ),
+                          ),
+                          onTap: () => showLanguageSelectionDialog(
+                            context,
+                            onLanguageSelected: (locale) =>
+                                _changeLanguage(locale),
+                          ),
+                        ),
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                      ],
+                    ),
+                  ),
+                  if (widget.showAccountSection) ...[
+                    const SizedBox(height: 16),
+                    _buildSettingsSection(
+                      context,
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: Icon(
+                              Icons.fingerprint_rounded,
+                              color: primaryColor,
+                            ),
+                            title: Text(S.of(context).profileID),
+                            trailing: _profileId == null
+                                ? null
+                                : IconButton(
+                                    onPressed: _copyProfileId,
+                                    icon: Icon(
+                                      Icons.copy_rounded,
+                                      color: primaryColor,
+                                    ),
+                                  ),
+                          ),
+                          const Divider(height: 1, indent: 16, endIndent: 16),
+                          ListTile(
+                            enabled: !_isSigningOut && !_isDeletingProfile,
+                            leading: Icon(
+                              Icons.logout_rounded,
+                              color: primaryColor,
+                            ),
+                            title: Text(S.of(context).signOut),
+                            trailing: _isSigningOut
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: primaryColor,
+                                  ),
+                            onTap: _signOut,
+                          ),
+                          const Divider(height: 1, indent: 16, endIndent: 16),
+                          ListTile(
+                            enabled: !_isDeletingProfile,
+                            leading: Icon(
+                              Icons.delete_forever_outlined,
+                              color: Colors.red.shade600,
+                            ),
+                            title: Text(
+                              S.of(context).deleteProfile,
+                              style: TextStyle(
+                                color: Colors.red.shade700,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            trailing: _isDeletingProfile
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: Colors.red.shade300,
+                                  ),
+                            onTap: _confirmDeleteProfile,
+                          ),
+                        ],
                       ),
                     ),
                   ],
+                  const SizedBox(height: 120),
+                ],
+              );
+            },
+          ),
+          Positioned(
+            bottom: 50,
+            right: 20,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const SizedBox(height: 6),
+                GestureDetector(
+                  onTap: () => _showSupportMenu(context),
+                  child: Container(
+                    clipBehavior: Clip.antiAlias,
+                    width: 65,
+                    height: 65,
+                    decoration: BoxDecoration(
+                      color: _darkMode
+                          ? Theme.of(context).primaryColor.withAlpha(25)
+                          : cardColor,
+                      borderRadius: BorderRadius.circular(15),
+                      boxShadow: [
+                        BoxShadow(
+                          color: shadowColor,
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.favorite_border,
+                      color: primaryColor,
+                      size: 32,
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildSettingsSection(BuildContext context, {required Widget child}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(padding: const EdgeInsets.only(left: 16.0, bottom: 8.0)),
-        Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12.0),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: child,
-        ),
-      ],
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }

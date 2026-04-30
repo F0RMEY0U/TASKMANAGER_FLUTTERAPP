@@ -1416,6 +1416,376 @@ class S {
   String get selectTime {
     return Intl.message('Select time', name: 'selectTime', desc: '', args: []);
   }
+
+  /// `Support me`
+  String get supportMe {
+    return Intl.message('Support me', name: 'supportMe', desc: '', args: []);
+  }
+
+  /// `Patreon`
+  String get patreon {
+    return Intl.message('Patreon', name: 'patreon', desc: '', args: []);
+  }
+
+  /// `Become a patreon`
+  String get patreonSub {
+    return Intl.message(
+      'Become a patreon',
+      name: 'patreonSub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Watch Ad`
+  String get watchAd {
+    return Intl.message('Watch Ad', name: 'watchAd', desc: '', args: []);
+  }
+
+  /// `Support for free`
+  String get supportAd {
+    return Intl.message(
+      'Support for free',
+      name: 'supportAd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `FIRST LAUNCH`
+  String get firstLaunch {
+    return Intl.message(
+      'FIRST LAUNCH',
+      name: 'firstLaunch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a name for your profile. You can update the photo and style later inside the profile page.`
+  String get subtitleProfile {
+    return Intl.message(
+      'Choose a name for your profile. You can update the photo and style later inside the profile page.',
+      name: 'subtitleProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What should we call you?`
+  String get inputLabel {
+    return Intl.message(
+      'What should we call you?',
+      name: 'inputLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter your name`
+  String get enterName {
+    return Intl.message(
+      'Enter your name',
+      name: 'enterName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This name will be shown in your profile and analytics.`
+  String get helper {
+    return Intl.message(
+      'This name will be shown in your profile and analytics.',
+      name: 'helper',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue`
+  String get continueButton {
+    return Intl.message('Continue', name: 'continueButton', desc: '', args: []);
+  }
+
+  /// `Your name`
+  String get previewName {
+    return Intl.message('Your name', name: 'previewName', desc: '', args: []);
+  }
+
+  /// `Once you continue, the main app will open with your profile ready.`
+  String get previewSubtitle {
+    return Intl.message(
+      'Once you continue, the main app will open with your profile ready.',
+      name: 'previewSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile`
+  String get profile {
+    return Intl.message('Profile', name: 'profile', desc: '', args: []);
+  }
+
+  /// `My profile`
+  String get defaultName {
+    return Intl.message('My profile', name: 'defaultName', desc: '', args: []);
+  }
+
+  /// `Edit name`
+  String get editName {
+    return Intl.message('Edit name', name: 'editName', desc: '', args: []);
+  }
+
+  /// `Profile style`
+  String get profileStyle {
+    return Intl.message(
+      'Profile style',
+      name: 'profileStyle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change avatar`
+  String get changeAvatar {
+    return Intl.message(
+      'Change avatar',
+      name: 'changeAvatar',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose how your name appears on the profile.`
+  String get nameDialogSubtitle {
+    return Intl.message(
+      'Choose how your name appears on the profile.',
+      name: 'nameDialogSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Analytics`
+  String get analyticsTitle {
+    return Intl.message(
+      'Analytics',
+      name: 'analyticsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Active`
+  String get activeLabel {
+    return Intl.message('Active', name: 'activeLabel', desc: '', args: []);
+  }
+
+  /// `Efficiency`
+  String get efficiency {
+    return Intl.message('Efficiency', name: 'efficiency', desc: '', args: []);
+  }
+
+  /// `Completed tasks chart`
+  String get completedChartTitle {
+    return Intl.message(
+      'Completed tasks chart',
+      name: 'completedChartTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The chart shows which weekdays had the most completed tasks.`
+  String get completedChartHint {
+    return Intl.message(
+      'The chart shows which weekdays had the most completed tasks.',
+      name: 'completedChartHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `There are no completed tasks yet.`
+  String get noCompletedTasks {
+    return Intl.message(
+      'There are no completed tasks yet.',
+      name: 'noCompletedTasks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Completed {completed} of {total} tasks`
+  String reportHeadline(Object completed, Object total) {
+    return Intl.message(
+      'Completed $completed of $total tasks',
+      name: 'reportHeadline',
+      desc: '',
+      args: [completed, total],
+    );
+  }
+
+  /// `Shared task stats appear here after you connect this profile to social features.`
+  String get sharedTaskAppear {
+    return Intl.message(
+      'Shared task stats appear here after you connect this profile to social features.',
+      name: 'sharedTaskAppear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create your profile first.`
+  String get createFirst {
+    return Intl.message(
+      'Create your profile first.',
+      name: 'createFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove friend`
+  String get removeFriend {
+    return Intl.message(
+      'Remove friend',
+      name: 'removeFriend',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove {profileName} from your friends list?`
+  String removeFriendDesc(Object profileName) {
+    return Intl.message(
+      'Remove $profileName from your friends list?',
+      name: 'removeFriendDesc',
+      desc: '',
+      args: [profileName],
+    );
+  }
+
+  /// `Remove`
+  String get remove {
+    return Intl.message('Remove', name: 'remove', desc: '', args: []);
+  }
+
+  /// `Friends`
+  String get friends {
+    return Intl.message('Friends', name: 'friends', desc: '', args: []);
+  }
+
+  /// `Profile Setup`
+  String get profileSetup {
+    return Intl.message(
+      'Profile Setup',
+      name: 'profileSetup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create`
+  String get createProfile {
+    return Intl.message('Create', name: 'createProfile', desc: '', args: []);
+  }
+
+  /// `Sign in`
+  String get signIn {
+    return Intl.message('Sign in', name: 'signIn', desc: '', args: []);
+  }
+
+  /// `Email`
+  String get email {
+    return Intl.message('Email', name: 'email', desc: '', args: []);
+  }
+
+  /// `Password`
+  String get password {
+    return Intl.message('Password', name: 'password', desc: '', args: []);
+  }
+
+  /// `Confirm password`
+  String get confirmPassword {
+    return Intl.message(
+      'Confirm password',
+      name: 'confirmPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create account`
+  String get createAccount {
+    return Intl.message(
+      'Create account',
+      name: 'createAccount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign in`
+  String get signInAccount {
+    return Intl.message('Sign in', name: 'signInAccount', desc: '', args: []);
+  }
+
+  /// `Your current local profile and tasks on this device will be used as the initial state for the new account.(if they exist)`
+  String get createAccountSubtitle {
+    return Intl.message(
+      'Your current local profile and tasks on this device will be used as the initial state for the new account.(if they exist)',
+      name: 'createAccountSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `After sign-in, the app will restore the synced account state for this user.`
+  String get signInSubtitle {
+    return Intl.message(
+      'After sign-in, the app will restore the synced account state for this user.',
+      name: 'signInSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `or`
+  String get or {
+    return Intl.message('or', name: 'or', desc: '', args: []);
+  }
+
+  /// `Continue with Google`
+  String get continueGoogle {
+    return Intl.message(
+      'Continue with Google',
+      name: 'continueGoogle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile ID`
+  String get profileID {
+    return Intl.message('Profile ID', name: 'profileID', desc: '', args: []);
+  }
+
+  /// `Sign out`
+  String get signOut {
+    return Intl.message('Sign out', name: 'signOut', desc: '', args: []);
+  }
+
+  /// `Delete profile`
+  String get deleteProfile {
+    return Intl.message(
+      'Delete profile',
+      name: 'deleteProfile',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

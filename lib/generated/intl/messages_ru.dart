@@ -29,37 +29,44 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m3(hours, hourWord) => "${hours} ${hourWord}";
 
-  static String m4(count) =>
+  static String m4(profileName) =>
+      "Удалить ${profileName} из вашего списка друзей?";
+
+  static String m5(count) =>
       "${Intl.plural(count, one: 'день', few: 'дня', other: 'дней')}";
 
-  static String m5(interval) =>
+  static String m6(interval) =>
       "Будет повторяться ${Intl.plural(interval, one: 'каждый день', few: 'каждые ${interval} дня', other: 'каждые ${interval} дней')}.";
 
-  static String m6(count) =>
+  static String m7(count) =>
       "${Intl.plural(count, one: 'месяц', few: 'месяца', other: 'месяцев')}";
 
-  static String m7(interval) =>
+  static String m8(interval) =>
       "Будет повторяться ${Intl.plural(interval, one: 'каждый месяц', few: 'каждые ${interval} месяца', other: 'каждые ${interval} месяцев')}.";
 
-  static String m8(count) =>
+  static String m9(count) =>
       "${Intl.plural(count, one: 'неделю', few: 'недели', other: 'недель')}";
 
-  static String m9(interval, days) =>
+  static String m10(interval, days) =>
       "Будет повторяться ${Intl.plural(interval, one: 'каждую неделю', few: 'каждые ${interval} недели', other: 'каждые ${interval} недель')} в ${days}.";
 
-  static String m10(count) =>
+  static String m11(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', other: 'лет')}";
 
-  static String m11(interval) =>
+  static String m12(interval) =>
       "Будет повторяться ${Intl.plural(interval, one: 'каждый год', few: 'каждые ${interval} года', other: 'каждые ${interval} лет')}.";
 
-  static String m12(completed, total) =>
+  static String m13(completed, total) =>
+      "Выполнено ${completed} из ${total} задач";
+
+  static String m14(completed, total) =>
       "${completed}/${total} задач выполнено";
 
-  static String m13(value, translatedUnit) => "За ${value} ${translatedUnit}";
+  static String m15(value, translatedUnit) => "За ${value} ${translatedUnit}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "activeLabel": MessageLookupByLibrary.simpleMessage("Активно"),
     "addAtLeastOneTodo": MessageLookupByLibrary.simpleMessage(
       "Добавьте хотя бы один пункт todo",
     ),
@@ -82,6 +89,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "addTodo": MessageLookupByLibrary.simpleMessage("Добавить"),
     "allEvents": MessageLookupByLibrary.simpleMessage("Все события"),
+    "analyticsTitle": MessageLookupByLibrary.simpleMessage("Аналитика"),
     "appLanguage": MessageLookupByLibrary.simpleMessage("Язык приложения"),
     "april": MessageLookupByLibrary.simpleMessage("апреля"),
     "august": MessageLookupByLibrary.simpleMessage("августа"),
@@ -106,6 +114,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cannotDeleteLastTodo": MessageLookupByLibrary.simpleMessage(
       "Нельзя удалить последний пункт todo",
     ),
+    "changeAvatar": MessageLookupByLibrary.simpleMessage("Сменить фото"),
     "changeBackground": MessageLookupByLibrary.simpleMessage("Изменить фон"),
     "changeColor": MessageLookupByLibrary.simpleMessage("Изменить цвет"),
     "changeNotifications": MessageLookupByLibrary.simpleMessage(
@@ -115,6 +124,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "chooseDate": MessageLookupByLibrary.simpleMessage("Выберите дату"),
     "colorAndBackground": MessageLookupByLibrary.simpleMessage("Цвет и фон"),
     "completed": MessageLookupByLibrary.simpleMessage("Выполнено"),
+    "completedChartHint": MessageLookupByLibrary.simpleMessage(
+      "На диаграмме показано, в какие дни недели было выполнено наибольшее количество задач.",
+    ),
+    "completedChartTitle": MessageLookupByLibrary.simpleMessage(
+      "Диаграмма выполненные задач",
+    ),
     "completedTask": MessageLookupByLibrary.simpleMessage(
       "Вы выполнили задачу",
     ),
@@ -125,11 +140,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "confirmDeleteTask": MessageLookupByLibrary.simpleMessage(
       "Вы действительно хотите удалить эту задачу?",
     ),
+    "confirmPassword": MessageLookupByLibrary.simpleMessage(
+      "Подтвердите пароль",
+    ),
     "congrats": MessageLookupByLibrary.simpleMessage("Поздравляем!"),
+    "continueButton": MessageLookupByLibrary.simpleMessage("Продолжить"),
+    "continueGoogle": MessageLookupByLibrary.simpleMessage(
+      "Продолжить с Google",
+    ),
     "continueReward": MessageLookupByLibrary.simpleMessage("Продолжить"),
+    "createAccount": MessageLookupByLibrary.simpleMessage("Создать аккаунт"),
+    "createAccountSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Ваш текущий профиль и задачи на этом устройстве будут использованы как начальные данные для нового аккаунта.(если они есть)",
+    ),
     "createEventButton": MessageLookupByLibrary.simpleMessage(
       "Создать событие",
     ),
+    "createProfile": MessageLookupByLibrary.simpleMessage("Создать"),
     "createTask": MessageLookupByLibrary.simpleMessage("Создание задачи"),
     "createTaskButton": MessageLookupByLibrary.simpleMessage("Создать задачу"),
     "custom": MessageLookupByLibrary.simpleMessage("Пользовательское"),
@@ -148,6 +175,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "days_plural": MessageLookupByLibrary.simpleMessage("дней"),
     "deadline": MessageLookupByLibrary.simpleMessage("Дедлайн:"),
     "december": MessageLookupByLibrary.simpleMessage("декабря"),
+    "defaultName": MessageLookupByLibrary.simpleMessage("Мой профиль"),
     "delete": MessageLookupByLibrary.simpleMessage("Удалить"),
     "deleteAllEvents": MessageLookupByLibrary.simpleMessage(
       "Удалить все события?",
@@ -157,22 +185,27 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deleteEvent": MessageLookupByLibrary.simpleMessage("Удаление события"),
     "deleteImage": MessageLookupByLibrary.simpleMessage("Удалить изображение"),
+    "deleteProfile": MessageLookupByLibrary.simpleMessage("Удалить профиль"),
     "deleteTask": MessageLookupByLibrary.simpleMessage("Удаление задачи"),
     "description": MessageLookupByLibrary.simpleMessage("Описание"),
     "design": MessageLookupByLibrary.simpleMessage("Дизайн"),
     "done": MessageLookupByLibrary.simpleMessage("Готово"),
     "durationRepeat": MessageLookupByLibrary.simpleMessage("Длительность"),
     "edit": MessageLookupByLibrary.simpleMessage("Редактировать"),
+    "editName": MessageLookupByLibrary.simpleMessage("Изменить имя"),
     "editTask": MessageLookupByLibrary.simpleMessage("Редактировать задачу"),
     "editTaskPlaceholder": MessageLookupByLibrary.simpleMessage(
       "Название задачи",
     ),
+    "efficiency": MessageLookupByLibrary.simpleMessage("Эфф."),
+    "email": MessageLookupByLibrary.simpleMessage("Електронная почта"),
     "endDate": MessageLookupByLibrary.simpleMessage("Дата окончания"),
     "endTime": MessageLookupByLibrary.simpleMessage("Конец"),
     "endTimeCondition": MessageLookupByLibrary.simpleMessage(
       "Время окончания не может быть раньше времени начала",
     ),
     "english": MessageLookupByLibrary.simpleMessage("Английский"),
+    "enterName": MessageLookupByLibrary.simpleMessage("Введите имя"),
     "enterTaskName": MessageLookupByLibrary.simpleMessage(
       "Введите название задачи",
     ),
@@ -189,8 +222,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "every": m0,
     "february": MessageLookupByLibrary.simpleMessage("февраля"),
     "fifteen_min": MessageLookupByLibrary.simpleMessage("За 15 минут"),
+    "firstLaunch": MessageLookupByLibrary.simpleMessage("ПЕРВЫЙ ЗАПУСК"),
     "friday": MessageLookupByLibrary.simpleMessage("Пт"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("П"),
+    "friends": MessageLookupByLibrary.simpleMessage("Друзья"),
+    "helper": MessageLookupByLibrary.simpleMessage(
+      "Это имя будет показано в профиле и аналитике.",
+    ),
     "hour": MessageLookupByLibrary.simpleMessage("час"),
     "hours": MessageLookupByLibrary.simpleMessage("часа"),
     "hours_plural": MessageLookupByLibrary.simpleMessage("часов"),
@@ -198,6 +236,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inProgress": MessageLookupByLibrary.simpleMessage("В процессе:"),
     "incomplete": MessageLookupByLibrary.simpleMessage("Не выполнено"),
     "infinity": MessageLookupByLibrary.simpleMessage("Бесконечно"),
+    "inputLabel": MessageLookupByLibrary.simpleMessage("Как вас называть?"),
     "january": MessageLookupByLibrary.simpleMessage("января"),
     "july": MessageLookupByLibrary.simpleMessage("июля"),
     "june": MessageLookupByLibrary.simpleMessage("июня"),
@@ -212,6 +251,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "monday": MessageLookupByLibrary.simpleMessage("Пн"),
     "mondayOneLetter": MessageLookupByLibrary.simpleMessage("П"),
     "monthly": MessageLookupByLibrary.simpleMessage("Ежемесячно"),
+    "nameDialogSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Выберите, как ваше имя будет отображаться в профиле.",
+    ),
     "never": MessageLookupByLibrary.simpleMessage("Никогда"),
     "newImage": MessageLookupByLibrary.simpleMessage(
       "Выбрать новое изображение",
@@ -219,6 +261,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "newTodo": MessageLookupByLibrary.simpleMessage("Новый пункт"),
     "newTodoPlaceholder": MessageLookupByLibrary.simpleMessage("Введите текст"),
     "noColor": MessageLookupByLibrary.simpleMessage("Без цвета"),
+    "noCompletedTasks": MessageLookupByLibrary.simpleMessage(
+      "Выполненых задач пока нет.",
+    ),
     "noEvents": MessageLookupByLibrary.simpleMessage("Нет событий"),
     "noEventsForToday": MessageLookupByLibrary.simpleMessage(
       "Нет событий на сегодня",
@@ -273,17 +318,32 @@ class MessageLookup extends MessageLookupByLibrary {
     "ok": MessageLookupByLibrary.simpleMessage("ок"),
     "one_day": MessageLookupByLibrary.simpleMessage("За 1 день"),
     "one_hour": MessageLookupByLibrary.simpleMessage("За 1 час"),
+    "or": MessageLookupByLibrary.simpleMessage("или"),
     "overdue": MessageLookupByLibrary.simpleMessage("Просрочено"),
     "overdueBy": m1,
+    "password": MessageLookupByLibrary.simpleMessage("Пароль"),
+    "patreon": MessageLookupByLibrary.simpleMessage("Патреон"),
+    "patreonSub": MessageLookupByLibrary.simpleMessage("Стать патроном"),
+    "previewName": MessageLookupByLibrary.simpleMessage("Ваше имя"),
+    "previewSubtitle": MessageLookupByLibrary.simpleMessage(
+      "После продолжения откроется основной экран приложения с уже настроенным профилем.",
+    ),
+    "profile": MessageLookupByLibrary.simpleMessage("Профиль"),
+    "profileID": MessageLookupByLibrary.simpleMessage("Профиль ID"),
+    "profileSetup": MessageLookupByLibrary.simpleMessage("Создание аккаунта"),
+    "profileStyle": MessageLookupByLibrary.simpleMessage("Стиль профиля"),
     "remainingDays": m2,
     "remainingHours": m3,
+    "remove": MessageLookupByLibrary.simpleMessage("Удалить"),
+    "removeFriend": MessageLookupByLibrary.simpleMessage("Удалить из друзей"),
+    "removeFriendDesc": m4,
     "repeat": MessageLookupByLibrary.simpleMessage("Повторять"),
     "repeatDaily": MessageLookupByLibrary.simpleMessage("Ежедневно"),
-    "repeatDailyInterval": m4,
-    "repeatDailySummary": m5,
+    "repeatDailyInterval": m5,
+    "repeatDailySummary": m6,
     "repeatMonthly": MessageLookupByLibrary.simpleMessage("Ежемесячно"),
-    "repeatMonthlyInterval": m6,
-    "repeatMonthlySummary": m7,
+    "repeatMonthlyInterval": m7,
+    "repeatMonthlySummary": m8,
     "repeatSettings": MessageLookupByLibrary.simpleMessage(
       "Настройки повторения",
     ),
@@ -291,11 +351,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Количество повторений",
     ),
     "repeatWeekly": MessageLookupByLibrary.simpleMessage("Еженедельно"),
-    "repeatWeeklyInterval": m8,
-    "repeatWeeklySummary": m9,
+    "repeatWeeklyInterval": m9,
+    "repeatWeeklySummary": m10,
     "repeatYearly": MessageLookupByLibrary.simpleMessage("Ежегодно"),
-    "repeatYearlyInterval": m10,
-    "repeatYearlySummary": m11,
+    "repeatYearlyInterval": m11,
+    "repeatYearlySummary": m12,
+    "reportHeadline": m13,
     "reset": MessageLookupByLibrary.simpleMessage("Сбросить"),
     "russian": MessageLookupByLibrary.simpleMessage("Русский"),
     "saturday": MessageLookupByLibrary.simpleMessage("Сб"),
@@ -307,25 +368,39 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectTime": MessageLookupByLibrary.simpleMessage("Выберите время"),
     "september": MessageLookupByLibrary.simpleMessage("сентября"),
     "settings": MessageLookupByLibrary.simpleMessage("Настройки"),
+    "sharedTaskAppear": MessageLookupByLibrary.simpleMessage(
+      "Статистика совместных задач отобразится здесь после того, как вы подключите этот профиль к социальным сетям.",
+    ),
+    "signIn": MessageLookupByLibrary.simpleMessage("Ввойти"),
+    "signInAccount": MessageLookupByLibrary.simpleMessage("Ввойти в аккаунт"),
+    "signInSubtitle": MessageLookupByLibrary.simpleMessage(
+      "После входа в систему приложение восстановит синхронизированное состояние учетной записи для этого пользователя.",
+    ),
+    "signOut": MessageLookupByLibrary.simpleMessage("Выйти с профиля"),
     "specifiedTimes": MessageLookupByLibrary.simpleMessage(
       "Заданное количество раз",
     ),
+    "subtitleProfile": MessageLookupByLibrary.simpleMessage(
+      "Выберите имя для профиля. Фото и стиль можно будет поменять позже в самом профиле.",
+    ),
     "sunday": MessageLookupByLibrary.simpleMessage("Вс"),
     "sundayOneLetter": MessageLookupByLibrary.simpleMessage("В"),
+    "supportAd": MessageLookupByLibrary.simpleMessage("Поддержать бесплатно"),
+    "supportMe": MessageLookupByLibrary.simpleMessage("Поддержать меня"),
     "taskName": MessageLookupByLibrary.simpleMessage("Название"),
     "taskNamePlaceholder": MessageLookupByLibrary.simpleMessage(
       "Название задачи",
     ),
     "taskProgress": MessageLookupByLibrary.simpleMessage("Прогресс задачи"),
     "tasks": MessageLookupByLibrary.simpleMessage("Задачи"),
-    "tasksCompleted": m12,
+    "tasksCompleted": m14,
     "thirty_min": MessageLookupByLibrary.simpleMessage("За 30 минут"),
     "thursday": MessageLookupByLibrary.simpleMessage("Чт"),
     "thursdayOneLetter": MessageLookupByLibrary.simpleMessage("Ч"),
     "time": MessageLookupByLibrary.simpleMessage("Время"),
     "today": MessageLookupByLibrary.simpleMessage("Сегодня"),
     "todoList": MessageLookupByLibrary.simpleMessage("Список дел"),
-    "translatedUnit": m13,
+    "translatedUnit": m15,
     "tuesday": MessageLookupByLibrary.simpleMessage("Вт"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("В"),
     "turnOnNotifications": MessageLookupByLibrary.simpleMessage(
@@ -333,6 +408,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ukrainian": MessageLookupByLibrary.simpleMessage("Украинский"),
     "until": MessageLookupByLibrary.simpleMessage("До"),
+    "watchAd": MessageLookupByLibrary.simpleMessage("Реклама"),
     "wednesday": MessageLookupByLibrary.simpleMessage("Ср"),
     "wednesdayOneLetter": MessageLookupByLibrary.simpleMessage("С"),
     "weekly": MessageLookupByLibrary.simpleMessage("Еженедельно"),

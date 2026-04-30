@@ -10,9 +10,11 @@ class Task {
   DateTime date;
   List<TodoItem> todos;
   bool manuallyCompleted;
+  DateTime? completedAt;
   String? notificationSetting;
   RepeatSettings? repeatSettings;
   List<DateTime> completedOccurrences;
+  Map<String, DateTime> completedOccurrenceMoments;
   List<DateTime> skippedOccurrences;
   Map<String, String?> notificationOverrides;
   int? color;
@@ -27,9 +29,11 @@ class Task {
     required this.date,
     List<TodoItem>? todos,
     this.manuallyCompleted = false,
+    this.completedAt,
     this.notificationSetting,
     this.repeatSettings,
     List<DateTime>? completedOccurrences,
+    Map<String, DateTime>? completedOccurrenceMoments,
     List<DateTime>? skippedOccurrences,
     Map<String, String?>? notificationOverrides,
     this.color,
@@ -39,6 +43,7 @@ class Task {
   }) : id = id ?? const Uuid().v4(),
        todos = todos ?? [],
        completedOccurrences = completedOccurrences ?? [],
+       completedOccurrenceMoments = completedOccurrenceMoments ?? {},
        skippedOccurrences = skippedOccurrences ?? [],
        notificationOverrides = notificationOverrides ?? {},
        colorOverrides = colorOverrides ?? {},
@@ -68,11 +73,15 @@ class Task {
       'date': date.toIso8601String(),
       'todos': todos.map((todo) => todo.toJson()).toList(),
       'manuallyCompleted': manuallyCompleted,
+      'completedAt': completedAt?.toIso8601String(),
       'notificationSetting': notificationSetting,
       'repeatSettings': repeatSettings?.toJson(),
       'completedOccurrences': completedOccurrences
           .map((d) => d.toIso8601String())
           .toList(),
+      'completedOccurrenceMoments': completedOccurrenceMoments.map(
+        (key, value) => MapEntry(key, value.toIso8601String()),
+      ),
       'skippedOccurrences': skippedOccurrences
           .map((d) => d.toIso8601String())
           .toList(),
@@ -94,6 +103,9 @@ class Task {
           .map((todo) => TodoItem.fromJson(todo as Map<String, dynamic>))
           .toList(),
       manuallyCompleted: json['manuallyCompleted'] ?? false,
+      completedAt: json['completedAt'] != null
+          ? DateTime.tryParse(json['completedAt'] as String)
+          : null,
       notificationSetting: json['notificationSetting'] as String?,
       repeatSettings: json['repeatSettings'] != null
           ? RepeatSettings.fromJson(json['repeatSettings'])
@@ -103,6 +115,11 @@ class Task {
               ?.map((d) => DateTime.parse(d as String))
               .toList() ??
           [],
+      completedOccurrenceMoments: json['completedOccurrenceMoments'] != null
+          ? (json['completedOccurrenceMoments'] as Map<String, dynamic>).map(
+              (key, value) => MapEntry(key, DateTime.parse(value as String)),
+            )
+          : {},
       skippedOccurrences:
           (json['skippedOccurrences'] as List<dynamic>?)
               ?.map((d) => DateTime.parse(d as String))
@@ -130,9 +147,11 @@ class Task {
     DateTime? date,
     List<TodoItem>? todos,
     bool? manuallyCompleted,
+    DateTime? completedAt,
     String? notificationSetting,
     RepeatSettings? repeatSettings,
     List<DateTime>? completedOccurrences,
+    Map<String, DateTime>? completedOccurrenceMoments,
     List<DateTime>? skippedOccurrences,
     Map<String, String?>? notificationOverrides,
     int? color,
@@ -147,9 +166,12 @@ class Task {
       date: date ?? this.date,
       todos: todos ?? this.todos,
       manuallyCompleted: manuallyCompleted ?? this.manuallyCompleted,
+      completedAt: completedAt ?? this.completedAt,
       notificationSetting: notificationSetting ?? this.notificationSetting,
       repeatSettings: repeatSettings ?? this.repeatSettings,
       completedOccurrences: completedOccurrences ?? this.completedOccurrences,
+      completedOccurrenceMoments:
+          completedOccurrenceMoments ?? this.completedOccurrenceMoments,
       skippedOccurrences: skippedOccurrences ?? this.skippedOccurrences,
       notificationOverrides:
           notificationOverrides ?? this.notificationOverrides,

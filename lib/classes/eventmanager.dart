@@ -21,6 +21,7 @@ class EventManager {
   final List<Event> _events = [];
   static const String _storageKey = 'events';
   late SharedPreferences _prefs;
+  bool _isInitialized = false;
 
   final StreamController<bool> _changeController =
       StreamController<bool>.broadcast();
@@ -28,12 +29,24 @@ class EventManager {
   Stream<bool> get onChange => _changeController.stream;
 
   Future<void> init() async {
+    if (_isInitialized) {
+      return;
+    }
     _prefs = await SharedPreferences.getInstance();
+    _isInitialized = true;
     await loadEvents();
     _changeController.add(true);
   }
 
+  Future<void> _ensureInitialized() async {
+    if (_isInitialized) {
+      return;
+    }
+    await init();
+  }
+
   Future<void> loadEvents() async {
+    await _ensureInitialized();
     final String? eventsJson = _prefs.getString(_storageKey);
     if (eventsJson != null) {
       final List<dynamic> decoded = jsonDecode(eventsJson);
@@ -43,10 +56,21 @@ class EventManager {
   }
 
   Future<void> saveEvents() async {
+    await _ensureInitialized();
     final String encoded = jsonEncode(
       _events.map((event) => event.toJson()).toList(),
     );
     await _prefs.setString(_storageKey, encoded);
+    _changeController.add(true);
+  }
+
+  Future<void> clearAllEvents() async {
+    await _ensureInitialized();
+    for (final event in _events) {
+      await LocalNotifications.cancelNotifications(event.id);
+    }
+    _events.clear();
+    await _prefs.remove(_storageKey);
     _changeController.add(true);
   }
 
@@ -229,6 +253,27 @@ class EventManager {
     return allOccurrences;
   }
 
+  List<Event> getStoredEvents() {
+    return List.unmodifiable(_events);
+  }
+
+  Future<void> replaceAllEvents(
+    List<Event> events, {
+    required NotificationStrings strings,
+  }) async {
+    await _ensureInitialized();
+    for (final event in _events) {
+      await LocalNotifications.cancelNotifications(event.id);
+    }
+    _events
+      ..clear()
+      ..addAll(events);
+    await saveEvents();
+    for (final event in _events) {
+      await _scheduleNextNotification(event, strings: strings);
+    }
+  }
+
   Event _createEventInstance(
     Event baseEvent,
     DateTime occurrenceDate,
@@ -311,8 +356,9 @@ class EventManager {
         return monthDiff % settings.interval == 0;
       case RepeatType.yearly:
         if (dateToCheck.day != startDate.day ||
-            dateToCheck.month != startDate.month)
+            dateToCheck.month != startDate.month) {
           return false;
+        }
         return (dateToCheck.year - startDate.year) % settings.interval == 0;
       case RepeatType.none:
         return false;
