@@ -19,7 +19,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-6838387589622188/8725454515</string>
+	<string>ca-app-pub-6838387589622188~7944029347</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
@@ -49,7 +49,10 @@
 	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>App needs photo library access to choose profile and task images.</string>
 </dict>
 </plist>
