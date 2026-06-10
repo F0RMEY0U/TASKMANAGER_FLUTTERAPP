@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -24,25 +25,41 @@ import 'theme/app_themes.dart';
 import 'theme/bloc/theme_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'generated/l10n.dart';
+import 'firebase_options.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'dart:ui';
+
+bool get _supportsMobileAds =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   String? firebaseInitializationError;
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (error) {
     firebaseInitializationError = '$error';
   }
   await LocalNotifications.init();
   await initializeDateFormatting();
-  if (!kIsWeb) {
-  await MobileAds.instance.initialize();
+  if (_supportsMobileAds) {
+    try {
+      await MobileAds.instance.initialize();
+    } catch (error) {
+      debugPrint('Mobile ads initialization failed: $error');
+    }
   }
   await TaskManager().init();
   await EventManager().init();
-  await ThemeService.initialize();
+  try {
+    await ThemeService.initialize();
+  } catch (error) {
+    debugPrint('Background theme scheduling failed: $error');
+  }
 
   final prefs = await SharedPreferences.getInstance();
   final languageCode = prefs.getString('languageCode') ?? 'en';
