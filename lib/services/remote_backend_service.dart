@@ -166,16 +166,15 @@ class RemoteTaskAnalyticsSnapshot {
 }
 
 class RemoteFriendRequest {
-  const RemoteFriendRequest({
-    required this.profile,
-    required this.createdAt,
-  });
+  const RemoteFriendRequest({required this.profile, required this.createdAt});
 
   final RemoteProfile profile;
   final DateTime createdAt;
 
   factory RemoteFriendRequest.fromJson(Map<String, dynamic> json) {
-    final parsedCreatedAt = DateTime.tryParse(json['createdAt'] as String? ?? '');
+    final parsedCreatedAt = DateTime.tryParse(
+      json['createdAt'] as String? ?? '',
+    );
     return RemoteFriendRequest(
       profile: RemoteProfile.fromJson(
         (json['profile'] as Map<String, dynamic>? ?? const <String, dynamic>{}),
@@ -207,9 +206,7 @@ class RemoteAccountState {
     List<Map<String, dynamic>> toMapList(dynamic value) {
       return (value as List<dynamic>? ?? const <dynamic>[])
           .map(
-            (item) => Map<String, dynamic>.from(
-              item as Map<dynamic, dynamic>,
-            ),
+            (item) => Map<String, dynamic>.from(item as Map<dynamic, dynamic>),
           )
           .toList();
     }
@@ -234,10 +231,8 @@ class RemoteAccountState {
 }
 
 class RemoteTodoDraft {
-  RemoteTodoDraft({
-    required this.title,
-    required this.assignedUserId,
-  }) : id = DateTime.now().microsecondsSinceEpoch.toString();
+  RemoteTodoDraft({required this.title, required this.assignedUserId})
+    : id = DateTime.now().microsecondsSinceEpoch.toString();
 
   final String id;
   final String title;
@@ -275,14 +270,16 @@ class RemoteBackendService {
     _client = _createHttpClient();
   }
 
-  String _cacheDataKey(String key) => '${_cachePrefix}${key}_data';
-  String _cacheCheckedAtKey(String key) => '${_cachePrefix}${key}_checked_at';
+  String _cacheDataKey(String key) => '$_cachePrefix${key}_data';
+  String _cacheCheckedAtKey(String key) => '$_cachePrefix${key}_checked_at';
 
   String _profilesCacheKey() => 'profiles';
   String _profileCacheKey(String userId) => 'profile_$userId';
   String _friendsCacheKey(String userId) => 'friends_$userId';
-  String _incomingRequestsCacheKey(String userId) => 'incoming_requests_$userId';
-  String _outgoingRequestsCacheKey(String userId) => 'outgoing_requests_$userId';
+  String _incomingRequestsCacheKey(String userId) =>
+      'incoming_requests_$userId';
+  String _outgoingRequestsCacheKey(String userId) =>
+      'outgoing_requests_$userId';
   String _tasksCacheKey(String userId) => 'tasks_$userId';
   String _accountStateCacheKey(String userId) => 'account_state_$userId';
 
@@ -349,7 +346,7 @@ class RemoteBackendService {
               previousRaw: cachedRaw,
               fetchRemote: fetchRemote,
               encode: encode,
-            ).catchError((_) {}),
+            ).then<void>((_) {}).catchError((_) {}),
           );
         }
         return cachedValue;
@@ -396,11 +393,7 @@ class RemoteBackendService {
   }
 
   String _encodeProfiles(List<RemoteProfile> profiles) {
-    return jsonEncode(
-      profiles
-          .map((profile) => profile.toJson())
-          .toList(),
-    );
+    return jsonEncode(profiles.map((profile) => profile.toJson()).toList());
   }
 
   List<RemoteProfile> _decodeProfiles(String raw) {
@@ -423,11 +416,7 @@ class RemoteBackendService {
   }
 
   String _encodeFriendRequests(List<RemoteFriendRequest> requests) {
-    return jsonEncode(
-      requests
-          .map((request) => request.toJson())
-          .toList(),
-    );
+    return jsonEncode(requests.map((request) => request.toJson()).toList());
   }
 
   List<RemoteFriendRequest> _decodeFriendRequests(String raw) {
@@ -442,11 +431,7 @@ class RemoteBackendService {
   }
 
   String _encodeTasks(List<RemoteTask> tasks) {
-    return jsonEncode(
-      tasks
-          .map((task) => task.toJson())
-          .toList(),
-    );
+    return jsonEncode(tasks.map((task) => task.toJson()).toList());
   }
 
   List<RemoteTask> _decodeTasks(String raw) {
@@ -526,9 +511,8 @@ class RemoteBackendService {
       return <String, String>{};
     }
 
-    return decoded.map(
-      (key, value) => MapEntry(key, value?.toString() ?? ''),
-    )..removeWhere((key, value) => value.trim().isEmpty);
+    return decoded.map((key, value) => MapEntry(key, value?.toString() ?? ''))
+      ..removeWhere((key, value) => value.trim().isEmpty);
   }
 
   Future<void> _saveSessionTokens(Map<String, String> tokens) async {
@@ -665,9 +649,11 @@ class RemoteBackendService {
     List<Map<String, dynamic>> tasks = const <Map<String, dynamic>>[],
     List<Map<String, dynamic>> events = const <Map<String, dynamic>>[],
   }) async {
+    final existingAccessToken = await _loadCurrentAccessToken();
     final json = await _request(
       'POST',
       '/auth/firebase/exchange',
+      optionalAccessToken: existingAccessToken,
       bodyJson: {
         'idToken': idToken,
         'deviceId': await _loadOrCreateInstallationId(),
@@ -771,10 +757,7 @@ class RemoteBackendService {
         final json = await _request('GET', '/profiles');
         final items = json['profiles'] as List<dynamic>? ?? const <dynamic>[];
         return items
-            .map(
-              (item) =>
-                  RemoteProfile.fromJson(item as Map<String, dynamic>),
-            )
+            .map((item) => RemoteProfile.fromJson(item as Map<String, dynamic>))
             .toList();
       },
     );
@@ -791,9 +774,7 @@ class RemoteBackendService {
       encode: _encodeProfile,
       fetchRemote: () async {
         final json = await _request('GET', '/profiles/$userId');
-        return RemoteProfile.fromJson(
-          json['profile'] as Map<String, dynamic>,
-        );
+        return RemoteProfile.fromJson(json['profile'] as Map<String, dynamic>);
       },
     );
   }
@@ -811,10 +792,7 @@ class RemoteBackendService {
         final json = await _request('GET', '/profiles/$userId/friends');
         final items = json['friends'] as List<dynamic>? ?? const <dynamic>[];
         return items
-            .map(
-              (item) =>
-                  RemoteProfile.fromJson(item as Map<String, dynamic>),
-            )
+            .map((item) => RemoteProfile.fromJson(item as Map<String, dynamic>))
             .toList();
       },
     );
@@ -838,9 +816,8 @@ class RemoteBackendService {
         final items = json['requests'] as List<dynamic>? ?? const <dynamic>[];
         return items
             .map(
-              (item) => RemoteFriendRequest.fromJson(
-                item as Map<String, dynamic>,
-              ),
+              (item) =>
+                  RemoteFriendRequest.fromJson(item as Map<String, dynamic>),
             )
             .toList();
       },
@@ -865,18 +842,15 @@ class RemoteBackendService {
         final items = json['requests'] as List<dynamic>? ?? const <dynamic>[];
         return items
             .map(
-              (item) => RemoteFriendRequest.fromJson(
-                item as Map<String, dynamic>,
-              ),
+              (item) =>
+                  RemoteFriendRequest.fromJson(item as Map<String, dynamic>),
             )
             .toList();
       },
     );
   }
 
-  Future<void> sendFriendRequest({
-    required String friendId,
-  }) async {
+  Future<void> sendFriendRequest({required String friendId}) async {
     await _request(
       'POST',
       '/friends/request',
@@ -886,9 +860,7 @@ class RemoteBackendService {
     await _invalidateRemoteCacheAndMarkChanged();
   }
 
-  Future<void> acceptFriendRequest({
-    required String requesterId,
-  }) async {
+  Future<void> acceptFriendRequest({required String requesterId}) async {
     await _request(
       'POST',
       '/friends/accept',
@@ -898,9 +870,7 @@ class RemoteBackendService {
     await _invalidateRemoteCacheAndMarkChanged();
   }
 
-  Future<void> declineFriendRequest({
-    required String requesterId,
-  }) async {
+  Future<void> declineFriendRequest({required String requesterId}) async {
     await _request(
       'POST',
       '/friends/decline',
@@ -910,9 +880,7 @@ class RemoteBackendService {
     await _invalidateRemoteCacheAndMarkChanged();
   }
 
-  Future<void> cancelFriendRequest({
-    required String friendId,
-  }) async {
+  Future<void> cancelFriendRequest({required String friendId}) async {
     await _request(
       'POST',
       '/friends/cancel',
@@ -922,9 +890,7 @@ class RemoteBackendService {
     await _invalidateRemoteCacheAndMarkChanged();
   }
 
-  Future<void> removeFriend({
-    required String friendId,
-  }) async {
+  Future<void> removeFriend({required String friendId}) async {
     await _request(
       'POST',
       '/friends/remove',
@@ -947,11 +913,7 @@ class RemoteBackendService {
       return;
     }
 
-    await _request(
-      'POST',
-      '/profiles/delete',
-      requiresAuth: true,
-    );
+    await _request('POST', '/profiles/delete', requiresAuth: true);
 
     final prefs = await SharedPreferences.getInstance();
     final tokens = await _loadSessionTokens();
@@ -982,8 +944,7 @@ class RemoteBackendService {
           requiresAuth: true,
         );
         return RemoteAccountState.fromJson(
-          json['state'] as Map<String, dynamic>? ??
-              const <String, dynamic>{},
+          json['state'] as Map<String, dynamic>? ?? const <String, dynamic>{},
         );
       },
     );
@@ -997,10 +958,7 @@ class RemoteBackendService {
       'POST',
       '/account/state',
       requiresAuth: true,
-      bodyJson: {
-        'tasks': tasks,
-        'events': events,
-      },
+      bodyJson: {'tasks': tasks, 'events': events},
     );
     final state = RemoteAccountState.fromJson(
       json['state'] as Map<String, dynamic>? ?? const <String, dynamic>{},
@@ -1032,9 +990,7 @@ class RemoteBackendService {
         );
         final items = json['tasks'] as List<dynamic>? ?? const <dynamic>[];
         return items
-            .map(
-              (item) => RemoteTask.fromJson(item as Map<String, dynamic>),
-            )
+            .map((item) => RemoteTask.fromJson(item as Map<String, dynamic>))
             .toList();
       },
     );
@@ -1101,16 +1057,12 @@ class RemoteBackendService {
     return task;
   }
 
-  Future<void> deleteTask({
-    required String taskId,
-  }) async {
+  Future<void> deleteTask({required String taskId}) async {
     await _request(
       'POST',
       '/tasks/delete',
       requiresAuth: true,
-      bodyJson: {
-        'taskId': taskId,
-      },
+      bodyJson: {'taskId': taskId},
     );
     await _invalidateRemoteCacheAndMarkChanged();
   }
@@ -1179,10 +1131,7 @@ class RemoteBackendService {
       'POST',
       '/tasks/update_participants',
       requiresAuth: true,
-      bodyJson: {
-        'taskId': taskId,
-        'participantIds': participantIds,
-      },
+      bodyJson: {'taskId': taskId, 'participantIds': participantIds},
     );
     await _invalidateRemoteCacheAndMarkChanged();
   }
@@ -1195,10 +1144,7 @@ class RemoteBackendService {
       'POST',
       '/tasks/update_editors',
       requiresAuth: true,
-      bodyJson: {
-        'taskId': taskId,
-        'editableUserIds': editableUserIds,
-      },
+      bodyJson: {'taskId': taskId, 'editableUserIds': editableUserIds},
     );
     final task = RemoteTask.fromJson(json['task'] as Map<String, dynamic>);
     await _invalidateRemoteCacheAndMarkChanged();
@@ -1252,13 +1198,11 @@ class RemoteBackendService {
   }
 
   bool isTaskCompleted(RemoteTask task) {
-    return task.todos.isNotEmpty && task.todos.every((todo) => todo.isCompleted);
+    return task.todos.isNotEmpty &&
+        task.todos.every((todo) => todo.isCompleted);
   }
 
-  bool canEditTask({
-    required RemoteTask task,
-    required String? currentUserId,
-  }) {
+  bool canEditTask({required RemoteTask task, required String? currentUserId}) {
     if (currentUserId == null || currentUserId.isEmpty) {
       return false;
     }
@@ -1315,15 +1259,12 @@ class RemoteBackendService {
     revision.value = revision.value + 1;
   }
 
-  Uri _buildUri(
-    String path, {
-    Map<String, String>? queryParameters,
-  }) {
+  Uri _buildUri(String path, {Map<String, String>? queryParameters}) {
     final normalizedBaseUrl = '$baseUrl/';
     final relativePath = path.startsWith('/') ? path.substring(1) : path;
-    return Uri.parse(normalizedBaseUrl).resolve(relativePath).replace(
-      queryParameters: queryParameters,
-    );
+    return Uri.parse(
+      normalizedBaseUrl,
+    ).resolve(relativePath).replace(queryParameters: queryParameters);
   }
 
   String _extractErrorMessage(String raw, int statusCode) {
@@ -1352,6 +1293,7 @@ class RemoteBackendService {
     Map<String, String>? queryParameters,
     Map<String, dynamic>? bodyJson,
     bool requiresAuth = false,
+    String? optionalAccessToken,
   }) async {
     final uri = _buildUri(path, queryParameters: queryParameters);
 
@@ -1361,8 +1303,11 @@ class RemoteBackendService {
       request.headers.set(HttpHeaders.acceptEncodingHeader, 'gzip');
       request.persistentConnection = true;
 
+      final providedAccessToken = optionalAccessToken?.trim();
       if (requiresAuth) {
-        final accessToken = await _loadCurrentAccessToken();
+        final accessToken = providedAccessToken?.isNotEmpty == true
+            ? providedAccessToken
+            : await _loadCurrentAccessToken();
         if (accessToken == null || accessToken.trim().isEmpty) {
           throw Exception(
             'The active backend profile is not managed on this device.',
@@ -1371,6 +1316,11 @@ class RemoteBackendService {
         request.headers.set(
           HttpHeaders.authorizationHeader,
           'Bearer $accessToken',
+        );
+      } else if (providedAccessToken?.isNotEmpty == true) {
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer $providedAccessToken',
         );
       }
 

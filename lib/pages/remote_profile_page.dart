@@ -2,13 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../generated/l10n.dart';
 import '../services/remote_backend_service.dart';
 
 class RemoteProfilePage extends StatefulWidget {
-  const RemoteProfilePage({
-    super.key,
-    required this.profileId,
-  });
+  const RemoteProfilePage({super.key, required this.profileId});
 
   final String profileId;
 
@@ -85,7 +83,9 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
   }
 
   ImageProvider? _buildAvatarProvider(String? avatarBase64) {
-    if (avatarBase64 == null || avatarBase64.trim().isEmpty) {
+    if (avatarBase64 == null || avatarBase64
+        .trim()
+        .isEmpty) {
       return null;
     }
 
@@ -105,33 +105,31 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
         .toUpperCase();
 
     if (avatarProvider != null) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundImage: avatarProvider,
-      );
+      return CircleAvatar(radius: radius, backgroundImage: avatarProvider);
     }
 
     return CircleAvatar(
       radius: radius,
       child: Text(
         initial,
-        style: TextStyle(
-          fontWeight: FontWeight.w900,
-          fontSize: radius * 0.75,
-        ),
+        style: TextStyle(fontWeight: FontWeight.w900, fontSize: radius * 0.75),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = Color(
-      _profile?.backgroundColorValue ?? 0xFFE9E1F6,
-    );
+    final backgroundColor = Color(_profile?.backgroundColorValue ?? 0xFFE9E1F6);
+
+    final textColor = backgroundColor.computeLuminance() > 0.5
+        ? Colors.black87
+        : Colors.white;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('User Profile'),
+        title: Text(_profile?.name ?? S
+            .of(context)
+            .profile),
         actions: [
           IconButton(
             onPressed: () => _load(forceRefresh: true),
@@ -143,93 +141,116 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
           ? const Center(child: CircularProgressIndicator())
           : _error != null
           ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(_error!, textAlign: TextAlign.center),
+        ),
+      )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: LinearGradient(
+                colors: [
+                  backgroundColor,
+                  Color.alphaBlend(
+                    Colors.white.withValues(alpha: 0.7),
+                    backgroundColor,
+                  ),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Column(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    gradient: LinearGradient(
-                      colors: [
-                        backgroundColor,
-                        Color.alphaBlend(
-                          Colors.white.withValues(alpha: 0.7),
-                          backgroundColor,
-                        ),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      _buildAvatar(profile: _profile, radius: 38),
-                      const SizedBox(height: 12),
-                      Text(
-                        _profile?.name ?? 'Unknown user',
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Friends: ${_friends.length} - Shared tasks: ${_tasks.length}',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Friends',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
+                _buildAvatar(profile: _profile, radius: 38),
                 const SizedBox(height: 12),
-                if (_friends.isEmpty)
-                  const Text('No friends yet.')
-                else
-                  ..._friends.map(
-                    (friend) => Card(
-                      child: ListTile(
-                        leading: _buildAvatar(profile: friend, radius: 20),
-                        title: Text(friend.name),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 20),
                 Text(
-                  'Visible Shared Tasks',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-                const SizedBox(height: 12),
-                if (_tasks.isEmpty)
-                  const Text('No shared tasks for this user.')
-                else
-                  ..._tasks.map(
-                    (task) => Card(
-                      child: ListTile(
-                        title: Text(task.title),
-                        subtitle: Text(
-                          '${task.todos.where((todo) => todo.isCompleted).length}/${task.todos.length} todo completed',
-                        ),
-                      ),
-                    ),
+                  _profile?.name ?? S
+                      .of(context)
+                      .unknownUser,
+                  style: Theme
+                      .of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    color: textColor,
                   ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  S
+                      .of(context)
+                      .remoteFTNum(_friends.length, _tasks.length),
+                  style: Theme
+                      .of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(
+                    color: textColor.withValues(
+                        alpha: 0.85),
+                  ),
+                ),
               ],
             ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            S.of(context).friends,
+            style: Theme
+                .of(
+              context,
+            )
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          if (_friends.isEmpty)
+            Text(S.of(context).noFriendsRemote)
+          else
+            ..._friends.map(
+                  (friend) =>
+                  Card(
+                    child: ListTile(
+                      leading: _buildAvatar(profile: friend, radius: 20),
+                      title: Text(friend.name),
+                    ),
+                  ),
+            ),
+          const SizedBox(height: 20),
+          Text(
+            S.of(context).visibleShared,
+            style: Theme
+                .of(
+              context,
+            )
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          if (_tasks.isEmpty)
+            Text(S.of(context).noShared)
+          else
+            ..._tasks.map(
+                  (task) =>
+                  Card(
+                    child: ListTile(
+                      title: Text(task.title),
+                      subtitle: Text(
+                        '${task.todos.where((todo) => todo.isCompleted).length}/${task.todos.length} ${S.of(context).remoteTodo}',
+                      ),
+                    ),
+                  ),
+            ),
+        ],
+      ),
     );
   }
 }

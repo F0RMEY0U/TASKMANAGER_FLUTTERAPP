@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -54,7 +55,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _loadRewardedAd() {
     RewardedAd.load(
-      adUnitId: 'ca-app-pub-3940256099942544/5224354917', // Тестовый ID
+      adUnitId: 'ca-app-pub-6838387589622188/8725454515',
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
@@ -71,14 +72,13 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // Метод только для ПОКАЗА рекламы (вызывается при нажатии)
   void _showAd() {
     if (_isAdLoaded && _rewardedAd != null) {
       _rewardedAd!.fullScreenContentCallback = FullScreenContentCallback(
         onAdDismissedFullScreenContent: (ad) {
           ad.dispose();
           _isAdLoaded = false;
-          _loadRewardedAd(); // Загружаем следующую после закрытия
+          _loadRewardedAd();
         },
         onAdFailedToShowFullScreenContent: (ad, error) {
           ad.dispose();
@@ -92,7 +92,7 @@ class _SettingsPageState extends State<SettingsPage> {
       });
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Реклама еще загружается, попробуйте через секунду')),
+        SnackBar(content: Text(S.of(context).adLoad)),
       );
       if (!_isAdLoaded) _loadRewardedAd();
     }
@@ -223,7 +223,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // ВИДЖЕТ ПЛИТКИ (TILE)
   Widget _buildSupportTile({
     required BuildContext context,
     required String title,
@@ -236,7 +235,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return Card(
       elevation: 0,
-      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4), // Легкий фон
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -252,7 +251,6 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
           child: Row(
             children: [
-              // Иконка слева в цветном контейнере
               Container(
                 width: 48,
                 height: 48,
@@ -267,7 +265,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               const SizedBox(width: 16),
-              // Текст
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,7 +285,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
               ),
-              // Стрелочка справа
               Icon(
                 Icons.chevron_right_rounded,
                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
@@ -299,8 +295,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
-
-  // --- ВЫБОР ВРЕМЕНИ И ЯЗЫКА ---
 
   Future<void> _selectTime(BuildContext context, bool isStartTime) async {
     TimeOfDay currentTime = isStartTime ? _startTime : _endTime;
@@ -439,7 +433,7 @@ class _SettingsPageState extends State<SettingsPage> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile ID copied')),
+      SnackBar(content: Text(S.of(context).idCopied)),
     );
   }
 
@@ -448,27 +442,132 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
 
+    final theme = Theme.of(context);
+
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Delete profile'),
-          content: const Text(
-            'This will delete your current profile, remove local tasks and events on this device, and if social features are connected it will also delete your backend profile. You will return to the start screen and can create a new profile again.',
+        return Dialog(
+          backgroundColor: theme.cardColor,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 24,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(32),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.colorScheme.error.withValues(alpha: 0.1),
+                        border: Border.all(
+                          color: theme.colorScheme.error.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          color: theme.colorScheme.error,
+                          size: 26,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            S.of(context).deleteProfile,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            S.of(context).unDone,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.textTheme.bodyMedium?.color
+                                  ?.withValues(alpha: 0.72),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: theme.colorScheme.error.withValues(alpha: 0.1),
+                    ),
+                  ),
+                  child: Text(
+                    S.of(context).deleteSubtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: theme.colorScheme.outline.withValues(
+                              alpha: 0.25,
+                            ),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                        child: Text(
+                          S.of(context).cancel,
+                          style: TextStyle(
+                            color: theme.textTheme.bodyLarge?.color,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.colorScheme.error,
+                          foregroundColor: theme.colorScheme.onError,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                        child: Text(S.of(context).delete),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red.shade600,
-              ),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete'),
-            ),
-          ],
+          ),
         );
       },
     );
@@ -494,6 +593,11 @@ class _SettingsPageState extends State<SettingsPage> {
         await remoteService.clearLocalAuthState();
       }
 
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await user.delete();
+      }
+
       await AccountSyncService.instance.signOut(
         clearLocalState: false,
       );
@@ -510,12 +614,26 @@ class _SettingsPageState extends State<SettingsPage> {
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const AppEntryPage()),
-        (route) => false,
+            (route) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      String errorMessage = S.of(context).errorDelete;
+      if (e.code == 'requires-recent-login') {
+        errorMessage = S.of(context).securityPurpose;
+      } else {
+        errorMessage = e.message ?? errorMessage;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red.shade600,
+        ),
       );
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -586,8 +704,9 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: AppBar(
         title: Column(
           children: [
-            Text(S.of(context).settings),
-            const SizedBox(height: 4),
+            Text(S.of(context).settings,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+    const SizedBox(height: 4),
             Container(
               width: 100,
               height: 3,

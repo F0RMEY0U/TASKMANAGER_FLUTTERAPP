@@ -24,48 +24,58 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m1(days, dayWord) => "Overdue by ${days} ${dayWord}";
 
-  static String m2(days, dayWord) => "${days} ${dayWord}";
+  static String m2(nameForUser) => "Owner: ${nameForUser}";
 
-  static String m3(hours, hourWord) => "${hours} ${hourWord}";
+  static String m3(days, dayWord) => "${days} ${dayWord}";
 
-  static String m4(profileName) =>
+  static String m4(hours, hourWord) => "${hours} ${hourWord}";
+
+  static String m5(friendsLength, tasksLength) =>
+      "Friends: ${friendsLength} - Shared tasks: ${tasksLength}";
+
+  static String m6(profileName) =>
       "Remove ${profileName} from your friends list?";
 
-  static String m5(count) => "${Intl.plural(count, one: 'day', other: 'days')}";
-
-  static String m6(interval) =>
-      "Repeats every ${Intl.plural(interval, one: 'day', other: '${interval} days')}.";
-
-  static String m7(count) =>
-      "${Intl.plural(count, one: 'month', other: 'months')}";
+  static String m7(count) => "${Intl.plural(count, one: 'day', other: 'days')}";
 
   static String m8(interval) =>
-      "Repeats every ${Intl.plural(interval, one: 'month', other: '${interval} months')}.";
+      "Repeats every ${Intl.plural(interval, one: 'day', other: '${interval} days')}.";
 
   static String m9(count) =>
-      "${Intl.plural(count, one: 'week', other: 'weeks')}";
+      "${Intl.plural(count, one: 'month', other: 'months')}";
 
-  static String m10(interval, days) =>
-      "Repeats every ${Intl.plural(interval, one: 'week', other: '${interval} weeks')} on ${days}.";
+  static String m10(interval) =>
+      "Repeats every ${Intl.plural(interval, one: 'month', other: '${interval} months')}.";
 
   static String m11(count) =>
+      "${Intl.plural(count, one: 'week', other: 'weeks')}";
+
+  static String m12(interval, days) =>
+      "Repeats every ${Intl.plural(interval, one: 'week', other: '${interval} weeks')} on ${days}.";
+
+  static String m13(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
-  static String m12(interval) =>
+  static String m14(interval) =>
       "Repeats every ${Intl.plural(interval, one: 'year', other: '${interval} years')}.";
 
-  static String m13(completed, total) =>
+  static String m15(completed, total) =>
       "Completed ${completed} of ${total} tasks";
 
-  static String m14(completed, total) =>
+  static String m16(ProfileName) => "${ProfileName} is now your friend.";
+
+  static String m17(completed, total) =>
       "${completed}/${total} tasks completed";
 
-  static String m15(value, translatedUnit) =>
+  static String m18(value, translatedUnit) =>
       "${value} ${translatedUnit} before";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "activeLabel": MessageLookupByLibrary.simpleMessage("Active"),
+    "adLoad": MessageLookupByLibrary.simpleMessage(
+      "The ad is still loading, please try again in a second",
+    ),
     "addAtLeastOneTodo": MessageLookupByLibrary.simpleMessage(
       "Add at least one to-do item",
     ),
@@ -105,6 +115,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "calendarNovember": MessageLookupByLibrary.simpleMessage("November"),
     "calendarOctober": MessageLookupByLibrary.simpleMessage("October"),
     "calendarSeptember": MessageLookupByLibrary.simpleMessage("September"),
+    "canEdit": MessageLookupByLibrary.simpleMessage("Editor"),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "cannotDeleteLastTodo": MessageLookupByLibrary.simpleMessage(
       "Cannot delete the last to-do item",
@@ -178,6 +189,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteEvent": MessageLookupByLibrary.simpleMessage("Delete Event"),
     "deleteImage": MessageLookupByLibrary.simpleMessage("Delete image"),
     "deleteProfile": MessageLookupByLibrary.simpleMessage("Delete profile"),
+    "deleteSubtitle": MessageLookupByLibrary.simpleMessage(
+      "This will delete your current profile, remove local tasks and events on this device, and if social features are connected it will also be deleted.\n\nYou will return to the start screen and can create a new profile again.",
+    ),
     "deleteTask": MessageLookupByLibrary.simpleMessage("Delete Task"),
     "description": MessageLookupByLibrary.simpleMessage("Description"),
     "design": MessageLookupByLibrary.simpleMessage("Design"),
@@ -200,6 +214,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorCreatingTask": MessageLookupByLibrary.simpleMessage(
       "Error creating task",
     ),
+    "errorDelete": MessageLookupByLibrary.simpleMessage(
+      "An error occurred while deleting the account",
+    ),
     "event": MessageLookupByLibrary.simpleMessage("Event"),
     "eventAdded": MessageLookupByLibrary.simpleMessage("Event added!"),
     "eventDate": MessageLookupByLibrary.simpleMessage("at"),
@@ -220,6 +237,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hour": MessageLookupByLibrary.simpleMessage("hour"),
     "hours": MessageLookupByLibrary.simpleMessage("hours"),
     "hours_plural": MessageLookupByLibrary.simpleMessage("hours"),
+    "idCopied": MessageLookupByLibrary.simpleMessage("Profile ID copied"),
     "imageSelected": MessageLookupByLibrary.simpleMessage("Image Selected"),
     "inProgress": MessageLookupByLibrary.simpleMessage("In Progress"),
     "incomplete": MessageLookupByLibrary.simpleMessage("Incomplete"),
@@ -256,9 +274,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "noEventsForToday": MessageLookupByLibrary.simpleMessage(
       "No events for today",
     ),
+    "noFriends": MessageLookupByLibrary.simpleMessage(
+      "No friends yet. Tap the add icon in the top right to search by name or profile ID.",
+    ),
+    "noFriendsRemote": MessageLookupByLibrary.simpleMessage("No friends yet."),
     "noNotes": MessageLookupByLibrary.simpleMessage("No notes"),
     "noRepeat": MessageLookupByLibrary.simpleMessage("Doesn\'t repeat"),
     "noRepeatLabel": MessageLookupByLibrary.simpleMessage("No repeat"),
+    "noShared": MessageLookupByLibrary.simpleMessage(
+      "No shared tasks for this user.",
+    ),
     "noTasks": MessageLookupByLibrary.simpleMessage("No tasks yet"),
     "notes": MessageLookupByLibrary.simpleMessage("Notes"),
     "notif_days": MessageLookupByLibrary.simpleMessage("days"),
@@ -307,7 +332,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "or": MessageLookupByLibrary.simpleMessage("or"),
     "overdue": MessageLookupByLibrary.simpleMessage("Overdue"),
     "overdueBy": m1,
-    "password": MessageLookupByLibrary.simpleMessage("Password"),
+    "owner": MessageLookupByLibrary.simpleMessage("Owner"),
+    "ownerLabel": m2,
+    "password": MessageLookupByLibrary.simpleMessage("Password (min.8)"),
+    "passwordSignIn": MessageLookupByLibrary.simpleMessage("Password"),
     "patreon": MessageLookupByLibrary.simpleMessage("Patreon"),
     "patreonSub": MessageLookupByLibrary.simpleMessage("Become a patreon"),
     "previewName": MessageLookupByLibrary.simpleMessage("Your name"),
@@ -318,34 +346,39 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileID": MessageLookupByLibrary.simpleMessage("Profile ID"),
     "profileSetup": MessageLookupByLibrary.simpleMessage("Profile Setup"),
     "profileStyle": MessageLookupByLibrary.simpleMessage("Profile style"),
-    "remainingDays": m2,
-    "remainingHours": m3,
+    "remainingDays": m3,
+    "remainingHours": m4,
+    "remoteFTNum": m5,
+    "remoteTodo": MessageLookupByLibrary.simpleMessage("todo completed"),
     "remove": MessageLookupByLibrary.simpleMessage("Remove"),
     "removeFriend": MessageLookupByLibrary.simpleMessage("Remove friend"),
-    "removeFriendDesc": m4,
+    "removeFriendDesc": m6,
     "repeat": MessageLookupByLibrary.simpleMessage("Repeat"),
     "repeatDaily": MessageLookupByLibrary.simpleMessage("Daily"),
-    "repeatDailyInterval": m5,
-    "repeatDailySummary": m6,
+    "repeatDailyInterval": m7,
+    "repeatDailySummary": m8,
     "repeatMonthly": MessageLookupByLibrary.simpleMessage("Monthly"),
-    "repeatMonthlyInterval": m7,
-    "repeatMonthlySummary": m8,
+    "repeatMonthlyInterval": m9,
+    "repeatMonthlySummary": m10,
     "repeatSettings": MessageLookupByLibrary.simpleMessage("Repeat Settings"),
     "repeatTimes": MessageLookupByLibrary.simpleMessage(
       "Number of repetitions",
     ),
     "repeatWeekly": MessageLookupByLibrary.simpleMessage("Weekly"),
-    "repeatWeeklyInterval": m9,
-    "repeatWeeklySummary": m10,
+    "repeatWeeklyInterval": m11,
+    "repeatWeeklySummary": m12,
     "repeatYearly": MessageLookupByLibrary.simpleMessage("Yearly"),
-    "repeatYearlyInterval": m11,
-    "repeatYearlySummary": m12,
-    "reportHeadline": m13,
+    "repeatYearlyInterval": m13,
+    "repeatYearlySummary": m14,
+    "reportHeadline": m15,
     "reset": MessageLookupByLibrary.simpleMessage("Reset"),
     "russian": MessageLookupByLibrary.simpleMessage("Russian"),
     "saturday": MessageLookupByLibrary.simpleMessage("Sat"),
     "saturdayOneLetter": MessageLookupByLibrary.simpleMessage("S"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
+    "securityPurpose": MessageLookupByLibrary.simpleMessage(
+      "For security purposes, please log out and log back in before deleting.",
+    ),
     "selectBackgroundImage": MessageLookupByLibrary.simpleMessage(
       "Select Image",
     ),
@@ -355,12 +388,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "sharedTaskAppear": MessageLookupByLibrary.simpleMessage(
       "Shared task stats appear here after you connect this profile to social features.",
     ),
+    "sharedTasks": MessageLookupByLibrary.simpleMessage("Shared tasks"),
+    "sharedWorkspace": MessageLookupByLibrary.simpleMessage("Shared workspace"),
+    "sharedWorkspaceSub": MessageLookupByLibrary.simpleMessage(
+      "Collaborative tasks, shared owners, and live todo progress.",
+    ),
     "signIn": MessageLookupByLibrary.simpleMessage("Sign in"),
     "signInAccount": MessageLookupByLibrary.simpleMessage("Sign in"),
     "signInSubtitle": MessageLookupByLibrary.simpleMessage(
       "After sign-in, the app will restore the synced account state for this user.",
     ),
     "signOut": MessageLookupByLibrary.simpleMessage("Sign out"),
+    "snackFriend": m16,
     "specifiedTimes": MessageLookupByLibrary.simpleMessage(
       "Specified number of times",
     ),
@@ -375,21 +414,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "taskNamePlaceholder": MessageLookupByLibrary.simpleMessage("Task name"),
     "taskProgress": MessageLookupByLibrary.simpleMessage("Task Progress"),
     "tasks": MessageLookupByLibrary.simpleMessage("Tasks"),
-    "tasksCompleted": m14,
+    "tasksCompleted": m17,
     "thirty_min": MessageLookupByLibrary.simpleMessage("30 minutes before"),
     "thursday": MessageLookupByLibrary.simpleMessage("Thu"),
     "thursdayOneLetter": MessageLookupByLibrary.simpleMessage("T"),
     "time": MessageLookupByLibrary.simpleMessage("Time"),
     "today": MessageLookupByLibrary.simpleMessage("Today"),
     "todoList": MessageLookupByLibrary.simpleMessage("To-Do List"),
-    "translatedUnit": m15,
+    "translatedUnit": m18,
     "tuesday": MessageLookupByLibrary.simpleMessage("Tue"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("T"),
     "turnOnNotifications": MessageLookupByLibrary.simpleMessage(
       "Enable notifications",
     ),
     "ukrainian": MessageLookupByLibrary.simpleMessage("Ukrainian"),
+    "unDone": MessageLookupByLibrary.simpleMessage(
+      "This action cannot be undone.",
+    ),
+    "unknownUser": MessageLookupByLibrary.simpleMessage("Unknown user"),
     "until": MessageLookupByLibrary.simpleMessage("Until"),
+    "viewOnly": MessageLookupByLibrary.simpleMessage("View only"),
+    "visibleShared": MessageLookupByLibrary.simpleMessage(
+      "Visible Shared Tasks",
+    ),
     "watchAd": MessageLookupByLibrary.simpleMessage("Watch Ad"),
     "wednesday": MessageLookupByLibrary.simpleMessage("Wed"),
     "wednesdayOneLetter": MessageLookupByLibrary.simpleMessage("W"),

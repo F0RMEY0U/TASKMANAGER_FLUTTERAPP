@@ -247,16 +247,10 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            final backgroundColor =
-                _profile?.backgroundColor ?? const Color(0xFFE9E1F6);
             final canSave = draftName.isNotEmpty;
-            final isDarkSurface =
-                ThemeData.estimateBrightnessForColor(backgroundColor) ==
-                Brightness.dark;
-            final accentTextColor =
-                isDarkSurface ? Colors.white : const Color(0xFF2D2430);
 
             return Dialog(
+              backgroundColor: theme.cardColor, // Использует цвет карточки из темы
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
                 vertical: 24,
@@ -266,20 +260,6 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               child: Container(
                 padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      backgroundColor,
-                      Color.alphaBlend(
-                        Colors.white.withValues(alpha: 0.72),
-                        backgroundColor,
-                      ),
-                    ],
-                  ),
-                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,9 +271,9 @@ class _ProfilePageState extends State<ProfilePage> {
                           height: 54,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.45),
+                            color: theme.primaryColor.withValues(alpha: 0.1),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.55),
+                              color: theme.primaryColor.withValues(alpha: 0.2),
                             ),
                           ),
                           child: Center(
@@ -304,7 +284,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w900,
-                                color: accentTextColor,
+                                color: theme.colorScheme.primary,
                               ),
                             ),
                           ),
@@ -318,14 +298,14 @@ class _ProfilePageState extends State<ProfilePage> {
                                 S.of(context).editName,
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  color: accentTextColor,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 S.of(context).nameDialogSubtitle,
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: accentTextColor.withValues(alpha: 0.72),
+                                  color: theme.textTheme.bodyMedium?.color
+                                      ?.withValues(alpha: 0.72),
                                 ),
                               ),
                             ],
@@ -336,14 +316,14 @@ class _ProfilePageState extends State<ProfilePage> {
                     const SizedBox(height: 24),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.72),
+                        color: theme.scaffoldBackgroundColor,
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.6),
+                          color: theme.dividerColor.withValues(alpha: 0.1),
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
+                            color: theme.shadowColor.withValues(alpha: 0.05),
                             blurRadius: 16,
                             offset: const Offset(0, 10),
                           ),
@@ -353,12 +333,15 @@ class _ProfilePageState extends State<ProfilePage> {
                         controller: controller,
                         autofocus: true,
                         textInputAction: TextInputAction.done,
+                        style: theme.textTheme.bodyLarge,
                         onSubmitted: canSave
                             ? (_) => Navigator.of(dialogContext).pop(draftName)
                             : null,
                         decoration: InputDecoration(
-                          // hintText: S.of(context).nameHint,
-                          prefixIcon: const Icon(Icons.badge_outlined),
+                          prefixIcon: Icon(
+                            Icons.badge_outlined,
+                            color: theme.iconTheme.color,
+                          ),
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 20,
@@ -386,25 +369,22 @@ class _ProfilePageState extends State<ProfilePage> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18),
                               ),
-                              backgroundColor: Colors.white.withValues(
-                                alpha: 0.56,
+                            ),
+                            child: Text(
+                              S.of(context).cancel,
+                              style: TextStyle(
+                                color: theme.textTheme.bodyLarge?.color,
                               ),
                             ),
-                            child: Text(S.of(context).cancel),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: ElevatedButton(
                             onPressed: canSave
-                                ? () => Navigator.of(dialogContext).pop(
-                                    draftName,
-                                  )
+                                ? () => Navigator.of(dialogContext).pop(draftName)
                                 : null,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: _profileAccent,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18),
@@ -559,7 +539,8 @@ class _ProfilePageState extends State<ProfilePage> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(texts.profile),
+            Text(texts.profile,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Container(
               width: 100,

@@ -1702,9 +1702,19 @@ class S {
     return Intl.message('Email', name: 'email', desc: '', args: []);
   }
 
-  /// `Password`
+  /// `Password (min.8)`
   String get password {
-    return Intl.message('Password', name: 'password', desc: '', args: []);
+    return Intl.message(
+      'Password (min.8)',
+      name: 'password',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Password`
+  String get passwordSignIn {
+    return Intl.message('Password', name: 'passwordSignIn', desc: '', args: []);
   }
 
   /// `Confirm password`
@@ -1782,6 +1792,201 @@ class S {
     return Intl.message(
       'Delete profile',
       name: 'deleteProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unknown user`
+  String get unknownUser {
+    return Intl.message(
+      'Unknown user',
+      name: 'unknownUser',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Friends: {friendsLength} - Shared tasks: {tasksLength}`
+  String remoteFTNum(Object friendsLength, Object tasksLength) {
+    return Intl.message(
+      'Friends: $friendsLength - Shared tasks: $tasksLength',
+      name: 'remoteFTNum',
+      desc: '',
+      args: [friendsLength, tasksLength],
+    );
+  }
+
+  /// `No friends yet. Tap the add icon in the top right to search by name or profile ID.`
+  String get noFriends {
+    return Intl.message(
+      'No friends yet. Tap the add icon in the top right to search by name or profile ID.',
+      name: 'noFriends',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No friends yet.`
+  String get noFriendsRemote {
+    return Intl.message(
+      'No friends yet.',
+      name: 'noFriendsRemote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shared tasks`
+  String get sharedTasks {
+    return Intl.message(
+      'Shared tasks',
+      name: 'sharedTasks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shared workspace`
+  String get sharedWorkspace {
+    return Intl.message(
+      'Shared workspace',
+      name: 'sharedWorkspace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Collaborative tasks, shared owners, and live todo progress.`
+  String get sharedWorkspaceSub {
+    return Intl.message(
+      'Collaborative tasks, shared owners, and live todo progress.',
+      name: 'sharedWorkspaceSub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View only`
+  String get viewOnly {
+    return Intl.message('View only', name: 'viewOnly', desc: '', args: []);
+  }
+
+  /// `Owner`
+  String get owner {
+    return Intl.message('Owner', name: 'owner', desc: '', args: []);
+  }
+
+  /// `Editor`
+  String get canEdit {
+    return Intl.message('Editor', name: 'canEdit', desc: '', args: []);
+  }
+
+  /// `Owner: {nameForUser}`
+  String ownerLabel(Object nameForUser) {
+    return Intl.message(
+      'Owner: $nameForUser',
+      name: 'ownerLabel',
+      desc: '',
+      args: [nameForUser],
+    );
+  }
+
+  /// `Visible Shared Tasks`
+  String get visibleShared {
+    return Intl.message(
+      'Visible Shared Tasks',
+      name: 'visibleShared',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No shared tasks for this user.`
+  String get noShared {
+    return Intl.message(
+      'No shared tasks for this user.',
+      name: 'noShared',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `todo completed`
+  String get remoteTodo {
+    return Intl.message(
+      'todo completed',
+      name: 'remoteTodo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{ProfileName} is now your friend.`
+  String snackFriend(Object ProfileName) {
+    return Intl.message(
+      '$ProfileName is now your friend.',
+      name: 'snackFriend',
+      desc: '',
+      args: [ProfileName],
+    );
+  }
+
+  /// `The ad is still loading, please try again in a second`
+  String get adLoad {
+    return Intl.message(
+      'The ad is still loading, please try again in a second',
+      name: 'adLoad',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profile ID copied`
+  String get idCopied {
+    return Intl.message(
+      'Profile ID copied',
+      name: 'idCopied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This action cannot be undone.`
+  String get unDone {
+    return Intl.message(
+      'This action cannot be undone.',
+      name: 'unDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This will delete your current profile, remove local tasks and events on this device, and if social features are connected it will also be deleted.\n\nYou will return to the start screen and can create a new profile again.`
+  String get deleteSubtitle {
+    return Intl.message(
+      'This will delete your current profile, remove local tasks and events on this device, and if social features are connected it will also be deleted.\n\nYou will return to the start screen and can create a new profile again.',
+      name: 'deleteSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An error occurred while deleting the account`
+  String get errorDelete {
+    return Intl.message(
+      'An error occurred while deleting the account',
+      name: 'errorDelete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `For security purposes, please log out and log back in before deleting.`
+  String get securityPurpose {
+    return Intl.message(
+      'For security purposes, please log out and log back in before deleting.',
+      name: 'securityPurpose',
       desc: '',
       args: [],
     );

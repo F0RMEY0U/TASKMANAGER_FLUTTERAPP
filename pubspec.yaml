@@ -94,6 +94,8 @@ flutter:
     - assets/audio/
     - assets/models/
     - assets/icon/
+  config:
+    enable-swift-package-manager: false
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -127,3 +129,4 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 flutter_intl:
   enabled: true
+

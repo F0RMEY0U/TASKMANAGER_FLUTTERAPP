@@ -228,7 +228,8 @@ class _TaskListPageState extends State<TaskListPage> {
       appBar: AppBar(
         title: Column(
           children: [
-            Text(S.of(context).tasks),
+            Text(S.of(context).tasks,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Container(
               width: 100,

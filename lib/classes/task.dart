@@ -130,7 +130,6 @@ class Task {
           : {},
       color: json['color'] as int?,
       backgroundImagePath: json['backgroundImagePath'] as String?,
-      // --- ЧТЕНИЕ НОВЫХ ПОЛЕЙ ИЗ JSON ---
       colorOverrides: json['colorOverrides'] != null
           ? Map<String, int?>.from(json['colorOverrides'])
           : {},

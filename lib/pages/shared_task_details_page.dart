@@ -1818,10 +1818,14 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                     children: [
                       _buildAvatar(assignedProfile, radius: 12),
                       const SizedBox(width: 8),
-                      Text(
-                        'Assigned to ${_nameForUser(todo.assignedUserId)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          'Assigned to ${_nameForUser(todo.assignedUserId)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

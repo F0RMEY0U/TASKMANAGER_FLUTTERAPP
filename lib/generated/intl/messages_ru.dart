@@ -25,48 +25,58 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m1(days, dayWord) => "Просрочено на ${days} ${dayWord}";
 
-  static String m2(days, dayWord) => "${days} ${dayWord}";
+  static String m2(nameForUser) => "Владелец: ${nameForUser}";
 
-  static String m3(hours, hourWord) => "${hours} ${hourWord}";
+  static String m3(days, dayWord) => "${days} ${dayWord}";
 
-  static String m4(profileName) =>
+  static String m4(hours, hourWord) => "${hours} ${hourWord}";
+
+  static String m5(friendsLength, tasksLength) =>
+      "Друзья: ${friendsLength} - Общие задачи: ${tasksLength}";
+
+  static String m6(profileName) =>
       "Удалить ${profileName} из вашего списка друзей?";
 
-  static String m5(count) =>
+  static String m7(count) =>
       "${Intl.plural(count, one: 'день', few: 'дня', other: 'дней')}";
 
-  static String m6(interval) =>
+  static String m8(interval) =>
       "Будет повторяться ${Intl.plural(interval, one: 'каждый день', few: 'каждые ${interval} дня', other: 'каждые ${interval} дней')}.";
 
-  static String m7(count) =>
+  static String m9(count) =>
       "${Intl.plural(count, one: 'месяц', few: 'месяца', other: 'месяцев')}";
 
-  static String m8(interval) =>
+  static String m10(interval) =>
       "Будет повторяться ${Intl.plural(interval, one: 'каждый месяц', few: 'каждые ${interval} месяца', other: 'каждые ${interval} месяцев')}.";
 
-  static String m9(count) =>
+  static String m11(count) =>
       "${Intl.plural(count, one: 'неделю', few: 'недели', other: 'недель')}";
 
-  static String m10(interval, days) =>
+  static String m12(interval, days) =>
       "Будет повторяться ${Intl.plural(interval, one: 'каждую неделю', few: 'каждые ${interval} недели', other: 'каждые ${interval} недель')} в ${days}.";
 
-  static String m11(count) =>
+  static String m13(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', other: 'лет')}";
 
-  static String m12(interval) =>
+  static String m14(interval) =>
       "Будет повторяться ${Intl.plural(interval, one: 'каждый год', few: 'каждые ${interval} года', other: 'каждые ${interval} лет')}.";
 
-  static String m13(completed, total) =>
+  static String m15(completed, total) =>
       "Выполнено ${completed} из ${total} задач";
 
-  static String m14(completed, total) =>
+  static String m16(ProfileName) => "${ProfileName} теперь ваш друг.";
+
+  static String m17(completed, total) =>
       "${completed}/${total} задач выполнено";
 
-  static String m15(value, translatedUnit) => "За ${value} ${translatedUnit}";
+  static String m18(value, translatedUnit) => "За ${value} ${translatedUnit}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "activeLabel": MessageLookupByLibrary.simpleMessage("Активно"),
+    "adLoad": MessageLookupByLibrary.simpleMessage(
+      "Реклама еще загружается, попробуйте через секунду",
+    ),
     "addAtLeastOneTodo": MessageLookupByLibrary.simpleMessage(
       "Добавьте хотя бы один пункт todo",
     ),
@@ -110,6 +120,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "calendarNovember": MessageLookupByLibrary.simpleMessage("Ноябрь"),
     "calendarOctober": MessageLookupByLibrary.simpleMessage("Октябрь"),
     "calendarSeptember": MessageLookupByLibrary.simpleMessage("Сентябрь"),
+    "canEdit": MessageLookupByLibrary.simpleMessage("Редактор"),
     "cancel": MessageLookupByLibrary.simpleMessage("Отмена"),
     "cannotDeleteLastTodo": MessageLookupByLibrary.simpleMessage(
       "Нельзя удалить последний пункт todo",
@@ -186,6 +197,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteEvent": MessageLookupByLibrary.simpleMessage("Удаление события"),
     "deleteImage": MessageLookupByLibrary.simpleMessage("Удалить изображение"),
     "deleteProfile": MessageLookupByLibrary.simpleMessage("Удалить профиль"),
+    "deleteSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Это действие удалит ваш текущий профиль, а также локальные задачи и события на этом устройстве. Если у вас были подключены социальные функции, они также будут удалены.\n\nВы вернетесь на начальный экран и сможете создать новый профиль",
+    ),
     "deleteTask": MessageLookupByLibrary.simpleMessage("Удаление задачи"),
     "description": MessageLookupByLibrary.simpleMessage("Описание"),
     "design": MessageLookupByLibrary.simpleMessage("Дизайн"),
@@ -212,6 +226,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorCreatingTask": MessageLookupByLibrary.simpleMessage(
       "Ошибка создания задачи",
     ),
+    "errorDelete": MessageLookupByLibrary.simpleMessage(
+      "Произошла ошибка при удалении аккаунта.",
+    ),
     "event": MessageLookupByLibrary.simpleMessage("Событие"),
     "eventAdded": MessageLookupByLibrary.simpleMessage("Событие добавлено!"),
     "eventDate": MessageLookupByLibrary.simpleMessage("в"),
@@ -232,6 +249,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hour": MessageLookupByLibrary.simpleMessage("час"),
     "hours": MessageLookupByLibrary.simpleMessage("часа"),
     "hours_plural": MessageLookupByLibrary.simpleMessage("часов"),
+    "idCopied": MessageLookupByLibrary.simpleMessage("ID профиля скопирован"),
     "imageSelected": MessageLookupByLibrary.simpleMessage("Выбрано"),
     "inProgress": MessageLookupByLibrary.simpleMessage("В процессе:"),
     "incomplete": MessageLookupByLibrary.simpleMessage("Не выполнено"),
@@ -268,9 +286,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "noEventsForToday": MessageLookupByLibrary.simpleMessage(
       "Нет событий на сегодня",
     ),
+    "noFriends": MessageLookupByLibrary.simpleMessage(
+      "Друзей пока нет. Нажмите на значок добавления в правом верхнем углу, чтобы выполнить поиск по имени или ID профиля.",
+    ),
+    "noFriendsRemote": MessageLookupByLibrary.simpleMessage(
+      "Список друзей пуст.",
+    ),
     "noNotes": MessageLookupByLibrary.simpleMessage("Нет заметок"),
     "noRepeat": MessageLookupByLibrary.simpleMessage("Не повторяется"),
     "noRepeatLabel": MessageLookupByLibrary.simpleMessage("Не повторять"),
+    "noShared": MessageLookupByLibrary.simpleMessage("Нет общих задач."),
     "noTasks": MessageLookupByLibrary.simpleMessage("Нет задач"),
     "notes": MessageLookupByLibrary.simpleMessage("Заметки"),
     "notif_days": MessageLookupByLibrary.simpleMessage("дней"),
@@ -321,7 +346,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "or": MessageLookupByLibrary.simpleMessage("или"),
     "overdue": MessageLookupByLibrary.simpleMessage("Просрочено"),
     "overdueBy": m1,
-    "password": MessageLookupByLibrary.simpleMessage("Пароль"),
+    "owner": MessageLookupByLibrary.simpleMessage("Владелец"),
+    "ownerLabel": m2,
+    "password": MessageLookupByLibrary.simpleMessage("Пароль (мин.8)"),
+    "passwordSignIn": MessageLookupByLibrary.simpleMessage("Пароль"),
     "patreon": MessageLookupByLibrary.simpleMessage("Патреон"),
     "patreonSub": MessageLookupByLibrary.simpleMessage("Стать патроном"),
     "previewName": MessageLookupByLibrary.simpleMessage("Ваше имя"),
@@ -332,18 +360,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileID": MessageLookupByLibrary.simpleMessage("Профиль ID"),
     "profileSetup": MessageLookupByLibrary.simpleMessage("Создание аккаунта"),
     "profileStyle": MessageLookupByLibrary.simpleMessage("Стиль профиля"),
-    "remainingDays": m2,
-    "remainingHours": m3,
+    "remainingDays": m3,
+    "remainingHours": m4,
+    "remoteFTNum": m5,
+    "remoteTodo": MessageLookupByLibrary.simpleMessage("выполнено"),
     "remove": MessageLookupByLibrary.simpleMessage("Удалить"),
     "removeFriend": MessageLookupByLibrary.simpleMessage("Удалить из друзей"),
-    "removeFriendDesc": m4,
+    "removeFriendDesc": m6,
     "repeat": MessageLookupByLibrary.simpleMessage("Повторять"),
     "repeatDaily": MessageLookupByLibrary.simpleMessage("Ежедневно"),
-    "repeatDailyInterval": m5,
-    "repeatDailySummary": m6,
+    "repeatDailyInterval": m7,
+    "repeatDailySummary": m8,
     "repeatMonthly": MessageLookupByLibrary.simpleMessage("Ежемесячно"),
-    "repeatMonthlyInterval": m7,
-    "repeatMonthlySummary": m8,
+    "repeatMonthlyInterval": m9,
+    "repeatMonthlySummary": m10,
     "repeatSettings": MessageLookupByLibrary.simpleMessage(
       "Настройки повторения",
     ),
@@ -351,17 +381,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "Количество повторений",
     ),
     "repeatWeekly": MessageLookupByLibrary.simpleMessage("Еженедельно"),
-    "repeatWeeklyInterval": m9,
-    "repeatWeeklySummary": m10,
+    "repeatWeeklyInterval": m11,
+    "repeatWeeklySummary": m12,
     "repeatYearly": MessageLookupByLibrary.simpleMessage("Ежегодно"),
-    "repeatYearlyInterval": m11,
-    "repeatYearlySummary": m12,
-    "reportHeadline": m13,
+    "repeatYearlyInterval": m13,
+    "repeatYearlySummary": m14,
+    "reportHeadline": m15,
     "reset": MessageLookupByLibrary.simpleMessage("Сбросить"),
     "russian": MessageLookupByLibrary.simpleMessage("Русский"),
     "saturday": MessageLookupByLibrary.simpleMessage("Сб"),
     "saturdayOneLetter": MessageLookupByLibrary.simpleMessage("С"),
     "save": MessageLookupByLibrary.simpleMessage("Сохранить"),
+    "securityPurpose": MessageLookupByLibrary.simpleMessage(
+      "В целях безопасности, пожалуйста, выйдите из аккаунта и войдите снова перед удалением.",
+    ),
     "selectBackgroundImage": MessageLookupByLibrary.simpleMessage(
       "Выберите изображение",
     ),
@@ -371,12 +404,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "sharedTaskAppear": MessageLookupByLibrary.simpleMessage(
       "Статистика совместных задач отобразится здесь после того, как вы подключите этот профиль к социальным сетям.",
     ),
-    "signIn": MessageLookupByLibrary.simpleMessage("Ввойти"),
-    "signInAccount": MessageLookupByLibrary.simpleMessage("Ввойти в аккаунт"),
+    "sharedTasks": MessageLookupByLibrary.simpleMessage("Общие задачи"),
+    "sharedWorkspace": MessageLookupByLibrary.simpleMessage(
+      "Общее пространство",
+    ),
+    "sharedWorkspaceSub": MessageLookupByLibrary.simpleMessage(
+      "Совместные задачи, общие ответственные и живой статус выполнения.",
+    ),
+    "signIn": MessageLookupByLibrary.simpleMessage("Войти"),
+    "signInAccount": MessageLookupByLibrary.simpleMessage("Войти в аккаунт"),
     "signInSubtitle": MessageLookupByLibrary.simpleMessage(
       "После входа в систему приложение восстановит синхронизированное состояние учетной записи для этого пользователя.",
     ),
     "signOut": MessageLookupByLibrary.simpleMessage("Выйти с профиля"),
+    "snackFriend": m16,
     "specifiedTimes": MessageLookupByLibrary.simpleMessage(
       "Заданное количество раз",
     ),
@@ -393,21 +434,29 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "taskProgress": MessageLookupByLibrary.simpleMessage("Прогресс задачи"),
     "tasks": MessageLookupByLibrary.simpleMessage("Задачи"),
-    "tasksCompleted": m14,
+    "tasksCompleted": m17,
     "thirty_min": MessageLookupByLibrary.simpleMessage("За 30 минут"),
     "thursday": MessageLookupByLibrary.simpleMessage("Чт"),
     "thursdayOneLetter": MessageLookupByLibrary.simpleMessage("Ч"),
     "time": MessageLookupByLibrary.simpleMessage("Время"),
     "today": MessageLookupByLibrary.simpleMessage("Сегодня"),
     "todoList": MessageLookupByLibrary.simpleMessage("Список дел"),
-    "translatedUnit": m15,
+    "translatedUnit": m18,
     "tuesday": MessageLookupByLibrary.simpleMessage("Вт"),
     "tuesdayOneLetter": MessageLookupByLibrary.simpleMessage("В"),
     "turnOnNotifications": MessageLookupByLibrary.simpleMessage(
       "Включить уведомления",
     ),
     "ukrainian": MessageLookupByLibrary.simpleMessage("Украинский"),
+    "unDone": MessageLookupByLibrary.simpleMessage(
+      "Это действие нельзя отменить.",
+    ),
+    "unknownUser": MessageLookupByLibrary.simpleMessage(
+      "Неизвестный пользователь",
+    ),
     "until": MessageLookupByLibrary.simpleMessage("До"),
+    "viewOnly": MessageLookupByLibrary.simpleMessage("Просмотр"),
+    "visibleShared": MessageLookupByLibrary.simpleMessage("Ваши общие задачи"),
     "watchAd": MessageLookupByLibrary.simpleMessage("Реклама"),
     "wednesday": MessageLookupByLibrary.simpleMessage("Ср"),
     "wednesdayOneLetter": MessageLookupByLibrary.simpleMessage("С"),

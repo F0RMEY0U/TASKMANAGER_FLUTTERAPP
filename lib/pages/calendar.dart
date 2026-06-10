@@ -47,15 +47,11 @@ class _CalendarPageState extends State<CalendarPage> {
     _loadRemoteTasks();
 
     _taskSubscription = _taskManager.onChange.listen((_) {
-      if (mounted) {
-        _loadAndGroupDataForMonth(_focusedMonth);
-      }
+      if (mounted) _loadAndGroupDataForMonth(_focusedMonth);
     });
 
     _eventSubscription = _eventManager.onChange.listen((_) {
-      if (mounted) {
-        _loadAndGroupDataForMonth(_focusedMonth);
-      }
+      if (mounted) _loadAndGroupDataForMonth(_focusedMonth);
     });
   }
 
@@ -67,32 +63,20 @@ class _CalendarPageState extends State<CalendarPage> {
     try {
       final currentProfile = await _remoteService.loadCurrentProfile();
       if (currentProfile == null) {
-        if (!mounted) {
-          return;
-        }
-        setState(() {
-          _remoteTasks = const <RemoteTask>[];
-        });
+        if (!mounted) return;
+        setState(() => _remoteTasks = const <RemoteTask>[]);
         _loadAndGroupDataForMonth(_focusedMonth);
         return;
       }
 
       final tasks = await _remoteService.fetchTasks(currentProfile.id);
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
-      setState(() {
-        _remoteTasks = tasks;
-      });
+      setState(() => _remoteTasks = tasks);
       _loadAndGroupDataForMonth(_focusedMonth);
     } catch (_) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _remoteTasks = const <RemoteTask>[];
-      });
+      if (!mounted) return;
+      setState(() => _remoteTasks = const <RemoteTask>[]);
       _loadAndGroupDataForMonth(_focusedMonth);
     }
   }
@@ -158,25 +142,38 @@ class _CalendarPageState extends State<CalendarPage> {
       pageBuilder: (dialogContext, _, __) {
         return Material(
           type: MaterialType.transparency,
-            child: _DayDetailsOverlay(
-              date: date,
-              position: Offset.zero,
-              cellSize: Size.zero,
-              tasks: _tasksByDay[date.day] ?? [],
-              events: _eventsByDay[date.day] ?? [],
-              sharedTasks: _sharedTasksByDay[date.day] ?? [],
-              onClose: () => Navigator.of(dialogContext).pop(),
-              onTaskDeleted: (taskId) => _taskManager.deleteTask(context, taskId),
+          child: _DayDetailsOverlay(
+            date: date,
+            position: Offset.zero,
+            cellSize: Size.zero,
+            tasks: _tasksByDay[date.day] ?? [],
+            events: _eventsByDay[date.day] ?? [],
+            sharedTasks: _sharedTasksByDay[date.day] ?? [],
+            onClose: () => Navigator.of(dialogContext).pop(),
+            onTaskDeleted: (taskId) => _taskManager.deleteTask(context, taskId),
             onEventDeleted: (eventId) {
               final notificationStrings = NotificationStrings.from(context);
-              _eventManager.deleteEvent(
-                eventId,
-                strings: notificationStrings,
-              );
+              _eventManager.deleteEvent(eventId, strings: notificationStrings);
             },
             onDateSelected: (selectedDate) {
+              setState(() => _selectedDate = selectedDate);
+            },
+            onEventSelected: (event) {
+              Navigator.of(dialogContext).pop();
+              if (!mounted) return;
               setState(() {
-                _selectedDate = selectedDate;
+                _selectedDate = DateUtils.dateOnly(event.date);
+              });
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => EventPage(
+                      selectedDate: event.date,
+                      showBackButton: true,
+                    ),
+                  ),
+                );
               });
             },
           ),
@@ -246,14 +243,16 @@ class _CalendarPageState extends State<CalendarPage> {
           selectedDate: _selectedDate,
           onEventCreated: (event) {
             _eventManager.addEvent(event, strings: notificationStrings);
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(S.of(context).eventAdded)));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(S.of(context).eventAdded)),
+            );
           },
         ),
       ),
     );
   }
+
+  // ─── Build ───────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +261,8 @@ class _CalendarPageState extends State<CalendarPage> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(S.of(context).calendar),
+            Text(S.of(context).calendar,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -282,10 +282,10 @@ class _CalendarPageState extends State<CalendarPage> {
         children: [
           _buildMonthHeader(),
           _buildWeekdaysHeader(),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 12.0),
               child: _buildCalendarBody(),
             ),
           ),
@@ -296,27 +296,44 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Widget _buildMonthHeader() {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          IconButton(
-            icon: const Icon(Icons.chevron_left),
-            onPressed: () => _changeMonth(-1),
+          _NavButton(icon: Icons.chevron_left, onTap: () => _changeMonth(-1)),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _getMonthName(_focusedMonth.month).toUpperCase(),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 2.0,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${_focusedMonth.year}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
+            ),
           ),
-          Text(
-            '${_getMonthName(_focusedMonth.month)} ${_focusedMonth.year}',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          IconButton(
-            icon: const Icon(Icons.chevron_right),
-            onPressed: () => _changeMonth(1),
-          ),
+          _NavButton(icon: Icons.chevron_right, onTap: () => _changeMonth(1)),
         ],
       ),
     );
   }
+
+  // ─── Weekday header ───────────────────────────────────────────────────────
 
   Widget _buildWeekdaysHeader() {
     final weekdays = [
@@ -328,21 +345,45 @@ class _CalendarPageState extends State<CalendarPage> {
       S.of(context).saturday,
       S.of(context).sunday,
     ];
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: weekdays
-            .map(
-              (day) => Text(
-                day,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Column(
+        children: [
+          Row(
+            children: List.generate(
+              7,
+                  (i) => Expanded(
+                child: Center(
+                  child: Text(
+                    weekdays[i].substring(0, 1).toUpperCase(),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      letterSpacing: 0.5,
+                      // Weekends (Sat=5, Sun=6) in accent colour
+                      color: i >= 5
+                          ? colorScheme.primary.withOpacity(0.65)
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ),
-            )
-            .toList(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant.withOpacity(0.4),
+          ),
+        ],
       ),
     );
   }
+
+  // ─── Calendar body ────────────────────────────────────────────────────────
 
   Widget _buildCalendarBody() {
     return PageView.builder(
@@ -354,9 +395,7 @@ class _CalendarPageState extends State<CalendarPage> {
           DateTime.now().month + page - 1200,
           1,
         );
-        setState(() {
-          _focusedMonth = newMonth;
-        });
+        setState(() => _focusedMonth = newMonth);
         _loadAndGroupDataForMonth(newMonth);
       },
       itemBuilder: (context, index) {
@@ -414,26 +453,28 @@ class _CalendarPageState extends State<CalendarPage> {
     );
   }
 
+  // ─── Bottom action bar ────────────────────────────────────────────────────
+
   Widget _buildBottomNavBar() {
     return Container(
-      margin: const EdgeInsets.only(bottom: 100),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           Expanded(
             child: _buildActionButton(
-              icon: Icons.check_box,
+              icon: Icons.check_circle_outline_rounded,
               label: S.of(context).addTask,
               onTap: _showAddTaskDialog,
+              isPrimary: true,
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: _buildActionButton(
-              icon: Icons.event,
+              icon: Icons.event_available_outlined,
               label: S.of(context).addEvent,
               onTap: _showAddEventDialog,
+              isPrimary: false,
             ),
           ),
         ],
@@ -445,30 +486,50 @@ class _CalendarPageState extends State<CalendarPage> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
+    bool isPrimary = true,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
+    final bgColor =
+    isPrimary ? colorScheme.primary : colorScheme.secondaryContainer;
+    final fgColor =
+    isPrimary ? colorScheme.onPrimary : colorScheme.onSecondaryContainer;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: colorScheme.primary, width: 1.2),
+          borderRadius: BorderRadius.circular(16),
+          color: bgColor,
+          boxShadow: [
+            BoxShadow(
+              color: bgColor.withOpacity(0.35),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: colorScheme.primary),
+            Icon(icon, color: fgColor, size: 18),
             const SizedBox(width: 8),
             Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: fgColor,
+                letterSpacing: 0.2,
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  // ─── Helpers ──────────────────────────────────────────────────────────────
 
   String _getMonthName(int month) {
     final monthNames = [
@@ -488,6 +549,38 @@ class _CalendarPageState extends State<CalendarPage> {
     return monthNames[month - 1];
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Navigation button (rounded-square chevron)
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _NavButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _NavButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceVariant,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Calendar day cell
+// ═══════════════════════════════════════════════════════════════════════════
 
 class _CalendarDayCell extends StatelessWidget {
   final DateTime date;
@@ -520,153 +613,136 @@ class _CalendarDayCell extends StatelessWidget {
       onTap: onTap,
       onLongPress: hasItems ? onLongPress : null,
       borderRadius: BorderRadius.circular(8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colorScheme.primary
-              : isToday
-              ? colorScheme.primary.withAlpha(30)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(4.0),
-              child: Text(
-                '${date.day}',
-                style: TextStyle(
-                  color: isSelected
-                      ? colorScheme.onPrimary
-                      : isToday
-                      ? colorScheme.primary
-                      : colorScheme.onSurface,
-                  fontWeight: FontWeight.bold,
-                ),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          // ── Day number circle ──────────────────────────────────────────
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isSelected ? colorScheme.primary : Colors.transparent,
+              border: isToday && !isSelected
+                  ? Border.all(color: colorScheme.primary, width: 1.5)
+                  : null,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '${date.day}',
+              style: TextStyle(
+                fontSize: 13,
+                color: isSelected
+                    ? colorScheme.onPrimary
+                    : isToday
+                    ? colorScheme.primary
+                    : colorScheme.onSurface,
+                fontWeight: isSelected || isToday
+                    ? FontWeight.w700
+                    : FontWeight.w400,
               ),
             ),
-            if (hasItems)
-              Expanded(
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  children: [
-                    ...tasks.map((task) => _TaskItem(task: task)),
-                    ...sharedTasks.map((task) => _SharedTaskItem(task: task)),
-                    ...events.map((event) => _EventItem(event: event)),
-                  ],
-                ),
+          ),
+          // ── Item chips ────────────────────────────────────────────────
+          if (hasItems) ...[
+            const SizedBox(height: 3),
+            Expanded(
+              child: ListView(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                children: [
+                  ...tasks.map((t) => _TaskItem(task: t)),
+                  ...sharedTasks.map((t) => _SharedTaskItem(task: t)),
+                  ...events.map((e) => _EventItem(event: e)),
+                ],
               ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// In-cell event / task chips  (left-stripe accent design)
+// ═══════════════════════════════════════════════════════════════════════════
+
 class _TaskItem extends StatelessWidget {
   final Task task;
-
   const _TaskItem({required this.task});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final itemColor = task.color != null
-        ? Color(task.color!)
-        : colorScheme.primary;
-    final onColor = itemColor.computeLuminance() > 0.5
-        ? Colors.black87
-        : Colors.white;
+    final accent = task.color != null ? Color(task.color!) : colorScheme.primary;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: itemColor,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.check_box, size: 8, color: onColor),
-          const SizedBox(width: 2),
-          Expanded(
-            child: Text(
-              task.title,
-              style: TextStyle(fontSize: 10, color: onColor),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
+    return _StripedChip(accent: accent, title: task.title);
   }
 }
 
 class _EventItem extends StatelessWidget {
   final Event event;
-
   const _EventItem({required this.event});
 
   @override
   Widget build(BuildContext context) {
-    final itemColor = Color(event.color);
-    final onColor = itemColor.computeLuminance() > 0.7
-        ? Colors.black87
-        : Colors.white;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: itemColor,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.event, size: 8, color: onColor),
-          const SizedBox(width: 2),
-          Expanded(
-            child: Text(
-              event.title,
-              style: TextStyle(fontSize: 10, color: onColor),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
+    return _StripedChip(accent: Color(event.color), title: event.title);
   }
 }
 
 class _SharedTaskItem extends StatelessWidget {
   final RemoteTask task;
-
   const _SharedTaskItem({required this.task});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final itemColor = colorScheme.secondaryContainer;
-    final onColor = colorScheme.onSecondaryContainer;
+    final accent = Theme.of(context).colorScheme.secondary;
+    return _StripedChip(accent: accent, title: task.title);
+  }
+}
+
+/// Shared chip widget: soft tinted background + 3 px left accent stripe.
+class _StripedChip extends StatelessWidget {
+  final Color accent;
+  final String title;
+
+  const _StripedChip({required this.accent, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor =
+    Theme.of(context).colorScheme.onSurface.withOpacity(0.82);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      height: 16,
       decoration: BoxDecoration(
-        color: itemColor,
-        borderRadius: BorderRadius.circular(4),
+        color: accent.withOpacity(0.11),
+        borderRadius: BorderRadius.circular(3),
       ),
       child: Row(
         children: [
-          Icon(Icons.groups_2_outlined, size: 8, color: onColor),
-          const SizedBox(width: 2),
+          // Left accent stripe
+          Container(
+            width: 3,
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(3),
+                bottomLeft: Radius.circular(3),
+              ),
+            ),
+          ),
+          const SizedBox(width: 3),
           Expanded(
             child: Text(
-              task.title,
-              style: TextStyle(fontSize: 10, color: onColor),
+              title,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w500,
+                color: textColor,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -676,6 +752,10 @@ class _SharedTaskItem extends StatelessWidget {
     );
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Day details overlay
+// ═══════════════════════════════════════════════════════════════════════════
 
 class _DayDetailsOverlay extends StatefulWidget {
   final DateTime date;
@@ -688,6 +768,7 @@ class _DayDetailsOverlay extends StatefulWidget {
   final Function(String)? onTaskDeleted;
   final Function(String)? onEventDeleted;
   final Function(DateTime) onDateSelected;
+  final Function(Event)? onEventSelected;
 
   const _DayDetailsOverlay({
     required this.date,
@@ -700,6 +781,7 @@ class _DayDetailsOverlay extends StatefulWidget {
     this.onTaskDeleted,
     this.onEventDeleted,
     required this.onDateSelected,
+    this.onEventSelected,
   });
 
   @override
@@ -715,7 +797,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 250),
+      duration: const Duration(milliseconds: 260),
       vsync: this,
     );
     _animation = CurvedAnimation(
@@ -733,9 +815,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
 
   void _close() {
     _controller.reverse().then((_) {
-      if (mounted) {
-        widget.onClose();
-      }
+      if (mounted) widget.onClose();
     });
   }
 
@@ -757,21 +837,23 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
 
     return Stack(
       children: [
+        // ── Blurred backdrop ─────────────────────────────────────────────
         Positioned.fill(
           child: GestureDetector(
             onTap: _close,
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6.0, sigmaY: 6.0),
-              child: Container(color: Colors.black.withAlpha(80)),
+              filter: ImageFilter.blur(sigmaX: 8.0, sigmaY: 8.0),
+              child: Container(color: Colors.black.withAlpha(105)),
             ),
           ),
         ),
+        // ── Cards ────────────────────────────────────────────────────────
         Center(
           child: FadeTransition(
             opacity: _animation,
             child: ScaleTransition(
               alignment: Alignment.center,
-              scale: _animation,
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(_animation),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -794,112 +876,133 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
     );
   }
 
-  Widget _buildDateCard(BuildContext context) {
-    final theme = Theme.of(context);
-    final cardSize = (MediaQuery.of(context).size.width * 0.25).clamp(
-      120.0,
-      160.0,
-    );
+  // ── Date card (left panel) ─────────────────────────────────────────────
 
-    return Material(
-      elevation: 8,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: cardSize,
-        height: cardSize,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              _getWeekdayName(context, widget.date.weekday),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+  Widget _buildDateCard(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final weekdayShort =
+    _getWeekdayName(context, widget.date.weekday)
+        .substring(0, 3)
+        .toUpperCase();
+
+    return Container(
+      width: 110,
+      height: 162,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: colorScheme.primary,
+        boxShadow: [
+          BoxShadow(
+            color: colorScheme.primary.withOpacity(0.45),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            weekdayShort,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onPrimary.withOpacity(0.72),
+              letterSpacing: 2.5,
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${widget.date.day}',
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.primary,
-              ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${widget.date.day}',
+            style: TextStyle(
+              fontSize: 62,
+              fontWeight: FontWeight.w900,
+              color: colorScheme.onPrimary,
+              height: 1.0,
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${widget.date.year}',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${widget.date.year}',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onPrimary.withOpacity(0.62),
+              letterSpacing: 0.5,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
+  // ── List card (right panel) ────────────────────────────────────────────
+
   Widget _buildListCard(BuildContext context, Size screenSize) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final cardWidth = (screenSize.width * 0.5).clamp(220.0, 450.0);
     final cardMaxHeight = (screenSize.height * 0.7).clamp(300.0, 600.0);
 
-    return Material(
-      elevation: 8,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: cardWidth,
-        constraints: BoxConstraints(maxHeight: cardMaxHeight),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(12),
-        ),
+    return Container(
+      width: cardWidth,
+      constraints: BoxConstraints(maxHeight: cardMaxHeight),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.14),
+            blurRadius: 30,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
           shrinkWrap: true,
           children: [
             if (widget.tasks.isNotEmpty) ...[
-              Text(
-                S.of(context).tasks,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+              _SectionHeader(
+                icon: Icons.check_circle_outline_rounded,
+                label: S.of(context).tasks,
+                color: colorScheme.primary,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               ...widget.tasks.map(
-                (task) =>
-                    TaskCard(task: task, onTaskDeleted: widget.onTaskDeleted),
+                    (task) => TaskCard(
+                  task: task,
+                  onTaskDeleted: widget.onTaskDeleted,
+                ),
               ),
               const SizedBox(height: 16),
             ],
             if (widget.sharedTasks.isNotEmpty) ...[
-              Text(
-                'Shared tasks',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+              _SectionHeader(
+                icon: Icons.group_outlined,
+                label: S.of(context).sharedTasks,
+                color: colorScheme.secondary,
               ),
-              const SizedBox(height: 8),
-              ...widget.sharedTasks.map(
-                (task) => _RemoteTaskCard(task: task),
-              ),
+              const SizedBox(height: 10),
+              ...widget.sharedTasks.map((task) => _RemoteTaskCard(task: task)),
               const SizedBox(height: 16),
             ],
             if (widget.events.isNotEmpty) ...[
-              Text(
-                S.of(context).events,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+              _SectionHeader(
+                icon: Icons.event_rounded,
+                label: S.of(context).events,
+                color: colorScheme.tertiary,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               ...widget.events.map(
-                (event) => EventCard(
+                    (event) => EventCard(
                   event: event,
                   onEventDeleted: widget.onEventDeleted,
+                  onTap: widget.onEventSelected == null
+                      ? null
+                      : () => widget.onEventSelected!(event),
                 ),
               ),
             ],
@@ -910,6 +1013,53 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Section header (overlay list)
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _SectionHeader extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _SectionHeader({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, size: 14, color: color),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: color,
+            letterSpacing: 1.5,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Remote / shared task card
+// ═══════════════════════════════════════════════════════════════════════════
+
 class _RemoteTaskCard extends StatelessWidget {
   const _RemoteTaskCard({required this.task});
 
@@ -918,9 +1068,14 @@ class _RemoteTaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceVariant.withOpacity(0.5),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => Navigator.of(context).push(
@@ -929,28 +1084,35 @@ class _RemoteTaskCard extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.groups_2_outlined,
-                    color: theme.colorScheme.secondary,
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: colorScheme.secondary.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.groups_2_outlined,
+                  size: 16,
+                  color: colorScheme.secondary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  task.title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      task.title,
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
-                    size: 20,
-                  ),
-                ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 13,
+                color: colorScheme.onSurfaceVariant.withOpacity(0.55),
               ),
             ],
           ),

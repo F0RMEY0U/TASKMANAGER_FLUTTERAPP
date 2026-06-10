@@ -374,7 +374,7 @@ class _HomePageState extends State<HomePage> {
         strings: NotificationStrings.from(context),
       );
     } catch (_) {
-      // Keep the UI responsive if the backend is unavailable.
+
     }
   }
 
@@ -382,7 +382,6 @@ class _HomePageState extends State<HomePage> {
     try {
       await AccountSyncService.instance.pushLocalState();
     } catch (_) {
-      // Keep local-first flows responsive if the backend is temporarily unavailable.
     }
   }
 

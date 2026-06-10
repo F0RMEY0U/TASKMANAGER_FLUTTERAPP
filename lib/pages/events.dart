@@ -16,53 +16,165 @@ import '../widgets/events_sidebar.dart';
 import '../widgets/color_picker.dart';
 
 class DateSelector extends StatefulWidget {
+  final DateTime selectedDate;
+  final List<Event> events;
   final Function(DateTime) onDateSelected;
 
-  const DateSelector({super.key, required this.onDateSelected});
+  const DateSelector({
+    super.key,
+    required this.selectedDate,
+    required this.events,
+    required this.onDateSelected,
+  });
 
   @override
   State<DateSelector> createState() => _DateSelectorState();
 }
 
 class _DateSelectorState extends State<DateSelector> {
-  late final locale = Localizations.localeOf(context).languageCode;
-
-  DateTime _selectedDate = DateTime.now();
-  final List<DateTime> _dates = [];
-
-  late final DateFormat _monthFormatter = DateFormat('MMMM', locale);
-  late final DateFormat _dayNameFormatter = DateFormat.E(locale);
+  static const double _itemExtent = 72.0;
+  static const int _visibleDays = 100;
+  static const int _daysBeforeSelected = 50;
+  final ScrollController _scrollController = ScrollController();
+  late DateTime _rangeStartDate;
 
   @override
   void initState() {
     super.initState();
-    _generateDates();
-    final today = DateTime.now();
-    _selectedDate = DateTime(today.year, today.month, today.day);
+    _rangeStartDate = _calculateRangeStart(widget.selectedDate);
+    _scheduleScrollToSelectedDate();
   }
 
-  void _generateDates() {
-    _dates.clear();
-    final today = DateTime.now();
-    for (int i = 0; i < 5; i++) {
-      _dates.add(today.add(Duration(days: i)));
+  @override
+  void didUpdateWidget(covariant DateSelector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isSameDay(oldWidget.selectedDate, widget.selectedDate)) {
+      final selectedDate = _dateOnly(widget.selectedDate);
+      if (!_isDateInRange(selectedDate)) {
+        _rangeStartDate = _calculateRangeStart(selectedDate);
+      }
+      _scheduleScrollToSelectedDate();
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  DateTime _dateOnly(DateTime date) {
+    return DateTime(date.year, date.month, date.day);
   }
 
   bool _isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
+  DateTime _calculateRangeStart(DateTime date) {
+    final selectedDate = _dateOnly(date);
+    return DateTime(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day - _daysBeforeSelected,
+    );
+  }
+
+  bool _isDateInRange(DateTime date) {
+    final selectedDate = _dateOnly(date);
+    final rangeEndDate = _rangeStartDate.add(
+      const Duration(days: _visibleDays - 1),
+    );
+
+    return !selectedDate.isBefore(_rangeStartDate) &&
+        !selectedDate.isAfter(rangeEndDate);
+  }
+
+  List<DateTime> _buildEventDates() {
+    final datesByKey = <int, DateTime>{};
+    for (final event in widget.events) {
+      final date = _dateOnly(event.date);
+      datesByKey[date.millisecondsSinceEpoch] = date;
+    }
+
+    final dates = datesByKey.values.toList()..sort((a, b) => a.compareTo(b));
+    return dates;
+  }
+
+  List<DateTime> _buildSelectorDates() {
+    return List.generate(
+      _visibleDays,
+      (index) => DateTime(
+        _rangeStartDate.year,
+        _rangeStartDate.month,
+        _rangeStartDate.day + index,
+      ),
+    );
+  }
+
+  DateTime? _findPreviousEventDate() {
+    final selectedDate = _dateOnly(widget.selectedDate);
+    for (final date in _buildEventDates().reversed) {
+      if (date.isBefore(selectedDate)) {
+        return date;
+      }
+    }
+    return null;
+  }
+
+  DateTime? _findNextEventDate() {
+    final selectedDate = _dateOnly(widget.selectedDate);
+    for (final date in _buildEventDates()) {
+      if (date.isAfter(selectedDate)) {
+        return date;
+      }
+    }
+    return null;
+  }
+
+  void _selectDate(DateTime date) {
+    widget.onDateSelected(_dateOnly(date));
+  }
+
+  void _scheduleScrollToSelectedDate() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) {
+        return;
+      }
+
+      final dates = _buildSelectorDates();
+      final selectedIndex = dates.indexWhere(
+        (date) => _isSameDay(date, widget.selectedDate),
+      );
+      if (selectedIndex == -1) {
+        return;
+      }
+
+      final viewportWidth = _scrollController.position.viewportDimension;
+      final targetOffset =
+          selectedIndex * _itemExtent - (viewportWidth - _itemExtent) / 2;
+      final clampedOffset = targetOffset
+          .clamp(0.0, _scrollController.position.maxScrollExtent)
+          .toDouble();
+
+      _scrollController.animateTo(
+        clampedOffset,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final monthName = _monthFormatter.format(_selectedDate);
-
-    const double itemWidth = 72.0;
-    final double screenWidth = MediaQuery.of(context).size.width;
-    final double totalItemsWidth = _dates.length * itemWidth;
-    final double horizontalPadding = (totalItemsWidth < screenWidth)
-        ? (screenWidth - totalItemsWidth) / 2
-        : 0;
+    final locale = Localizations.localeOf(context).languageCode;
+    final monthFormatter = DateFormat('MMMM', locale);
+    final dayNameFormatter = DateFormat.E(locale);
+    final dates = _buildSelectorDates();
+    final selectedDate = _dateOnly(widget.selectedDate);
+    final previousDate = _findPreviousEventDate();
+    final nextDate = _findNextEventDate();
+    final monthName = monthFormatter.format(selectedDate);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,74 +191,112 @@ class _DateSelectorState extends State<DateSelector> {
             ),
           ),
         ),
-        SizedBox(
-          height: 80,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            itemCount: _dates.length,
-            itemBuilder: (context, index) {
-              final date = _dates[index];
-              final isSelected = _isSameDay(date, _selectedDate);
-              final dayName = _dayNameFormatter.format(date);
-              final dayNumber = date.day.toString();
+        Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.chevron_left_rounded),
+              onPressed: previousDate == null
+                  ? null
+                  : () => _selectDate(previousDate),
+            ),
+            Expanded(
+              child: SizedBox(
+                height: 80,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final totalItemsWidth = dates.length * _itemExtent;
+                    final horizontalPadding =
+                        totalItemsWidth < constraints.maxWidth
+                        ? (constraints.maxWidth - totalItemsWidth) / 2
+                        : 0.0;
 
-              return GestureDetector(
-                onTap: () {
-                  final newDate = DateTime(date.year, date.month, date.day);
-                  setState(() => _selectedDate = newDate);
-                  widget.onDateSelected(newDate);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOut,
-                  width: 60,
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Theme.of(context).primaryColor
-                        : Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isSelected
-                          ? Theme.of(context).primaryColorLight
-                          : Theme.of(context).primaryColor,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        dayName.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: isSelected
-                              ? Colors.white
-                              : Theme.of(context).colorScheme.onSurface,
-                        ),
+                    return ListView.builder(
+                      controller: _scrollController,
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        dayNumber,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected
-                              ? Colors.white
-                              : Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
+                      itemCount: dates.length,
+                      itemBuilder: (context, index) {
+                        final date = dates[index];
+                        final isSelected = _isSameDay(date, selectedDate);
+                        final hasEvents = widget.events.any(
+                          (event) => _isSameDay(event.date, date),
+                        );
+                        final dayName = dayNameFormatter.format(date);
+                        final dayNumber = date.day.toString();
+
+                        return GestureDetector(
+                          onTap: () => _selectDate(date),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                            width: 60,
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? Theme.of(context).primaryColor
+                                  : Theme.of(
+                                      context,
+                                    ).colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isSelected
+                                    ? Theme.of(context).primaryColorLight
+                                    : hasEvents
+                                    ? Theme.of(context).primaryColor
+                                    : Theme.of(
+                                        context,
+                                      ).colorScheme.outlineVariant,
+                                width: hasEvents || isSelected ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  dayName.toUpperCase(),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  dayNumber,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.chevron_right_rounded),
+              onPressed: nextDate == null ? null : () => _selectDate(nextDate),
+            ),
+          ],
         ),
       ],
     );
@@ -157,11 +307,7 @@ class EventPage extends StatefulWidget {
   final DateTime? selectedDate;
   final bool showBackButton;
 
-  const EventPage({
-    super.key,
-    this.selectedDate,
-    this.showBackButton = false,
-  });
+  const EventPage({super.key, this.selectedDate, this.showBackButton = false});
 
   @override
   State<EventPage> createState() => _EventPageState();
@@ -179,10 +325,19 @@ class _EventPageState extends State<EventPage> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _selectedDateForFilter = DateTime(now.year, now.month, now.day);
+    _selectedDateForFilter = _dateOnly(widget.selectedDate ?? DateTime.now());
     _loadAllEvents();
     _setupEventListener();
+  }
+
+  @override
+  void didUpdateWidget(covariant EventPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final selectedDate = widget.selectedDate;
+    if (selectedDate != null &&
+        !_isSameDay(selectedDate, _selectedDateForFilter)) {
+      _updateFilterDate(selectedDate);
+    }
   }
 
   @override
@@ -215,9 +370,13 @@ class _EventPageState extends State<EventPage> {
 
   void _updateFilterDate(DateTime date) {
     setState(() {
-      _selectedDateForFilter = date;
+      _selectedDateForFilter = _dateOnly(date);
       _rebuildFilteredList();
     });
+  }
+
+  DateTime _dateOnly(DateTime date) {
+    return DateTime(date.year, date.month, date.day);
   }
 
   bool _isSameDay(DateTime a, DateTime b) {
@@ -248,7 +407,8 @@ class _EventPageState extends State<EventPage> {
               ),
         title: Column(
           children: [
-            Text(S.of(context).events),
+            Text(S.of(context).events,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -294,7 +454,11 @@ class _EventPageState extends State<EventPage> {
       ),
       body: Column(
         children: [
-          DateSelector(onDateSelected: _updateFilterDate),
+          DateSelector(
+            selectedDate: _selectedDateForFilter,
+            events: _allEvents,
+            onDateSelected: _updateFilterDate,
+          ),
           const Divider(height: 22),
           Expanded(
             child: _filteredEvents.isEmpty

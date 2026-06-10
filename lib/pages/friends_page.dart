@@ -137,8 +137,8 @@ class _FriendsPageState extends State<FriendsPage> {
 
   Future<void> _acceptRequest(RemoteFriendRequest request) async {
     try {
-      await _service.acceptFriendRequest(requesterId: request.profile.id);
-      _showMessage('${request.profile.name} is now your friend.');
+        await _service.acceptFriendRequest(requesterId: request.profile.id);
+        _showMessage(S.of(context).snackFriend(request.profile.name));
     } catch (error) {
       _showMessage('$error', isError: true);
     }
@@ -254,7 +254,7 @@ class _FriendsPageState extends State<FriendsPage> {
           children: [
             TextButton(
               onPressed: () => _removeFriend(profile),
-              child: const Text('Remove'),
+              child: Text(S.of(context).remove),
             ),
           ],
         ),
@@ -313,7 +313,8 @@ class _FriendsPageState extends State<FriendsPage> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(S.of(context).friends),
+            Text(S.of(context).friends,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -392,7 +393,7 @@ class _FriendsPageState extends State<FriendsPage> {
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Text(
-                        'No friends yet. Tap the add icon in the top right to search by name or profile ID.',
+                        S.of(context).noFriends,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

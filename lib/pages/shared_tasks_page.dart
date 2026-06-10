@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../classes/notif_strings.dart';
+import '../generated/l10n.dart';
 import '../services/profile_service.dart';
 import '../services/image_utils.dart';
 import '../services/remote_backend_service.dart';
@@ -573,14 +574,17 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                   boxShadow: [
                     BoxShadow(
                       color: theme.shadowColor.withValues(
-                        alpha: theme.brightness == Brightness.dark ? 0.22 : 0.07,
+                        alpha: theme.brightness == Brightness.dark
+                            ? 0.22
+                            : 0.07,
                       ),
                       blurRadius: 18,
                       offset: const Offset(0, 10),
                     ),
                   ],
                   border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.38),
+                    color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.38),
                   ),
                 ),
                 child: Column(
@@ -596,7 +600,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                               theme,
                               tint: scheme.primary,
                               tintOpacity:
-                                  theme.brightness == Brightness.dark ? 0.24 : 0.12,
+                              theme.brightness == Brightness.dark ? 0.24 : 0.12,
                             ),
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -682,537 +686,612 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
               ...selectedFriendProfiles,
             ];
             final canCreate =
-                titleController.text.trim().isNotEmpty && drafts.isNotEmpty;
+                titleController.text
+                    .trim()
+                    .isNotEmpty && drafts.isNotEmpty;
 
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  top: 20,
-                  bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery
+                    .of(context)
+                    .size
+                    .height * 0.9,
+              ),
+              child: SafeArea(
+                child: Column(
                     children: [
-                      Center(
-                        child: Container(
-                          width: 52,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: scheme.outlineVariant.withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(999),
+                Padding(
+                padding: const EdgeInsets.only(top: 20, bottom: 10),
+                child: Center(
+                  child: Container(
+                    width: 52,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: scheme.outlineVariant.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.only(
+                      left: 20,
+                      right: 20,
+                      top: 0,
+                      bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 16),
+                        buildSection(
+                          icon: Icons.notes_rounded,
+                          title: 'Task basics',
+                          subtitle: 'Set the title and a short description for everyone.',
+                          child: Column(
+                            children: [
+                              TextField(
+                                controller: titleController,
+                                onChanged: (_) => setSheetState(() {}),
+                                decoration: const InputDecoration(
+                                  labelText: 'Title',
+                                  hintText: 'Plan launch checklist',
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: notesController,
+                                maxLines: 4,
+                                decoration: const InputDecoration(
+                                  labelText: 'Description',
+                                  hintText: 'Add context, expected result, or notes for the team.',
+                                  alignLabelWithHint: true,
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      buildSection(
-                        icon: Icons.notes_rounded,
-                        title: 'Task basics',
-                        subtitle: 'Set the title and a short description for everyone.',
-                        child: Column(
-                          children: [
-                            TextField(
-                              controller: titleController,
-                              onChanged: (_) => setSheetState(() {}),
-                              decoration: const InputDecoration(
-                                labelText: 'Title',
-                                hintText: 'Plan launch checklist',
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: notesController,
-                              maxLines: 4,
-                              decoration: const InputDecoration(
-                                labelText: 'Description',
-                                hintText: 'Add context, expected result, or notes for the team.',
-                                alignLabelWithHint: true,
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      buildSection(
-                        icon: Icons.schedule_outlined,
-                        title: 'Deadline',
-                        subtitle: 'Pick when this shared task should happen.',
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: pickDate,
-                                    icon: const Icon(Icons.calendar_today_outlined),
-                                    label: Text(
-                                      '${selectedDate.day.toString().padLeft(2, '0')}.${selectedDate.month.toString().padLeft(2, '0')}.${selectedDate.year}',
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: pickTime,
-                                    icon: const Icon(Icons.schedule_outlined),
-                                    label: Text(
-                                      '${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}',
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHighest
-                                    .withValues(alpha: 0.34),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
+                        const SizedBox(height: 16),
+                        buildSection(
+                          icon: Icons.schedule_outlined,
+                          title: 'Deadline',
+                          subtitle: 'Pick when this shared task should happen.',
+                          child: Column(
+                            children: [
+                              Row(
                                 children: [
-                                  Icon(
-                                    Icons.access_time_rounded,
-                                    color: scheme.primary,
-                                  ),
-                                  const SizedBox(width: 10),
                                   Expanded(
-                                    child: Text(
-                                      'Scheduled for ${_formatDateTime(selectedDate)}',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.w700,
+                                    child: OutlinedButton.icon(
+                                      onPressed: pickDate,
+                                      icon: const Icon(
+                                          Icons.calendar_today_outlined),
+                                      label: Text(
+                                        '${selectedDate.day.toString().padLeft(
+                                            2, '0')}.${selectedDate.month
+                                            .toString().padLeft(
+                                            2, '0')}.${selectedDate.year}',
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: pickTime,
+                                      icon: const Icon(Icons.schedule_outlined),
+                                      label: Text(
+                                        '${selectedDate.hour.toString().padLeft(
+                                            2, '0')}:${selectedDate.minute
+                                            .toString().padLeft(2, '0')}',
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      buildSection(
-                        icon: Icons.groups_2_outlined,
-                        title: 'Participants',
-                        subtitle:
-                            'Invite teammates now. Edit access can be granted later by the owner.',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _tintedSurface(
-                                      theme,
-                                      tint: scheme.primary,
-                                      tintOpacity: theme.brightness == Brightness.dark
-                                          ? 0.24
-                                          : 0.1,
+                              const SizedBox(height: 12),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme
+                                      .surfaceContainerHighest
+                                      .withValues(alpha: 0.34),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.access_time_rounded,
+                                      color: scheme.primary,
                                     ),
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: scheme.primary.withValues(alpha: 0.18),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _buildAvatar(currentProfile, radius: 13),
-                                      const SizedBox(width: 10),
-                                      Text(
-                                        '${currentProfile.name} (owner)',
-                                        style: TextStyle(
-                                          color: scheme.primary,
-                                          fontWeight: FontWeight.w800,
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'Scheduled for ${_formatDateTime(
+                                            selectedDate)}',
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      Icon(
-                                        Icons.lock_outline_rounded,
-                                        size: 16,
-                                        color: scheme.primary,
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                ..._friends.map(
-                                  (friend) => FilterChip(
-                                    selected: selectedParticipants.contains(friend.id),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        buildSection(
+                          icon: Icons.groups_2_outlined,
+                          title: 'Participants',
+                          subtitle:
+                          'Invite teammates now. Edit access can be granted later by the owner.',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _tintedSurface(
+                                        theme,
+                                        tint: scheme.primary,
+                                        tintOpacity: theme.brightness ==
+                                            Brightness.dark
+                                            ? 0.24
+                                            : 0.1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: scheme.primary.withValues(
+                                            alpha: 0.18),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _buildAvatar(
+                                            currentProfile, radius: 13),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          '${currentProfile.name} (owner)',
+                                          style: TextStyle(
+                                            color: scheme.primary,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Icon(
+                                          Icons.lock_outline_rounded,
+                                          size: 16,
+                                          color: scheme.primary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  ..._friends.map(
+                                        (friend) =>
+                                        FilterChip(
+                                          selected: selectedParticipants
+                                              .contains(friend.id),
+                                          showCheckmark: false,
+                                          avatar: _buildAvatar(
+                                              friend, radius: 12),
+                                          label: Text(friend.name),
+                                          selectedColor: _tintedSurface(
+                                            theme,
+                                            tint: scheme.secondary,
+                                            tintOpacity:
+                                            theme.brightness == Brightness.dark
+                                                ? 0.24
+                                                : 0.12,
+                                          ),
+                                          backgroundColor: theme.colorScheme
+                                              .surfaceContainerHighest
+                                              .withValues(alpha: 0.22),
+                                          labelStyle: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            color: selectedParticipants
+                                                .contains(friend.id)
+                                                ? scheme.secondary
+                                                : scheme.onSurface,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                                18),
+                                            side: BorderSide(
+                                              color: selectedParticipants
+                                                  .contains(friend.id)
+                                                  ? scheme.secondary.withValues(
+                                                  alpha: 0.18)
+                                                  : scheme.outlineVariant,
+                                            ),
+                                          ),
+                                          onSelected: (value) {
+                                            setSheetState(() {
+                                              if (value) {
+                                                selectedParticipants.add(
+                                                    friend.id);
+                                              } else {
+                                                selectedParticipants.remove(
+                                                    friend.id);
+                                                if (draftAssignedUserId ==
+                                                    friend.id) {
+                                                  draftAssignedUserId =
+                                                      currentProfile.id;
+                                                }
+                                                for (var i = 0; i <
+                                                    drafts.length; i++) {
+                                                  final draft = drafts[i];
+                                                  if (draft.assignedUserId ==
+                                                      friend.id) {
+                                                    drafts[i] = RemoteTodoDraft(
+                                                      title: draft.title,
+                                                      assignedUserId: currentProfile
+                                                          .id,
+                                                    );
+                                                  }
+                                                }
+                                              }
+                                            });
+                                          },
+                                        ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: _tintedSurface(
+                                    theme,
+                                    tint: scheme.primary,
+                                    tintOpacity:
+                                    theme.brightness == Brightness.dark
+                                        ? 0.16
+                                        : 0.06,
+                                  ),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.admin_panel_settings_outlined,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'By default only the owner can edit the task. After creation, the owner can grant edit access to selected participants from the task details page.',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        buildSection(
+                          icon: Icons.checklist_rtl_rounded,
+                          title: 'Initial todo flow',
+                          subtitle: 'Seed the task with the first items your team should do.',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TextField(
+                                controller: todoController,
+                                onChanged: (_) => setSheetState(() {}),
+                                decoration: const InputDecoration(
+                                  labelText: 'Todo title',
+                                  hintText: 'Prepare first mockup review',
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                'Assign this new todo to',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: assigneeProfiles.map((profile) {
+                                  final isSelected = draftAssignedUserId ==
+                                      profile.id;
+                                  return ChoiceChip(
+                                    selected: isSelected,
                                     showCheckmark: false,
-                                    avatar: _buildAvatar(friend, radius: 12),
-                                    label: Text(friend.name),
+                                    avatar: _buildAvatar(profile, radius: 12),
+                                    label: Text(profile.name),
                                     selectedColor: _tintedSurface(
                                       theme,
                                       tint: scheme.secondary,
                                       tintOpacity:
-                                          theme.brightness == Brightness.dark
-                                              ? 0.24
-                                              : 0.12,
+                                      theme.brightness == Brightness.dark
+                                          ? 0.24
+                                          : 0.12,
                                     ),
                                     backgroundColor: theme.colorScheme
                                         .surfaceContainerHighest
-                                        .withValues(alpha: 0.22),
+                                        .withValues(alpha: 0.24),
                                     labelStyle: TextStyle(
                                       fontWeight: FontWeight.w700,
-                                      color: selectedParticipants.contains(friend.id)
+                                      color: isSelected
                                           ? scheme.secondary
                                           : scheme.onSurface,
                                     ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(18),
-                                      side: BorderSide(
-                                        color: selectedParticipants.contains(friend.id)
-                                            ? scheme.secondary.withValues(alpha: 0.18)
-                                            : scheme.outlineVariant,
-                                      ),
                                     ),
-                                    onSelected: (value) {
+                                    onSelected: (_) {
                                       setSheetState(() {
-                                        if (value) {
-                                          selectedParticipants.add(friend.id);
-                                        } else {
-                                          selectedParticipants.remove(friend.id);
-                                          if (draftAssignedUserId == friend.id) {
-                                            draftAssignedUserId = currentProfile.id;
-                                          }
-                                          for (var i = 0; i < drafts.length; i++) {
-                                            final draft = drafts[i];
-                                            if (draft.assignedUserId == friend.id) {
-                                              drafts[i] = RemoteTodoDraft(
-                                                title: draft.title,
-                                                assignedUserId: currentProfile.id,
-                                              );
-                                            }
-                                          }
-                                        }
+                                        draftAssignedUserId = profile.id;
                                       });
                                     },
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: _tintedSurface(
-                                  theme,
-                                  tint: scheme.primary,
-                                  tintOpacity:
-                                      theme.brightness == Brightness.dark ? 0.16 : 0.06,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
+                                  );
+                                }).toList(),
                               ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    Icons.admin_panel_settings_outlined,
-                                    color: scheme.primary,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      'By default only the owner can edit the task. After creation, the owner can grant edit access to selected participants from the task details page.',
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      buildSection(
-                        icon: Icons.checklist_rtl_rounded,
-                        title: 'Initial todo flow',
-                        subtitle: 'Seed the task with the first items your team should do.',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextField(
-                              controller: todoController,
-                              onChanged: (_) => setSheetState(() {}),
-                              decoration: const InputDecoration(
-                                labelText: 'Todo title',
-                                hintText: 'Prepare first mockup review',
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'Assign this new todo to',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: assigneeProfiles.map((profile) {
-                                final isSelected = draftAssignedUserId == profile.id;
-                                return ChoiceChip(
-                                  selected: isSelected,
-                                  showCheckmark: false,
-                                  avatar: _buildAvatar(profile, radius: 12),
-                                  label: Text(profile.name),
-                                  selectedColor: _tintedSurface(
-                                    theme,
-                                    tint: scheme.secondary,
-                                    tintOpacity:
-                                        theme.brightness == Brightness.dark
-                                            ? 0.24
-                                            : 0.12,
-                                  ),
-                                  backgroundColor: theme.colorScheme
-                                      .surfaceContainerHighest
-                                      .withValues(alpha: 0.24),
-                                  labelStyle: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: isSelected
-                                        ? scheme.secondary
-                                        : scheme.onSurface,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                  onSelected: (_) {
-                                    setSheetState(() {
-                                      draftAssignedUserId = profile.id;
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                            const SizedBox(height: 14),
-                            Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHighest
-                                    .withValues(alpha: 0.28),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      todoController.text.trim().isEmpty
-                                          ? 'Write the first todo and pick who should own it.'
-                                          : 'This todo will be assigned to ${_nameForUser(draftAssignedUserId)}.',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  FilledButton.icon(
-                                    onPressed: todoController.text.trim().isEmpty
-                                        ? null
-                                        : () {
-                                            final value = todoController.text.trim();
-                                            if (value.isEmpty) {
-                                              return;
-                                            }
-                                            setSheetState(() {
-                                              drafts.add(
-                                                RemoteTodoDraft(
-                                                  title: value,
-                                                  assignedUserId: draftAssignedUserId,
-                                                ),
-                                              );
-                                              todoController.clear();
-                                            });
-                                          },
-                                    icon: const Icon(Icons.add),
-                                    label: const Text('Add'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            if (drafts.isEmpty)
+                              const SizedBox(height: 14),
                               Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(18),
+                                padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
-                                  color: _tintedSurface(
-                                    theme,
-                                    tint: scheme.tertiary,
-                                    tintOpacity:
-                                        theme.brightness == Brightness.dark ? 0.16 : 0.06,
-                                  ),
-                                  borderRadius: BorderRadius.circular(22),
+                                  color: theme.colorScheme
+                                      .surfaceContainerHighest
+                                      .withValues(alpha: 0.28),
+                                  borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: Column(
+                                child: Row(
                                   children: [
-                                    Icon(
-                                      Icons.playlist_add_check_circle_outlined,
-                                      color: scheme.tertiary,
-                                      size: 28,
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      'Add at least one todo before creating the shared task.',
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.bodyMedium?.copyWith(
-                                        color: scheme.onSurfaceVariant,
+                                    Expanded(
+                                      child: Text(
+                                        todoController.text
+                                            .trim()
+                                            .isEmpty
+                                            ? 'Write the first todo and pick who should own it.'
+                                            : 'This todo will be assigned to ${_nameForUser(
+                                            draftAssignedUserId)}.',
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
                                       ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    FilledButton.icon(
+                                      onPressed: todoController.text
+                                          .trim()
+                                          .isEmpty
+                                          ? null
+                                          : () {
+                                        final value = todoController.text
+                                            .trim();
+                                        if (value.isEmpty) {
+                                          return;
+                                        }
+                                        setSheetState(() {
+                                          drafts.add(
+                                            RemoteTodoDraft(
+                                              title: value,
+                                              assignedUserId: draftAssignedUserId,
+                                            ),
+                                          );
+                                          todoController.clear();
+                                        });
+                                      },
+                                      icon: const Icon(Icons.add),
+                                      label: const Text('Add'),
                                     ),
                                   ],
                                 ),
-                              )
-                            else
-                              ...drafts.asMap().entries.map(
-                                (entry) {
-                                  final index = entry.key;
-                                  final draft = entry.value;
-                                  return Container(
-                                    margin: EdgeInsets.only(
-                                      bottom: index == drafts.length - 1 ? 0 : 12,
-                                    ),
-                                    padding: const EdgeInsets.all(14),
-                                    decoration: BoxDecoration(
-                                      color: theme.colorScheme.surfaceContainerHighest
-                                          .withValues(alpha: 0.22),
-                                      borderRadius: BorderRadius.circular(22),
-                                      border: Border.all(
-                                        color: scheme.outlineVariant
-                                            .withValues(alpha: 0.28),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          width: 40,
-                                          height: 40,
-                                          decoration: BoxDecoration(
-                                            color: _tintedSurface(
-                                              theme,
-                                              tint: scheme.primary,
-                                              tintOpacity: theme.brightness ==
-                                                      Brightness.dark
-                                                  ? 0.18
-                                                  : 0.08,
-                                            ),
-                                            borderRadius: BorderRadius.circular(14),
-                                          ),
-                                          child: Icon(
-                                            Icons.subdirectory_arrow_right_rounded,
-                                            color: scheme.primary,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                draft.title,
-                                                style: theme.textTheme.titleSmall?.copyWith(
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 6),
-                                              Row(
-                                                children: [
-                                                  _buildAvatar(
-                                                    _profilesById[draft.assignedUserId] ??
-                                                        (draft.assignedUserId ==
-                                                                currentProfile.id
-                                                            ? currentProfile
-                                                            : null),
-                                                    radius: 11,
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    'Assigned to ${_nameForUser(draft.assignedUserId)}',
-                                                    style: theme.textTheme.bodySmall
-                                                        ?.copyWith(
-                                                      color: scheme.onSurfaceVariant,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        IconButton(
-                                          onPressed: () {
-                                            setSheetState(() {
-                                              drafts.removeAt(index);
-                                            });
-                                          },
-                                          icon: const Icon(Icons.close_rounded),
-                                          tooltip: 'Remove todo',
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
                               ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: !canCreate
-                              ? null
-                              : () async {
-                                  final navigator = Navigator.of(context);
-                                  try {
-                                    await _service.createTask(
-                                      title: titleController.text,
-                                      notes: notesController.text,
-                                      date: selectedDate,
-                                      ownerUserId: currentProfile.id,
-                                      participantIds: selectedParticipants.toList(),
-                                      todos: drafts,
+                              const SizedBox(height: 14),
+                              if (drafts.isEmpty)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(18),
+                                  decoration: BoxDecoration(
+                                    color: _tintedSurface(
+                                      theme,
+                                      tint: scheme.tertiary,
+                                      tintOpacity:
+                                      theme.brightness == Brightness.dark
+                                          ? 0.16
+                                          : 0.06,
+                                    ),
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons
+                                            .playlist_add_check_circle_outlined,
+                                        color: scheme.tertiary,
+                                        size: 28,
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        'Add at least one todo before creating the shared task.',
+                                        textAlign: TextAlign.center,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                ...drafts
+                                    .asMap()
+                                    .entries
+                                    .map(
+                                      (entry) {
+                                    final index = entry.key;
+                                    final draft = entry.value;
+                                    return Container(
+                                      margin: EdgeInsets.only(
+                                        bottom: index == drafts.length - 1
+                                            ? 0
+                                            : 12,
+                                      ),
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme
+                                            .surfaceContainerHighest
+                                            .withValues(alpha: 0.22),
+                                        borderRadius: BorderRadius.circular(22),
+                                        border: Border.all(
+                                          color: scheme.outlineVariant
+                                              .withValues(alpha: 0.28),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment
+                                            .start,
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: _tintedSurface(
+                                                theme,
+                                                tint: scheme.primary,
+                                                tintOpacity: theme.brightness ==
+                                                    Brightness.dark
+                                                    ? 0.18
+                                                    : 0.08,
+                                              ),
+                                              borderRadius: BorderRadius
+                                                  .circular(14),
+                                            ),
+                                            child: Icon(
+                                              Icons
+                                                  .subdirectory_arrow_right_rounded,
+                                              color: scheme.primary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment
+                                                  .start,
+                                              children: [
+                                                Text(
+                                                  draft.title,
+                                                  style: theme.textTheme
+                                                      .titleSmall?.copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 6),
+                                                Row(
+                                                  children: [
+                                                    _buildAvatar(
+                                                      _profilesById[draft
+                                                          .assignedUserId] ??
+                                                          (draft
+                                                              .assignedUserId ==
+                                                              currentProfile.id
+                                                              ? currentProfile
+                                                              : null),
+                                                      radius: 11,
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Text(
+                                                      'Assigned to ${_nameForUser(
+                                                          draft
+                                                              .assignedUserId)}',
+                                                      style: theme.textTheme
+                                                          .bodySmall
+                                                          ?.copyWith(
+                                                        color: scheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            onPressed: () {
+                                              setSheetState(() {
+                                                drafts.removeAt(index);
+                                              });
+                                            },
+                                            icon: const Icon(
+                                                Icons.close_rounded),
+                                            tooltip: 'Remove todo',
+                                          ),
+                                        ],
+                                      ),
                                     );
-                                    if (!mounted) {
-                                      return;
-                                    }
-                                    navigator.pop();
-                                    await _loadData();
-                                  } catch (error) {
-                                    _showError(error);
-                                  }
-                                },
-                          icon: const Icon(Icons.rocket_launch_outlined),
-                          label: const Text('Create shared task'),
+                                  },
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: !canCreate
+                                ? null
+                                : () async {
+                              final navigator = Navigator.of(context);
+                              try {
+                                await _service.createTask(
+                                  title: titleController.text,
+                                  notes: notesController.text,
+                                  date: selectedDate,
+                                  ownerUserId: currentProfile.id,
+                                  participantIds: selectedParticipants.toList(),
+                                  todos: drafts,
+                                );
+                                if (!mounted) {
+                                  return;
+                                }
+                                navigator.pop();
+                                await _loadData();
+                              } catch (error) {
+                                _showError(error);
+                              }
+                            },
+                            icon: const Icon(Icons.rocket_launch_outlined),
+                            label: const Text('Create shared task'),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
+              ]),
+            ));
+          }
+          );
           },
-        );
-      },
-    );
-  }
+          );
+        }
 
   void _showError(Object error) {
     _showMessage(
@@ -1391,7 +1470,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
     late final Color backgroundColor;
 
     if (task.ownerUserId == _currentProfile?.id) {
-      label = 'Owner';
+      label = S.of(context).owner;
       icon = Icons.workspace_premium_outlined;
       foregroundColor = scheme.primary;
       backgroundColor = _tintedSurface(
@@ -1400,7 +1479,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         tintOpacity: theme.brightness == Brightness.dark ? 0.24 : 0.12,
       );
     } else if (_canEditTask(task)) {
-      label = 'Can edit';
+      label = S.of(context).canEdit;
       icon = Icons.edit_note_outlined;
       foregroundColor = scheme.secondary;
       backgroundColor = _tintedSurface(
@@ -1409,7 +1488,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         tintOpacity: theme.brightness == Brightness.dark ? 0.24 : 0.12,
       );
     } else {
-      label = 'View only';
+      label = S.of(context).viewOnly;
       icon = Icons.visibility_outlined;
       foregroundColor = scheme.tertiary;
       backgroundColor = _tintedSurface(
@@ -1437,7 +1516,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 22,
             offset: const Offset(0, 12),
           ),
@@ -1463,14 +1542,14 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Shared workspace',
+                      S.of(context).sharedWorkspace,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Collaborative tasks, shared owners, and live todo progress.',
+                      S.of(context).sharedWorkspaceSub,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
                       ),
@@ -1486,12 +1565,12 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
             runSpacing: 10,
             children: [
               _buildOverviewChip(
-                label: 'Tasks',
+                label: S.of(context).tasks,
                 value: '${_tasks.length}',
                 color: const Color(0xFF385DA6),
               ),
               _buildOverviewChip(
-                label: 'Active',
+                label: S.of(context).activeLabel,
                 value: '$activeTasks',
                 color: const Color(0xFF9A6C1C),
               ),
@@ -1630,7 +1709,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          task.notes.isEmpty ? 'No notes yet' : task.notes,
+                          task.notes.isEmpty ? S.of(context).noNotes : task.notes,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             height: 1.35,
@@ -1678,7 +1757,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                   _buildTaskRoleChip(task),
                   _buildTaskMetaChip(
                     icon: Icons.person_outline_rounded,
-                    label: 'Owner: ${_nameForUser(task.ownerUserId)}',
+                    label: S.of(context).ownerLabel(_nameForUser(task.ownerUserId)),
                     backgroundColor: theme.colorScheme.surfaceContainerHighest
                         .withValues(alpha: 0.26),
                     foregroundColor: scheme.onSurfaceVariant,
@@ -1722,7 +1801,8 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Shared tasks'),
+            Text(S.of(context).sharedTasks,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Container(
               width: 100,
