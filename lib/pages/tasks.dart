@@ -1324,6 +1324,12 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                       ),
                       child: TextField(
                         controller: _notesController,
+                        autofocus: false,
+                        textInputAction: TextInputAction.done,
+                        keyboardType: TextInputType.text,
+                        onSubmitted: (_) {
+                          FocusScope.of(context).unfocus();
+                        },
                         decoration: InputDecoration(
                           hintText: S.of(context).addNotesPlaceholder,
                           border: InputBorder.none,
@@ -2404,6 +2410,11 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                 ),
                 child: TextField(
                   controller: _noteController,
+                  autofocus: false,
+                  onSubmitted: (_) {
+                    FocusScope.of(context).unfocus();
+                  },
+                  textInputAction: TextInputAction.done,
                   decoration: InputDecoration(
                     hintText: S.of(context).addNotesPlaceholder,
                     border: InputBorder.none,
