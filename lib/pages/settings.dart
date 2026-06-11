@@ -18,6 +18,20 @@ import '../theme/bloc/theme_bloc.dart';
 import '../generated/l10n.dart';
 import '../widgets/lang_picker.dart';
 
+class _ST {
+  static const double cardRadius = 20;
+  static const double tileRadius = 14;
+  static const double chipRadius = 10;
+
+  static const double sectionGap = 20;
+  static const double innerPad = 16;
+
+  static const double accentStripeW = 4;
+  static const double accentStripeH = 22;
+  static const double accentStripeR = 2;
+}
+
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
@@ -157,7 +171,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: AlertDialog(
               backgroundColor: _darkMode
                   ? theme.dialogTheme.backgroundColor ??
-                      theme.colorScheme.surface
+                  theme.colorScheme.surface
                   : theme.cardColor,
               scrollable: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
@@ -303,97 +317,348 @@ class _SettingsPageState extends State<SettingsPage> {
 
     showDialog(
       context: context,
+      barrierDismissible: true,
       builder: (BuildContext context) {
         final FixedExtentScrollController hourController =
         FixedExtentScrollController(initialItem: int.parse(_selectedHour));
         final FixedExtentScrollController minuteController =
-        FixedExtentScrollController(
-          initialItem: int.parse(_selectedMinute),
-        );
+        FixedExtentScrollController(initialItem: int.parse(_selectedMinute));
 
-        return AlertDialog(
-          contentPadding: EdgeInsets.zero,
-          content: Container(
-            width: 300,
-            height: 300,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: ListWheelScrollView.useDelegate(
-                    controller: hourController,
-                    itemExtent: 50,
-                    useMagnifier: true,
-                    magnification: 1.5,
-                    onSelectedItemChanged: (index) {
-                      _selectedHour = (index % 24).toString().padLeft(2, '0');
-                    },
-                    childDelegate: ListWheelChildLoopingListDelegate(
-                      children: List.generate(24, (index) {
-                        return Center(
-                          child: Text(
-                            index.toString().padLeft(2, '0'),
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                        );
-                      }),
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              child: Container(
+                width: 340,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).dialogBackgroundColor,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
                     ),
-                  ),
+                  ],
                 ),
-                const Text(':', style: TextStyle(fontSize: 30)),
-                Expanded(
-                  child: ListWheelScrollView.useDelegate(
-                    controller: minuteController,
-                    itemExtent: 50,
-                    useMagnifier: true,
-                    magnification: 1.5,
-                    onSelectedItemChanged: (index) {
-                      _selectedMinute = (index % 60).toString().padLeft(2, '0');
-                    },
-                    childDelegate: ListWheelChildLoopingListDelegate(
-                      children: List.generate(60, (index) {
-                        return Center(
-                          child: Text(
-                            index.toString().padLeft(2, '0'),
-                            style: const TextStyle(fontSize: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Шапка диалога с иконкой и градиентом
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                            Theme.of(context).primaryColor.withValues(alpha: 0.05),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(24),
+                          topRight: Radius.circular(24),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(Icons.schedule_outlined, size: 24),
                           ),
-                        );
-                      }),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  S.of(context).selectTime,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    // Контент с барабанами выбора времени
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 32,
+                      ),
+                      child: Stack(
+                        children: [
+                          // Центральный маркер выделения строки
+                          Positioned.fill(
+                            child: Center(
+                              child: Container(
+                                height: 60,
+                                margin: const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Theme.of(context).primaryColor.withValues(alpha: 0.08),
+                                      Theme.of(context).primaryColor.withValues(alpha: 0.12),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.2),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            height: 320,
+                            child: Row(
+                              children: [
+                                // Барабан часов
+                                Expanded(
+                                  child: ListWheelScrollView.useDelegate(
+                                    controller: hourController,
+                                    itemExtent: 60,
+                                    useMagnifier: true,
+                                    magnification: 1.3,
+                                    diameterRatio: 1.8,
+                                    physics: const FixedExtentScrollPhysics(),
+                                    onSelectedItemChanged: (index) {
+                                      HapticFeedback.selectionClick();
+                                      setDialogState(() {
+                                        _selectedHour = (index % 24).toString().padLeft(2, '0');
+                                      });
+                                    },
+                                    childDelegate: ListWheelChildLoopingListDelegate(
+                                      children: List.generate(24, (index) {
+                                        final hour = index.toString().padLeft(2, '0');
+                                        final isSelected = hour == _selectedHour;
+                                        return AnimatedContainer(
+                                          duration: const Duration(milliseconds: 200),
+                                          curve: Curves.easeOut,
+                                          child: Center(
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
+                                              child: Text(
+                                                hour,
+                                                style: TextStyle(
+                                                  fontSize: isSelected ? 26 : 22,
+                                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                                  letterSpacing: 0.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                                ),
+                                // Разделитель ":"
+                                SizedBox(
+                                  width: 50,
+                                  child: Center(
+                                    child: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      child: const Text(
+                                        ':',
+                                        style: TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                // Барабан минут
+                                Expanded(
+                                  child: ListWheelScrollView.useDelegate(
+                                    controller: minuteController,
+                                    itemExtent: 50,
+                                    useMagnifier: true,
+                                    magnification: 1.3,
+                                    diameterRatio: 1.8,
+                                    physics: const FixedExtentScrollPhysics(),
+                                    onSelectedItemChanged: (index) {
+                                      HapticFeedback.selectionClick();
+                                      setDialogState(() {
+                                        _selectedMinute = (index % 60).toString().padLeft(2, '0');
+                                      });
+                                    },
+                                    childDelegate: ListWheelChildLoopingListDelegate(
+                                      children: List.generate(60, (index) {
+                                        final minute = index.toString().padLeft(2, '0');
+                                        final isSelected = minute == _selectedMinute;
+                                        return AnimatedContainer(
+                                          duration: const Duration(milliseconds: 200),
+                                          curve: Curves.easeOut,
+                                          child: Center(
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
+                                              child: Text(
+                                                minute,
+                                                style: TextStyle(
+                                                  fontSize: isSelected ? 26 : 22,
+                                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                                  letterSpacing: 0.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Кнопки управления (Нижняя часть)
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // Кнопка Отмена
+                          TextButton(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              Navigator.pop(context);
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              S.of(context).cancel,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.color
+                                    ?.withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          // Кнопка Готово (с градиентом)
+                          Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Theme.of(context).primaryColor,
+                                  Theme.of(context).primaryColor.withValues(alpha: 0.8),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                setState(() {
+                                  final newTime = TimeOfDay(
+                                    hour: int.parse(_selectedHour),
+                                    minute: int.parse(_selectedMinute),
+                                  );
+                                  if (isStartTime) {
+                                    _startTime = newTime;
+                                  } else {
+                                    _endTime = newTime;
+                                  }
+                                  _saveSettings().then((_) {
+                                    if (_autoTheme && context.mounted) {
+                                      context.read<ThemeBloc>().add(LoadTheme());
+                                    }
+                                  });
+                                });
+                                Navigator.pop(context);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.check_rounded,
+                                    size: 20,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    S.of(context).done,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(S.of(context).cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  final newTime = TimeOfDay(
-                    hour: int.parse(_selectedHour),
-                    minute: int.parse(_selectedMinute),
-                  );
-                  if (isStartTime) {
-                    _startTime = newTime;
-                  } else {
-                    _endTime = newTime;
-                  }
-                  _saveSettings().then((_) {
-                    if (_autoTheme && context.mounted) {
-                      context.read<ThemeBloc>().add(LoadTheme());
-                    }
-                  });
-                });
-                Navigator.pop(context);
-              },
-              child: Text(S.of(context).done),
-            ),
-          ],
+              ),
+            );
+          },
         );
       },
     );
@@ -670,7 +935,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const AppEntryPage()),
-        (route) => false,
+            (route) => false,
       );
     } catch (error) {
       if (!mounted) {
@@ -695,10 +960,8 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primaryColor = theme.colorScheme.primary;
-    final cardColor = theme.cardColor;
-    final shadowColor = theme.shadowColor.withValues(alpha: 0.1);
-    final textColor = theme.colorScheme.onSurfaceVariant;
+    final cs = theme.colorScheme;
+    final primary = cs.primary;
 
     return Scaffold(
       appBar: AppBar(
@@ -706,7 +969,7 @@ class _SettingsPageState extends State<SettingsPage> {
           children: [
             Text(S.of(context).settings,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-    const SizedBox(height: 4),
+            const SizedBox(height: 4),
             Container(
               width: 100,
               height: 3,
@@ -725,193 +988,154 @@ class _SettingsPageState extends State<SettingsPage> {
           BlocBuilder<ThemeBloc, ThemeState>(
             builder: (context, state) {
               return ListView(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 140),
                 children: [
-                  _buildSettingsSection(
-                    context,
-                    child: Column(
-                      children: [
-                        ListTile(
-                          leading: Icon(
-                            Icons.brightness_4_outlined,
-                            color: primaryColor,
-                          ),
-                          title: Text(S.of(context).darkTheme),
-                          trailing: Switch(
-                            value: state.isDarkMode,
-                            onChanged: !_autoTheme
-                                ? (bool value) {
-                              context.read<ThemeBloc>().add(
-                                ToggleTheme(isDarkMode: value),
-                              );
-                              setState(() {
-                                _darkMode = value;
-                                _saveSettings();
+                  _SectionHeader(
+                    icon: Icons.palette_outlined,
+                    label: 'Appearance',
+                    color: primary,
+                  ),
+                  const SizedBox(height: 10),
+                  _SettingsCard(
+                    children: [
+                      _SettingsTile(
+                        icon: Icons.brightness_4_outlined,
+                        iconColor: primary,
+                        title: S.of(context).darkTheme,
+                        trailing: Switch(
+                          value: state.isDarkMode,
+                          onChanged: !_autoTheme
+                              ? (bool value) {
+                            context
+                                .read<ThemeBloc>()
+                                .add(ToggleTheme(isDarkMode: value));
+                            setState(() {
+                              _darkMode = value;
+                              _saveSettings();
+                            });
+                          }
+                              : null,
+                        ),
+                      ),
+                      _Divider(),
+                      _SettingsTile(
+                        icon: Icons.schedule_outlined,
+                        iconColor: primary,
+                        title: S.of(context).autoThemeChange,
+                        trailing: Switch(
+                          value: _autoTheme,
+                          onChanged: (bool value) {
+                            setState(() {
+                              _autoTheme = value;
+                              _saveSettings().then((_) {
+                                if (context.mounted) {
+                                  context
+                                      .read<ThemeBloc>()
+                                      .add(LoadTheme());
+                                }
                               });
-                            }
-                                : null,
-                          ),
+                            });
+                          },
                         ),
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-                        ListTile(
-                          leading: Icon(
-                            Icons.watch_later_outlined,
-                            color: primaryColor,
-                          ),
-                          title: Text(S.of(context).autoThemeChange),
-                          trailing: Switch(
-                            value: _autoTheme,
-                            onChanged: (bool value) {
-                              setState(() {
-                                _autoTheme = value;
-                                _saveSettings().then((_) {
-                                  if (context.mounted) {
-                                    context.read<ThemeBloc>().add(LoadTheme());
-                                  }
-                                });
-                              });
-                            },
-                          ),
-                        ),
-                        AnimatedSize(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeInOut,
-                          child: _autoTheme
-                              ? Column(
-                            children: [
-                              ListTile(
-                                contentPadding: const EdgeInsets.only(
-                                  left: 64,
-                                  right: 16,
-                                ),
-                                title:
-                                Text(S.of(context).darkThemeOnTime),
-                                trailing: TextButton(
-                                  onPressed: () =>
-                                      _selectTime(context, true),
-                                  child: Text(_startTime.format(context)),
-                                ),
-                              ),
-                              ListTile(
-                                contentPadding: const EdgeInsets.only(
-                                  left: 64,
-                                  right: 16,
-                                ),
-                                title:
-                                Text(S.of(context).darkThemeOffTime),
-                                trailing: TextButton(
-                                  onPressed: () =>
-                                      _selectTime(context, false),
-                                  child: Text(_endTime.format(context)),
-                                ),
-                              ),
-                            ],
-                          )
-                              : const SizedBox.shrink(),
-                        ),
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-                        ListTile(
-                          leading: Icon(
-                            Icons.language_outlined,
-                            color: primaryColor,
-                          ),
-                          title: Text(S.of(context).language),
-                          trailing: Padding(
-                            padding: const EdgeInsets.only(right: 8.0),
-                            child: Text(
+                      ),
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeInOut,
+                        child: _autoTheme
+                            ? _AutoThemeSchedule(
+                          startTime: _startTime,
+                          endTime: _endTime,
+                          onStartTap: () =>
+                              _selectTime(context, true),
+                          onEndTap: () =>
+                              _selectTime(context, false),
+                          primaryColor: primary,
+                        )
+                            : const SizedBox.shrink(),
+                      ),
+                      _Divider(),
+                      _SettingsTile(
+                        icon: Icons.language_outlined,
+                        iconColor: primary,
+                        title: S.of(context).language,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
                               _getCurrentLanguageName(context),
-                              style: TextStyle(
-                                color: textColor,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: cs.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ),
-                          onTap: () => showLanguageSelectionDialog(
-                            context,
-                            onLanguageSelected: (locale) =>
-                                _changeLanguage(locale),
-                          ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.chevron_right_rounded,
+                                size: 20, color: cs.onSurfaceVariant),
+                          ],
                         ),
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-                      ],
-                    ),
+                        onTap: () => showLanguageSelectionDialog(
+                          context,
+                          onLanguageSelected: (locale) =>
+                              _changeLanguage(locale),
+                        ),
+                      ),
+                    ],
                   ),
                   if (widget.showAccountSection) ...[
-                    const SizedBox(height: 16),
-                    _buildSettingsSection(
-                      context,
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: Icon(
-                              Icons.fingerprint_rounded,
-                              color: primaryColor,
-                            ),
-                            title: Text(S.of(context).profileID),
-                            trailing: _profileId == null
-                                ? null
-                                : IconButton(
-                                    onPressed: _copyProfileId,
-                                    icon: Icon(
-                                      Icons.copy_rounded,
-                                      color: primaryColor,
-                                    ),
-                                  ),
+                    const SizedBox(height: _ST.sectionGap),
+                    _SectionHeader(
+                      icon: Icons.manage_accounts_outlined,
+                      label: 'Account',
+                      color: primary,
+                    ),
+                    const SizedBox(height: 10),
+                    _SettingsCard(
+                      children: [
+                        _SettingsTile(
+                          icon: Icons.fingerprint_rounded,
+                          iconColor: primary,
+                          title: S.of(context).profileID,
+                          subtitle: _profileId != null
+                              ? _ObfuscatedId(id: _profileId!)
+                              : null,
+                          trailing: _profileId == null
+                              ? null
+                              : IconButton(
+                            onPressed: _copyProfileId,
+                            icon: Icon(Icons.copy_rounded,
+                                color: primary, size: 20),
+                            tooltip: 'Copy ID',
                           ),
-                          const Divider(height: 1, indent: 16, endIndent: 16),
-                          ListTile(
-                            enabled: !_isSigningOut && !_isDeletingProfile,
-                            leading: Icon(
-                              Icons.logout_rounded,
-                              color: primaryColor,
-                            ),
-                            title: Text(S.of(context).signOut),
-                            trailing: _isSigningOut
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.2,
-                                    ),
-                                  )
-                                : Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: primaryColor,
-                                  ),
-                            onTap: _signOut,
-                          ),
-                          const Divider(height: 1, indent: 16, endIndent: 16),
-                          ListTile(
-                            enabled: !_isDeletingProfile,
-                            leading: Icon(
-                              Icons.delete_forever_outlined,
-                              color: Colors.red.shade600,
-                            ),
-                            title: Text(
-                              S.of(context).deleteProfile,
-                              style: TextStyle(
-                                color: Colors.red.shade700,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            trailing: _isDeletingProfile
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.2,
-                                    ),
-                                  )
-                                : Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: Colors.red.shade300,
-                                  ),
-                            onTap: _confirmDeleteProfile,
-                          ),
-                        ],
-                      ),
+                        ),
+                        _Divider(),
+                        _SettingsTile(
+                          icon: Icons.logout_rounded,
+                          iconColor: primary,
+                          title: S.of(context).signOut,
+                          enabled: !_isSigningOut && !_isDeletingProfile,
+                          trailing: _isSigningOut
+                              ? _MiniSpinner()
+                              : Icon(Icons.chevron_right_rounded,
+                              color: primary),
+                          onTap: _signOut,
+                        ),
+                        _Divider(),
+                        _SettingsTile(
+                          icon: Icons.delete_forever_outlined,
+                          iconColor: Colors.red.shade600,
+                          title: S.of(context).deleteProfile,
+                          titleColor: Colors.red.shade700,
+                          titleBold: true,
+                          enabled: !_isDeletingProfile,
+                          trailing: _isDeletingProfile
+                              ? _MiniSpinner(color: Colors.red.shade400)
+                              : Icon(Icons.chevron_right_rounded,
+                              color: Colors.red.shade300),
+                          onTap: _confirmDeleteProfile,
+                        ),
+                      ],
                     ),
                   ],
-                  const SizedBox(height: 120),
                 ],
               );
             },
@@ -932,11 +1156,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     decoration: BoxDecoration(
                       color: _darkMode
                           ? Theme.of(context).primaryColor.withAlpha(25)
-                          : cardColor,
+                          : Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(15),
                       boxShadow: [
                         BoxShadow(
-                          color: shadowColor,
+                          color: Theme.of(context).shadowColor.withValues(alpha: 0.1),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -944,25 +1168,308 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     child: Icon(
                       Icons.favorite_border,
-                      color: primaryColor,
+                      color: Theme.of(context).colorScheme.primary,
                       size: 32,
                     ),
                   ),
                 ),
               ],
             ),
+          )
+        ]
+      )
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Container(
+          width: _ST.accentStripeW,
+          height: _ST.accentStripeH,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(_ST.accentStripeR),
           ),
+        ),
+        const SizedBox(width: 10),
+        Icon(icon, size: 17, color: color),
+        const SizedBox(width: 6),
+        Text(
+          label.toUpperCase(),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.1,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(_ST.cardRadius),
+        boxShadow: [
+          BoxShadow(
+            color: theme.shadowColor.withValues(alpha: 0.07),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(_ST.cardRadius),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: children,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    this.subtitle,
+    this.titleColor,
+    this.titleBold = false,
+    this.trailing,
+    this.onTap,
+    this.enabled = true,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final Widget? subtitle;
+  final Color? titleColor;
+  final bool titleBold;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.45,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: _ST.innerPad, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(_ST.tileRadius),
+                ),
+                child: Icon(icon, size: 20, color: iconColor),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: titleColor ?? cs.onSurface,
+                        fontWeight: titleBold
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      subtitle!,
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Divider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 68,
+      endIndent: 16,
+      color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
+    );
+  }
+}
+
+class _AutoThemeSchedule extends StatelessWidget {
+  const _AutoThemeSchedule({
+    required this.startTime,
+    required this.endTime,
+    required this.onStartTap,
+    required this.onEndTap,
+    required this.primaryColor,
+  });
+
+  final TimeOfDay startTime;
+  final TimeOfDay endTime;
+  final VoidCallback onStartTap;
+  final VoidCallback onEndTap;
+  final Color primaryColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(68, 0, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: primaryColor.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(_ST.chipRadius + 4),
+        border: Border.all(color: primaryColor.withValues(alpha: 0.15)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.nightlight_round,
+              size: 15, color: primaryColor.withValues(alpha: 0.7)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              S.of(context).darkThemeOnTime,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          ),
+          _TimeChip(
+              time: startTime.format(context),
+              color: primaryColor,
+              onTap: onStartTap),
+          const SizedBox(width: 8),
+          Icon(Icons.wb_sunny_outlined,
+              size: 15, color: primaryColor.withValues(alpha: 0.7)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              S.of(context).darkThemeOffTime,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          ),
+          _TimeChip(
+              time: endTime.format(context),
+              color: primaryColor,
+              onTap: onEndTap),
         ],
       ),
     );
   }
+}
 
-  Widget _buildSettingsSection(BuildContext context, {required Widget child}) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-      clipBehavior: Clip.antiAlias,
-      child: child,
+class _TimeChip extends StatelessWidget {
+  const _TimeChip(
+      {required this.time, required this.color, required this.onTap});
+  final String time;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(_ST.chipRadius),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+        ),
+        child: Text(
+          time,
+          style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: color),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniSpinner extends StatelessWidget {
+  const _MiniSpinner({this.color});
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 22,
+      height: 22,
+      child: CircularProgressIndicator(
+        strokeWidth: 2.2,
+        color: color,
+      ),
+    );
+  }
+}
+
+class _ObfuscatedId extends StatelessWidget {
+  const _ObfuscatedId({required this.id});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final short =
+    id.length > 8 ? '••••••••${id.substring(id.length - 8)}' : id;
+    return Text(
+      short,
+      style: TextStyle(
+        fontSize: 12,
+        fontFamily: 'monospace',
+        color: cs.onSurfaceVariant.withValues(alpha: 0.7),
+        letterSpacing: 1.2,
+      ),
     );
   }
 }
