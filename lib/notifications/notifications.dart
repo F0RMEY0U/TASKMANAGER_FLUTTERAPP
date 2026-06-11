@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
@@ -26,18 +27,54 @@ class LocalNotifications {
     'недель': 52,
   };
 
+  static const DarwinNotificationDetails _darwinNotificationDetails =
+      DarwinNotificationDetails(
+    presentAlert: true,
+    presentBadge: true,
+    presentSound: true,
+  );
+
   static bool isEnabled = true;
 
+  static bool get _isApplePlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
   static Future<bool> requestPermission() async {
+    if (!_initialized) {
+      await init();
+    }
+
+    if (_isApplePlatform) {
+      final iosGranted = await _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          );
+      if (iosGranted == true) {
+        return true;
+      }
+
+      final macOSGranted = await _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              MacOSFlutterLocalNotificationsPlugin>()
+          ?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          );
+      if (macOSGranted == true) {
+        return true;
+      }
+    }
+
     final status = await Permission.notification.request();
 
-    if (status.isGranted) {
-      return true;
-    } else if (status.isPermanentlyDenied) {
-      return false;
-    } else {
-      return false;
-    }
+    return status.isGranted;
   }
 
   static Future<void> _saveIdsToPrefs() async {
@@ -78,9 +115,6 @@ class LocalNotifications {
   static Future<void> init({bool requestPermissions = false}) async {
     if (!_initialized) {
       try {
-        if (requestPermissions) {
-          await requestPermission();
-        }
         _prefs = await SharedPreferences.getInstance();
         await _loadIdsFromPrefs();
 
@@ -129,6 +163,10 @@ class LocalNotifications {
         await _createNotificationChannels();
 
         _initialized = true;
+
+        if (requestPermissions) {
+          await requestPermission();
+        }
       } catch (e) {
         _initialized = false;
       }
@@ -169,15 +207,21 @@ class LocalNotifications {
   static Future<bool> _canShowNotification() async {
     if (!isEnabled) return false;
 
-    final permissionStatus = await Permission.notification.status;
-    if (!permissionStatus.isGranted) {
-      return false;
-    }
-
     if (!_initialized) {
       try {
         await init();
       } catch (e) {
+        return false;
+      }
+    }
+
+    var permissionStatus = await Permission.notification.status;
+    if (!permissionStatus.isGranted) {
+      final granted = await requestPermission();
+      permissionStatus = granted
+          ? PermissionStatus.granted
+          : await Permission.notification.status;
+      if (!permissionStatus.isGranted) {
         return false;
       }
     }
@@ -222,6 +266,8 @@ class LocalNotifications {
       );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
+        iOS: _darwinNotificationDetails,
+        macOS: _darwinNotificationDetails,
       );
       await _flutterLocalNotificationsPlugin.show(
         0,
@@ -438,6 +484,8 @@ class LocalNotifications {
       );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
+        iOS: _darwinNotificationDetails,
+        macOS: _darwinNotificationDetails,
       );
 
       final String formattedDate =
@@ -583,6 +631,8 @@ class LocalNotifications {
       );
       const NotificationDetails platformChannelSpecifics = NotificationDetails(
         android: androidPlatformChannelSpecifics,
+        iOS: _darwinNotificationDetails,
+        macOS: _darwinNotificationDetails,
       );
 
       final now = tz.TZDateTime.now(tz.local);
