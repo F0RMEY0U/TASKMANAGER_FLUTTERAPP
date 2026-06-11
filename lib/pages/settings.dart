@@ -344,7 +344,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Шапка диалога с иконкой и градиентом
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
@@ -1362,7 +1361,7 @@ class _AutoThemeSchedule extends StatelessWidget {
     final cs = theme.colorScheme;
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(68, 0, 16, 8),
+      margin: const EdgeInsets.fromLTRB(42, 0, 16, 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: primaryColor.withValues(alpha: 0.06),

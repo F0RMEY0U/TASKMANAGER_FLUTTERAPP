@@ -109,14 +109,14 @@ class S {
     return Intl.message('Dark Theme', name: 'darkTheme', desc: '', args: []);
   }
 
-  /// `To`
+  /// `Light`
   String get darkThemeOffTime {
-    return Intl.message('To', name: 'darkThemeOffTime', desc: '', args: []);
+    return Intl.message('Light', name: 'darkThemeOffTime', desc: '', args: []);
   }
 
-  /// `From`
+  /// `Dark`
   String get darkThemeOnTime {
-    return Intl.message('From', name: 'darkThemeOnTime', desc: '', args: []);
+    return Intl.message('Dark', name: 'darkThemeOnTime', desc: '', args: []);
   }
 
   /// `Date`

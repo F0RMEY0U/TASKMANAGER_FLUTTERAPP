@@ -173,12 +173,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "custom": MessageLookupByLibrary.simpleMessage("Пользовательское"),
     "daily": MessageLookupByLibrary.simpleMessage("Ежедневно"),
     "darkTheme": MessageLookupByLibrary.simpleMessage("Тёмная тема"),
-    "darkThemeOffTime": MessageLookupByLibrary.simpleMessage(
-      "Время выключения тёмной темы",
-    ),
-    "darkThemeOnTime": MessageLookupByLibrary.simpleMessage(
-      "Время включения тёмной темы",
-    ),
+    "darkThemeOffTime": MessageLookupByLibrary.simpleMessage("Светлая"),
+    "darkThemeOnTime": MessageLookupByLibrary.simpleMessage("Тёмная"),
     "date": MessageLookupByLibrary.simpleMessage("Дата"),
     "dateAndTime": MessageLookupByLibrary.simpleMessage("Дата и время"),
     "day": MessageLookupByLibrary.simpleMessage("день"),
