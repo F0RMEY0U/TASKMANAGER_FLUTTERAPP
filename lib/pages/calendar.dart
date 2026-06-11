@@ -252,8 +252,6 @@ class _CalendarPageState extends State<CalendarPage> {
     );
   }
 
-  // ─── Build ───────────────────────────────────────────────────────────────
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -333,8 +331,6 @@ class _CalendarPageState extends State<CalendarPage> {
     );
   }
 
-  // ─── Weekday header ───────────────────────────────────────────────────────
-
   Widget _buildWeekdaysHeader() {
     final weekdays = [
       S.of(context).monday,
@@ -382,8 +378,6 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
     );
   }
-
-  // ─── Calendar body ────────────────────────────────────────────────────────
 
   Widget _buildCalendarBody() {
     return PageView.builder(
@@ -452,8 +446,6 @@ class _CalendarPageState extends State<CalendarPage> {
       },
     );
   }
-
-  // ─── Bottom action bar ────────────────────────────────────────────────────
 
   Widget _buildBottomNavBar() {
     return Container(
@@ -529,8 +521,6 @@ class _CalendarPageState extends State<CalendarPage> {
     );
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
-
   String _getMonthName(int month) {
     final monthNames = [
       S.of(context).calendarJanuary,
@@ -549,10 +539,6 @@ class _CalendarPageState extends State<CalendarPage> {
     return monthNames[month - 1];
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Navigation button (rounded-square chevron)
-// ═══════════════════════════════════════════════════════════════════════════
 
 class _NavButton extends StatelessWidget {
   final IconData icon;
@@ -577,10 +563,6 @@ class _NavButton extends StatelessWidget {
     );
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Calendar day cell
-// ═══════════════════════════════════════════════════════════════════════════
 
 class _CalendarDayCell extends StatelessWidget {
   final DateTime date;
@@ -616,7 +598,6 @@ class _CalendarDayCell extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: 4),
-          // ── Day number circle ──────────────────────────────────────────
           Container(
             width: 28,
             height: 28,
@@ -643,7 +624,6 @@ class _CalendarDayCell extends StatelessWidget {
               ),
             ),
           ),
-          // ── Item chips ────────────────────────────────────────────────
           if (hasItems) ...[
             const SizedBox(height: 3),
             Expanded(
@@ -663,10 +643,6 @@ class _CalendarDayCell extends StatelessWidget {
     );
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// In-cell event / task chips  (left-stripe accent design)
-// ═══════════════════════════════════════════════════════════════════════════
 
 class _TaskItem extends StatelessWidget {
   final Task task;
@@ -702,7 +678,6 @@ class _SharedTaskItem extends StatelessWidget {
   }
 }
 
-/// Shared chip widget: soft tinted background + 3 px left accent stripe.
 class _StripedChip extends StatelessWidget {
   final Color accent;
   final String title;
@@ -723,7 +698,6 @@ class _StripedChip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Left accent stripe
           Container(
             width: 3,
             decoration: BoxDecoration(
@@ -752,10 +726,6 @@ class _StripedChip extends StatelessWidget {
     );
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Day details overlay
-// ═══════════════════════════════════════════════════════════════════════════
 
 class _DayDetailsOverlay extends StatefulWidget {
   final DateTime date;
@@ -837,7 +807,6 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
 
     return Stack(
       children: [
-        // ── Blurred backdrop ─────────────────────────────────────────────
         Positioned.fill(
           child: GestureDetector(
             onTap: _close,
@@ -847,7 +816,6 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
             ),
           ),
         ),
-        // ── Cards ────────────────────────────────────────────────────────
         Center(
           child: FadeTransition(
             opacity: _animation,
@@ -875,9 +843,6 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
       ],
     );
   }
-
-  // ── Date card (left panel) ─────────────────────────────────────────────
-
   Widget _buildDateCard(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final weekdayShort =
@@ -935,9 +900,6 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
       ),
     );
   }
-
-  // ── List card (right panel) ────────────────────────────────────────────
-
   Widget _buildListCard(BuildContext context, Size screenSize) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -1013,10 +975,6 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// Section header (overlay list)
-// ═══════════════════════════════════════════════════════════════════════════
-
 class _SectionHeader extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1055,10 +1013,6 @@ class _SectionHeader extends StatelessWidget {
     );
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Remote / shared task card
-// ═══════════════════════════════════════════════════════════════════════════
 
 class _RemoteTaskCard extends StatelessWidget {
   const _RemoteTaskCard({required this.task});

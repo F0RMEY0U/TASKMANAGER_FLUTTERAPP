@@ -958,13 +958,12 @@ class _ProfilePageState extends State<ProfilePage> {
     final theme = Theme.of(context);
     return Column(
       children: [
-        Icon(icon, color: _profileAccent, size: 24),
+        Icon(icon, color: _profileAccent, size: 28),
         const SizedBox(height: 8),
         Text(
           value,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
-            fontSize: 14
           ),
         ),
         Text(
