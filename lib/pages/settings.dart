@@ -991,7 +991,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 children: [
                   _SectionHeader(
                     icon: Icons.palette_outlined,
-                    label: 'Appearance',
+                    label: S.of(context).appearance,
                     color: primary,
                   ),
                   const SizedBox(height: 10),
@@ -1084,7 +1084,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: _ST.sectionGap),
                     _SectionHeader(
                       icon: Icons.manage_accounts_outlined,
-                      label: 'Account',
+                      label: S.of(context).account,
                       color: primary,
                     ),
                     const SizedBox(height: 10),
@@ -1417,7 +1417,7 @@ class _TimeChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(_ST.chipRadius),

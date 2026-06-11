@@ -10,12 +10,6 @@ class AppThemes {
     primaryColorDark: const Color(0xFF4D4135),
     scaffoldBackgroundColor: const Color(0xFFF9F6F2),
     cardColor: const Color(0xFFFFFFFF),
-    textTheme: GoogleFonts.latoTextTheme(ThemeData.light().textTheme).copyWith(
-      bodyLarge: const TextStyle(color: Color(0xFF4A3F35)),
-      bodyMedium: const TextStyle(color: Color(0xFF5A4D41)),
-      titleLarge: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF4D4135)),
-      titleMedium: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF4D4135)),
-    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
       iconTheme: IconThemeData(color: Color(0xFF4D4135)),

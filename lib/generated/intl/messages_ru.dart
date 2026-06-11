@@ -73,6 +73,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "account": MessageLookupByLibrary.simpleMessage("Аккаунт"),
     "activeLabel": MessageLookupByLibrary.simpleMessage("Активно"),
     "adLoad": MessageLookupByLibrary.simpleMessage(
       "Реклама еще загружается, попробуйте через секунду",
@@ -101,6 +102,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "allEvents": MessageLookupByLibrary.simpleMessage("Все события"),
     "analyticsTitle": MessageLookupByLibrary.simpleMessage("Аналитика"),
     "appLanguage": MessageLookupByLibrary.simpleMessage("Язык приложения"),
+    "appearance": MessageLookupByLibrary.simpleMessage("Вид"),
     "april": MessageLookupByLibrary.simpleMessage("апреля"),
     "august": MessageLookupByLibrary.simpleMessage("августа"),
     "autoThemeChange": MessageLookupByLibrary.simpleMessage("Авто-тема"),

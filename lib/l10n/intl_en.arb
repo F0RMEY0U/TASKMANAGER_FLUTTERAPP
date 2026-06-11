@@ -271,5 +271,7 @@
   "unDone": "This action cannot be undone.",
   "deleteSubtitle": "This will delete your current profile, remove local tasks and events on this device, and if social features are connected it will also be deleted.\n\nYou will return to the start screen and can create a new profile again.",
   "errorDelete": "An error occurred while deleting the account",
-  "securityPurpose": "For security purposes, please log out and log back in before deleting."
+  "securityPurpose": "For security purposes, please log out and log back in before deleting.",
+  "appearance": "Appearance",
+  "account": "Account"
 }
