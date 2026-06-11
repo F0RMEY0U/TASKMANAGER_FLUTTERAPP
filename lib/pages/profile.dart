@@ -754,7 +754,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ],
                     Wrap(
                       alignment: WrapAlignment.center,
-                      spacing: 24,
+                      spacing: 16,
                       runSpacing: 20,
                       children: [
                         _buildStatItem(

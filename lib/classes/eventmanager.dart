@@ -270,7 +270,11 @@ class EventManager {
       ..addAll(events);
     await saveEvents();
     for (final event in _events) {
-      await _scheduleNextNotification(event, strings: strings);
+      await _scheduleNextNotification(
+        event,
+        strings: strings,
+        allowImmediateNotifications: false,
+      );
     }
   }
 
@@ -420,6 +424,7 @@ class EventManager {
   Future<void> _scheduleNextNotification(
     Event baseEvent, {
     required NotificationStrings strings,
+    bool allowImmediateNotifications = true,
   }) async {
     await LocalNotifications.cancelNotification(baseEvent.id);
 
@@ -437,6 +442,7 @@ class EventManager {
           endTime: baseEvent.endTime,
           notificationSetting: baseEvent.notificationSetting,
           strings: strings,
+          allowImmediateNotifications: allowImmediateNotifications,
         );
       }
       return;
@@ -459,6 +465,7 @@ class EventManager {
         endTime: nextOccurrence.endTime,
         notificationSetting: nextOccurrence.notificationSetting,
         strings: strings,
+        allowImmediateNotifications: allowImmediateNotifications,
       );
     }
   }

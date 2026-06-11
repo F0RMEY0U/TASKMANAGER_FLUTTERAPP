@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../classes/event.dart';
 import '../classes/eventmanager.dart';
@@ -19,6 +20,7 @@ class AccountSyncService {
 
   final FirebaseAuthService _firebaseAuth = FirebaseAuthService.instance;
   final RemoteBackendService _remote = RemoteBackendService.instance;
+  static const String _firebaseProfileNamePrefix = 'firebase_profile_name_';
   bool _isApplyingRemoteState = false;
   bool _isPushing = false;
   bool _pushQueued = false;
@@ -39,7 +41,8 @@ class AccountSyncService {
       email: email,
       password: password,
     );
-    final profile = await _exchangeFirebaseUser(
+    var profile = await _exchangeFirebaseUser(
+      preferredName: name,
       userNameFallback: name,
       userEmailFallback: email,
       avatarBase64: avatarBase64,
@@ -47,6 +50,7 @@ class AccountSyncService {
       tasks: snapshot.tasks,
       events: snapshot.events,
     );
+    profile = await _applyPreferredProfileName(profile, name);
     if (!context.mounted) {
       return;
     }
@@ -58,17 +62,23 @@ class AccountSyncService {
     required String email,
     required String password,
   }) async {
+    final localProfile = await ProfileService.loadProfile();
     final snapshot = await _buildStateSnapshot();
     await _firebaseAuth.signInWithEmail(
       email: email,
       password: password,
     );
-    final profile = await _exchangeFirebaseUser(
+    final preferredName = await _resolvePreferredFirebaseProfileName(
+      localProfile.name,
+    );
+    var profile = await _exchangeFirebaseUser(
+      preferredName: preferredName,
       userNameFallback: '',
       userEmailFallback: email,
       tasks: snapshot.tasks,
       events: snapshot.events,
     );
+    profile = await _applyPreferredProfileName(profile, preferredName);
     if (!context.mounted) {
       return;
     }
@@ -76,14 +86,21 @@ class AccountSyncService {
   }
 
   Future<void> signInWithGoogle(BuildContext context) async {
+    final localProfile = await ProfileService.loadProfile();
     final snapshot = await _buildStateSnapshot();
     await _firebaseAuth.signInWithGoogle();
-    final profile = await _exchangeFirebaseUser(
-      userNameFallback: 'TaskManager User',
+    final preferredName = await _resolvePreferredFirebaseProfileName(
+      localProfile.name,
+    );
+    var profile = await _exchangeFirebaseUser(
+      preferredName: preferredName,
+      userNameFallback: 'User',
       userEmailFallback: '',
+      preserveExistingName: preferredName == null,
       tasks: snapshot.tasks,
       events: snapshot.events,
     );
+    profile = await _applyPreferredProfileName(profile, preferredName);
     if (!context.mounted) {
       return;
     }
@@ -95,10 +112,17 @@ class AccountSyncService {
       return false;
     }
 
-    final profile = await _exchangeFirebaseUser(
-      userNameFallback: 'TaskManager User',
-      userEmailFallback: '',
+    final localProfile = await ProfileService.loadProfile();
+    final preferredName = await _resolvePreferredFirebaseProfileName(
+      localProfile.name,
     );
+    var profile = await _exchangeFirebaseUser(
+      preferredName: preferredName,
+      userNameFallback: 'User',
+      userEmailFallback: '',
+      preserveExistingName: preferredName == null,
+    );
+    profile = await _applyPreferredProfileName(profile, preferredName);
     if (!context.mounted) {
       return false;
     }
@@ -109,6 +133,7 @@ class AccountSyncService {
   Future<void> signOut({
     bool clearLocalState = true,
   }) async {
+    await _rememberCurrentFirebaseProfileName();
     await _firebaseAuth.signOut();
     await _remote.clearLocalAuthState();
 
@@ -228,8 +253,10 @@ class AccountSyncService {
   }
 
   Future<RemoteProfile> _exchangeFirebaseUser({
+    String? preferredName,
     required String userNameFallback,
     required String userEmailFallback,
+    bool preserveExistingName = false,
     String? avatarBase64,
     int? backgroundColorValue,
     List<Map<String, dynamic>> tasks = const <Map<String, dynamic>>[],
@@ -241,9 +268,13 @@ class AccountSyncService {
     }
 
     final idToken = await _firebaseAuth.getFreshIdToken();
-    final resolvedName = (firebaseUser.displayName ?? '').trim().isNotEmpty
-        ? firebaseUser.displayName!.trim()
-        : userNameFallback.trim();
+    final trimmedPreferredName = preferredName?.trim() ?? '';
+    final firebaseDisplayName = (firebaseUser.displayName ?? '').trim();
+    final resolvedName = trimmedPreferredName.isNotEmpty
+        ? trimmedPreferredName
+        : firebaseDisplayName.isNotEmpty
+            ? firebaseDisplayName
+            : userNameFallback.trim();
     if (resolvedName.isEmpty) {
       throw Exception('Account name is missing.');
     }
@@ -252,10 +283,124 @@ class AccountSyncService {
       idToken: idToken,
       name: resolvedName,
       email: (firebaseUser.email ?? userEmailFallback).trim(),
+      preserveExistingName: preserveExistingName,
       avatarBase64: avatarBase64,
       backgroundColorValue: backgroundColorValue,
       tasks: tasks,
       events: events,
+    );
+  }
+
+  Future<String?> _resolvePreferredFirebaseProfileName(
+    String? localName,
+  ) async {
+    final trimmedLocalName = localName?.trim() ?? '';
+    if (trimmedLocalName.isNotEmpty) {
+      return trimmedLocalName;
+    }
+
+    final firebaseUser = _firebaseAuth.currentUser;
+    if (firebaseUser == null) {
+      return null;
+    }
+
+    final cachedName = await _loadFirebaseProfileName(firebaseUser.uid);
+    if (cachedName != null && cachedName.isNotEmpty) {
+      return cachedName;
+    }
+
+    try {
+      final remoteProfile = await _remote.loadCurrentProfile();
+      final remoteName = remoteProfile?.name.trim() ?? '';
+      if (remoteName.isNotEmpty) {
+        return remoteName;
+      }
+    } catch (_) {
+      // A stale local backend token should not block Firebase sign-in.
+    }
+
+    return null;
+  }
+
+  Future<void> _rememberCurrentFirebaseProfileName() async {
+    final firebaseUser = _firebaseAuth.currentUser;
+    if (firebaseUser == null) {
+      return;
+    }
+
+    final localProfile = await ProfileService.loadProfile();
+    var name = localProfile.name.trim();
+    if (name.isEmpty) {
+      try {
+        final remoteProfile = await _remote.loadCurrentProfile();
+        name = remoteProfile?.name.trim() ?? '';
+      } catch (_) {
+        // Best-effort cache before sign-out.
+      }
+    }
+
+    if (name.isNotEmpty) {
+      await _saveFirebaseProfileName(firebaseUser.uid, name);
+    }
+  }
+
+  Future<RemoteProfile> _applyPreferredProfileName(
+    RemoteProfile profile,
+    String? preferredName,
+  ) async {
+    final trimmedPreferredName = preferredName?.trim() ?? '';
+    final firebaseUser = _firebaseAuth.currentUser;
+
+    if (trimmedPreferredName.isEmpty) {
+      final remoteName = profile.name.trim();
+      if (firebaseUser != null && remoteName.isNotEmpty) {
+        await _saveFirebaseProfileName(firebaseUser.uid, remoteName);
+      }
+      return profile;
+    }
+
+    if (firebaseUser != null) {
+      await _saveFirebaseProfileName(firebaseUser.uid, trimmedPreferredName);
+    }
+
+    if (profile.name.trim() != trimmedPreferredName) {
+      try {
+        await _remote.updateProfileName(
+          userId: profile.id,
+          name: trimmedPreferredName,
+        );
+      } catch (_) {
+        // Keep the local profile stable; the next regular sync can retry.
+      }
+    }
+
+    return RemoteProfile(
+      id: profile.id,
+      name: trimmedPreferredName,
+      friendIds: profile.friendIds,
+      avatarBase64: profile.avatarBase64,
+      backgroundColorValue: profile.backgroundColorValue,
+    );
+  }
+
+  Future<String?> _loadFirebaseProfileName(String firebaseUid) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('$_firebaseProfileNamePrefix$firebaseUid')?.trim();
+  }
+
+  Future<void> _saveFirebaseProfileName(
+    String firebaseUid,
+    String name,
+  ) async {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) {
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      '$_firebaseProfileNamePrefix$firebaseUid',
+      trimmedName,
     );
   }
 

@@ -181,7 +181,11 @@ class TaskManager {
       ..addAll(tasks);
     for (final task in _tasks) {
       // ignore: use_build_context_synchronously
-      await _scheduleNextNotification(context, task);
+      await _scheduleNextNotification(
+        context,
+        task,
+        allowImmediateNotifications: false,
+      );
     }
     await saveTasks();
   }
@@ -774,8 +778,9 @@ class TaskManager {
 
   Future<void> _scheduleNextNotification(
     BuildContext context,
-    Task baseTask,
-  ) async {
+    Task baseTask, {
+    bool allowImmediateNotifications = true,
+  }) async {
     final strings = NotificationStrings.from(context);
     await LocalNotifications.cancelNotification(baseTask.id);
 
@@ -791,6 +796,7 @@ class TaskManager {
         taskTime: nextOccurrenceToNotify.date,
         notificationSetting: nextOccurrenceToNotify.notificationSetting!,
         strings: strings,
+        allowImmediateNotifications: allowImmediateNotifications,
       );
     }
   }

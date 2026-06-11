@@ -644,6 +644,7 @@ class RemoteBackendService {
     required String idToken,
     required String name,
     String? email,
+    bool preserveExistingName = false,
     String? avatarBase64,
     int? backgroundColorValue,
     List<Map<String, dynamic>> tasks = const <Map<String, dynamic>>[],
@@ -658,6 +659,7 @@ class RemoteBackendService {
         'idToken': idToken,
         'deviceId': await _loadOrCreateInstallationId(),
         'name': name.trim(),
+        if (preserveExistingName) 'preserveExistingName': true,
         if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
         if (avatarBase64 != null && avatarBase64.trim().isNotEmpty)
           'avatarBase64': avatarBase64.trim(),

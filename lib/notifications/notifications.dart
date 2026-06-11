@@ -75,11 +75,12 @@ class LocalNotifications {
     }
   }
 
-  static Future<void> init() async {
+  static Future<void> init({bool requestPermissions = false}) async {
     if (!_initialized) {
       try {
-        await requestPermission();
-
+        if (requestPermissions) {
+          await requestPermission();
+        }
         _prefs = await SharedPreferences.getInstance();
         await _loadIdsFromPrefs();
 
@@ -94,9 +95,9 @@ class LocalNotifications {
         AndroidInitializationSettings('@mipmap/launcher_icon');
         final DarwinInitializationSettings initializationSettingsDarwin =
         DarwinInitializationSettings(
-          requestAlertPermission: true,
-          requestBadgePermission: true,
-          requestSoundPermission: true,
+          requestAlertPermission: requestPermissions,
+          requestBadgePermission: requestPermissions,
+          requestSoundPermission: requestPermissions,
         );
         final LinuxInitializationSettings initializationSettingsLinux =
         LinuxInitializationSettings(defaultActionName: 'Open notification');
@@ -417,6 +418,7 @@ class LocalNotifications {
     required NotificationStrings strings,
     String notificationSetting = 'За 1 час',
     bool isTimeBasedNotification = false,
+    bool allowImmediateNotifications = true,
   }) async {
     if (!await _canShowNotification()) {
       return false;
@@ -475,7 +477,7 @@ class LocalNotifications {
                 payload: 'task_pre_$taskId',
               ),
             );
-          } else {
+          } else if (allowImmediateNotifications) {
             final immediatePreId = _generateDeterministicId(
               taskId,
               'immediate_pre',
@@ -516,7 +518,7 @@ class LocalNotifications {
                 : 'task_due_$taskId',
           ),
         );
-      } else {
+      } else if (allowImmediateNotifications) {
         final immediateNotificationId = _generateDeterministicId(
           taskId,
           'overdue',
@@ -561,6 +563,7 @@ class LocalNotifications {
     required String eventId,
     required NotificationStrings strings,
     String notificationSetting = 'За 10 минут',
+    bool allowImmediateNotifications = true,
   }) async {
     if (!await _canShowNotification()) {
       return false;
@@ -616,7 +619,7 @@ class LocalNotifications {
                 payload: 'event_pre_$eventId',
               ),
             );
-          } else {
+          } else if (allowImmediateNotifications) {
             final immediatePreId = _generateDeterministicId(
               eventId,
               'immediate_pre',

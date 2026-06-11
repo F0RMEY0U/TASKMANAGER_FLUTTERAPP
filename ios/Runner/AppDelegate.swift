@@ -1,6 +1,7 @@
 import UIKit
 import Flutter
 import flutter_local_notifications
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -31,7 +32,9 @@ import flutter_local_notifications
       _ center: UNUserNotificationCenter,
       openSettingsFor notification: UNNotification?
   ) {
-      let controller = window?.rootViewController as! FlutterViewController
+      guard let controller = window?.rootViewController as? FlutterViewController else {
+        return
+      }
       let channel = FlutterMethodChannel(
           name: "com.example.flutter_local_notifications_example/settings",
           binaryMessenger: controller.binaryMessenger)

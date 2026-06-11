@@ -115,6 +115,7 @@ class SharedTaskNotificationService {
         taskTime: task.date,
         notificationSetting: notificationSetting,
         strings: strings,
+        allowImmediateNotifications: false,
       );
       signatures[task.id] = nextSignature;
     }
