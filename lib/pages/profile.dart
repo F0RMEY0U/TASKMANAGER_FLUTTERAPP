@@ -754,7 +754,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ],
                     Wrap(
                       alignment: WrapAlignment.center,
-                      spacing: 16,
+                      spacing: 24,
                       runSpacing: 20,
                       children: [
                         _buildStatItem(
@@ -958,12 +958,13 @@ class _ProfilePageState extends State<ProfilePage> {
     final theme = Theme.of(context);
     return Column(
       children: [
-        Icon(icon, color: _profileAccent, size: 28),
+        Icon(icon, color: _profileAccent, size: 24),
         const SizedBox(height: 8),
         Text(
           value,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
+            fontSize: 14
           ),
         ),
         Text(
