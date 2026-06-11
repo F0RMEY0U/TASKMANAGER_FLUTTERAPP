@@ -958,18 +958,20 @@ class _ProfilePageState extends State<ProfilePage> {
     final theme = Theme.of(context);
     return Column(
       children: [
-        Icon(icon, color: _profileAccent, size: 28),
+        Icon(icon, color: _profileAccent, size: 24),
         const SizedBox(height: 8),
         Text(
           value,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
+            fontSize: 14
           ),
         ),
         Text(
           label,
           style: theme.textTheme.labelMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
+            fontSize: 14
           ),
         ),
       ],
