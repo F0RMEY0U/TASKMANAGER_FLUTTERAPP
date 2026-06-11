@@ -964,14 +964,14 @@ class _ProfilePageState extends State<ProfilePage> {
           value,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
-            fontSize: 14
+              fontSize: 16
           ),
         ),
         Text(
           label,
           style: theme.textTheme.labelMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
-            fontSize: 14
+              fontSize: 12
           ),
         ),
       ],
