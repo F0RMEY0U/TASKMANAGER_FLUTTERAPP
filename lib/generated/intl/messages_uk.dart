@@ -102,7 +102,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "allEvents": MessageLookupByLibrary.simpleMessage("Усі події"),
     "analyticsTitle": MessageLookupByLibrary.simpleMessage("Аналітика"),
     "appLanguage": MessageLookupByLibrary.simpleMessage("Мова застосунку"),
-    "appearance": MessageLookupByLibrary.simpleMessage("Вид"),
+    "appearance": MessageLookupByLibrary.simpleMessage("Вигляд"),
     "april": MessageLookupByLibrary.simpleMessage("квітня"),
     "august": MessageLookupByLibrary.simpleMessage("серпня"),
     "autoThemeChange": MessageLookupByLibrary.simpleMessage("Авто-тема"),
