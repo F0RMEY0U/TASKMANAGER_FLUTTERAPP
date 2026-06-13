@@ -743,6 +743,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                               const SizedBox(height: 12),
                               TextField(
                                 controller: notesController,
+                                textInputAction: TextInputAction.done,
                                 maxLines: 4,
                                 decoration: const InputDecoration(
                                   labelText: 'Description',
