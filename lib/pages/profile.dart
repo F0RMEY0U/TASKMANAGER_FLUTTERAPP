@@ -31,7 +31,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final RemoteBackendService _remoteService = RemoteBackendService.instance;
   static const Color _profileAccent = Color(0xFF7C62C7);
-  late final Color _defaultProfileBackground = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.15);
+  late final Color _defaultProfileBackground = Theme.of(context).cardColor;
   static const List<Color> _profileStylePalette = <Color>[
     Colors.blue,
     Colors.pink,
@@ -265,7 +265,7 @@ class _ProfilePageState extends State<ProfilePage> {
             final canSave = draftName.isNotEmpty;
 
             return Dialog(
-              backgroundColor: theme.cardColor, // Использует цвет карточки из темы
+              backgroundColor: theme.cardColor,
               insetPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
                 vertical: 24,
@@ -680,7 +680,6 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       child: Column(
         children: [
-          // Avatar centered, large
           Stack(
             clipBehavior: Clip.none,
             children: [
@@ -718,7 +717,6 @@ class _ProfilePageState extends State<ProfilePage> {
             ],
           ),
           const SizedBox(height: 16),
-          // Name below avatar — more breathing room
           Text(
             _displayName,
             textAlign: TextAlign.center,
@@ -745,7 +743,6 @@ class _ProfilePageState extends State<ProfilePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Заголовок секции в стиле графика
         Row(
           children: [
             Container(
@@ -771,7 +768,6 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         const SizedBox(height: 16),
 
-        // Карточка аналитики, полностью повторяющая стиль графика
         Container(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
           decoration: BoxDecoration(
