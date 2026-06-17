@@ -119,17 +119,27 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = Color(_profile?.backgroundColorValue ?? 0xFFE9E1F6);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
 
-    final textColor = backgroundColor.computeLuminance() > 0.5
-        ? Colors.black87
-        : Colors.white;
+    // Дефолтный фоновый цвет, если у пользователя не выбран стиль (noColor)
+    final int defaultColorValue = theme.colorScheme.onSurface.withValues(alpha: 0.15).toARGB32();
+    final int profileColorValue = _profile?.backgroundColorValue ?? 0;
+
+    // Проверяем, задан ли цвет или он равен дефолтному
+    final bool isNoColor = profileColorValue == 0 || profileColorValue == defaultColorValue;
+
+    // Базовый цвет для градиента (если цвет есть)
+    final backgroundColor = Color(isNoColor ? 0xFFE9E1F6 : profileColorValue);
+
+    // Определяем цвет текста в зависимости от режима
+    final textColor = isNoColor
+        ? cs.onSurface
+        : (backgroundColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_profile?.name ?? S
-            .of(context)
-            .profile),
+        title: Text(_profile?.name ?? S.of(context).profile),
         actions: [
           IconButton(
             onPressed: () => _load(forceRefresh: true),
@@ -153,7 +163,15 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(28),
-              gradient: LinearGradient(
+              // Если цвета нет — используем цвет карточки, иначе null (для работы градиента)
+              color: isNoColor ? theme.cardColor : null,
+              // Добавляем рамку в режиме noColor, как в карточках аналитики
+              border: isNoColor
+                  ? Border.all(color: cs.outlineVariant.withValues(alpha: 0.35))
+                  : null,
+              gradient: isNoColor
+                  ? null
+                  : LinearGradient(
                 colors: [
                   backgroundColor,
                   Color.alphaBlend(
@@ -170,30 +188,17 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
                 _buildAvatar(profile: _profile, radius: 38),
                 const SizedBox(height: 12),
                 Text(
-                  _profile?.name ?? S
-                      .of(context)
-                      .unknownUser,
-                  style: Theme
-                      .of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(
+                  _profile?.name ?? S.of(context).unknownUser,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w900,
                     color: textColor,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  S
-                      .of(context)
-                      .remoteFTNum(_friends.length, _tasks.length),
-                  style: Theme
-                      .of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.copyWith(
-                    color: textColor.withValues(
-                        alpha: 0.85),
+                  S.of(context).remoteFTNum(_friends.length, _tasks.length),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: textColor.withValues(alpha: 0.85),
                   ),
                 ),
               ],
@@ -202,52 +207,38 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
           const SizedBox(height: 20),
           Text(
             S.of(context).friends,
-            style: Theme
-                .of(
-              context,
-            )
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 12),
           if (_friends.isEmpty)
             Text(S.of(context).noFriendsRemote)
           else
             ..._friends.map(
-                  (friend) =>
-                  Card(
-                    child: ListTile(
-                      leading: _buildAvatar(profile: friend, radius: 20),
-                      title: Text(friend.name),
-                    ),
-                  ),
+                  (friend) => Card(
+                child: ListTile(
+                  leading: _buildAvatar(profile: friend, radius: 20),
+                  title: Text(friend.name),
+                ),
+              ),
             ),
           const SizedBox(height: 20),
           Text(
             S.of(context).visibleShared,
-            style: Theme
-                .of(
-              context,
-            )
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 12),
           if (_tasks.isEmpty)
             Text(S.of(context).noShared)
           else
             ..._tasks.map(
-                  (task) =>
-                  Card(
-                    child: ListTile(
-                      title: Text(task.title),
-                      subtitle: Text(
-                        '${task.todos.where((todo) => todo.isCompleted).length}/${task.todos.length} ${S.of(context).remoteTodo}',
-                      ),
-                    ),
+                  (task) => Card(
+                child: ListTile(
+                  title: Text(task.title),
+                  subtitle: Text(
+                    '${task.todos.where((todo) => todo.isCompleted).length}/${task.todos.length} ${S.of(context).remoteTodo}',
                   ),
+                ),
+              ),
             ),
         ],
       ),

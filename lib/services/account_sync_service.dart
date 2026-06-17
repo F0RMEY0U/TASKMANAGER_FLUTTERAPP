@@ -26,11 +26,11 @@ class AccountSyncService {
   bool _pushQueued = false;
 
   Future<void> registerAccount(
-    BuildContext context, {
-    required String name,
-    required String email,
-    required String password,
-  }) async {
+      BuildContext context, {
+        required String name,
+        required String email,
+        required String password,
+      }) async {
     final localProfile = await ProfileService.loadProfile();
     final avatarBase64 = localProfile.avatarBase64?.trim().isNotEmpty == true
         ? localProfile.avatarBase64
@@ -58,10 +58,10 @@ class AccountSyncService {
   }
 
   Future<void> loginAccount(
-    BuildContext context, {
-    required String email,
-    required String password,
-  }) async {
+      BuildContext context, {
+        required String email,
+        required String password,
+      }) async {
     final localProfile = await ProfileService.loadProfile();
     final snapshot = await _buildStateSnapshot();
     await _firebaseAuth.signInWithEmail(
@@ -145,9 +145,9 @@ class AccountSyncService {
   }
 
   Future<void> restoreFromServer(
-    BuildContext context, {
-    RemoteProfile? remoteProfile,
-  }) async {
+      BuildContext context, {
+        RemoteProfile? remoteProfile,
+      }) async {
     final profile = remoteProfile ?? await _remote.loadCurrentProfile();
     if (profile == null) {
       return;
@@ -197,7 +197,7 @@ class AccountSyncService {
       final localProfile = await ProfileService.loadProfile();
       final trimmedName = localProfile.name.trim();
       final effectiveName =
-          trimmedName.isEmpty ? remoteProfile.name : trimmedName;
+      trimmedName.isEmpty ? remoteProfile.name : trimmedName;
 
       if (effectiveName != remoteProfile.name) {
         await _remote.updateProfileName(
@@ -231,10 +231,10 @@ class AccountSyncService {
   }
 
   Future<void> _applyRemoteProfile(
-    RemoteProfile profile, {
-    required int fallbackBackgroundColor,
-    String? preferredAvatarBase64,
-  }) async {
+      RemoteProfile profile, {
+        required int fallbackBackgroundColor,
+        String? preferredAvatarBase64,
+      }) async {
     final avatarBase64 = (profile.avatarBase64?.trim().isNotEmpty == true)
         ? profile.avatarBase64
         : preferredAvatarBase64;
@@ -246,7 +246,7 @@ class AccountSyncService {
     await ProfileService.saveProfileSnapshot(
       name: profile.name,
       backgroundColorValue:
-          profile.backgroundColorValue ?? fallbackBackgroundColor,
+      profile.backgroundColorValue ?? fallbackBackgroundColor,
       avatarPath: avatarPath,
       avatarBase64: avatarBase64,
     );
@@ -273,8 +273,8 @@ class AccountSyncService {
     final resolvedName = trimmedPreferredName.isNotEmpty
         ? trimmedPreferredName
         : firebaseDisplayName.isNotEmpty
-            ? firebaseDisplayName
-            : userNameFallback.trim();
+        ? firebaseDisplayName
+        : userNameFallback.trim();
     if (resolvedName.isEmpty) {
       throw Exception('Account name is missing.');
     }
@@ -292,23 +292,15 @@ class AccountSyncService {
   }
 
   Future<String?> _resolvePreferredFirebaseProfileName(
-    String? localName,
-  ) async {
-    final trimmedLocalName = localName?.trim() ?? '';
-    if (trimmedLocalName.isNotEmpty) {
-      return trimmedLocalName;
-    }
-
+      String? localName,
+      ) async {
     final firebaseUser = _firebaseAuth.currentUser;
     if (firebaseUser == null) {
       return null;
     }
 
-    final cachedName = await _loadFirebaseProfileName(firebaseUser.uid);
-    if (cachedName != null && cachedName.isNotEmpty) {
-      return cachedName;
-    }
-
+    // Always fetch from the server first so that name changes made on
+    // another device are reflected here on next launch / login.
     try {
       final remoteProfile = await _remote.loadCurrentProfile();
       final remoteName = remoteProfile?.name.trim() ?? '';
@@ -316,7 +308,20 @@ class AccountSyncService {
         return remoteName;
       }
     } catch (_) {
-      // A stale local backend token should not block Firebase sign-in.
+      // Remote unavailable — fall back to local state below.
+    }
+
+    // Server unreachable: prefer the last name we cached for this UID
+    // so that sign-out/sign-in on the same device still feels seamless.
+    final cachedName = await _loadFirebaseProfileName(firebaseUser.uid);
+    if (cachedName != null && cachedName.isNotEmpty) {
+      return cachedName;
+    }
+
+    // Last resort: whatever name the local profile happens to have.
+    final trimmedLocalName = localName?.trim() ?? '';
+    if (trimmedLocalName.isNotEmpty) {
+      return trimmedLocalName;
     }
 
     return null;
@@ -345,9 +350,9 @@ class AccountSyncService {
   }
 
   Future<RemoteProfile> _applyPreferredProfileName(
-    RemoteProfile profile,
-    String? preferredName,
-  ) async {
+      RemoteProfile profile,
+      String? preferredName,
+      ) async {
     final trimmedPreferredName = preferredName?.trim() ?? '';
     final firebaseUser = _firebaseAuth.currentUser;
 
@@ -389,9 +394,9 @@ class AccountSyncService {
   }
 
   Future<void> _saveFirebaseProfileName(
-    String firebaseUid,
-    String name,
-  ) async {
+      String firebaseUid,
+      String name,
+      ) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
       return;
@@ -405,7 +410,7 @@ class AccountSyncService {
   }
 
   Future<({List<Map<String, dynamic>> tasks, List<Map<String, dynamic>> events})>
-      _buildStateSnapshot() async {
+  _buildStateSnapshot() async {
     final tasks = <Map<String, dynamic>>[];
     for (final task in TaskManager().getStoredTasks()) {
       tasks.add(await _serializeTask(task));
@@ -422,7 +427,7 @@ class AccountSyncService {
   Future<Map<String, dynamic>> _serializeTask(Task task) async {
     final json = Map<String, dynamic>.from(task.toJson());
     final backgroundImageBase64 =
-        await ImageUtils.encodeFileToBase64(task.backgroundImagePath);
+    await ImageUtils.encodeFileToBase64(task.backgroundImagePath);
     if (backgroundImageBase64 != null && backgroundImageBase64.isNotEmpty) {
       json['backgroundImageBase64'] = backgroundImageBase64;
     }
@@ -440,7 +445,7 @@ class AccountSyncService {
   Future<Map<String, dynamic>> _serializeEvent(Event event) async {
     final json = Map<String, dynamic>.from(event.toJson());
     final backgroundImageBase64 =
-        await ImageUtils.encodeFileToBase64(event.backgroundImagePath);
+    await ImageUtils.encodeFileToBase64(event.backgroundImagePath);
     if (backgroundImageBase64 != null && backgroundImageBase64.isNotEmpty) {
       json['backgroundImageBase64'] = backgroundImageBase64;
     }
@@ -448,7 +453,7 @@ class AccountSyncService {
     final overrideBase64 = <String, String?>{};
     for (final entry in event.backgroundImageOverrides.entries) {
       overrideBase64[entry.key.toIso8601String()] =
-          await ImageUtils.encodeFileToBase64(entry.value);
+      await ImageUtils.encodeFileToBase64(entry.value);
     }
     json['backgroundImageOverrideBase64'] = overrideBase64;
     return json;
@@ -486,8 +491,8 @@ class AccountSyncService {
   }
 
   Future<List<Event>> _deserializeEvents(
-    List<Map<String, dynamic>> rawEvents,
-  ) async {
+      List<Map<String, dynamic>> rawEvents,
+      ) async {
     final events = <Event>[];
     for (final item in rawEvents) {
       final json = Map<String, dynamic>.from(item);

@@ -31,7 +31,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final RemoteBackendService _remoteService = RemoteBackendService.instance;
   static const Color _profileAccent = Color(0xFF7C62C7);
-  late final Color _defaultProfileBackground = Theme.of(context).cardColor;
+  late final Color _defaultProfileBackground = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.15);
   static const List<Color> _profileStylePalette = <Color>[
     Colors.blue,
     Colors.pink,
@@ -643,6 +643,8 @@ class _ProfilePageState extends State<ProfilePage> {
     final isNoColor =
         savedColor.toARGB32() == _defaultProfileBackground.toARGB32();
 
+    // Если цвет не выбран, текст будет стандартного цвета onSurface,
+    // иначе вычисляется в зависимости от яркости кастомного цвета.
     final primaryTextColor = isNoColor
         ? cs.onSurface
         : (ThemeData.estimateBrightnessForColor(savedColor) == Brightness.dark
@@ -653,8 +655,11 @@ class _ProfilePageState extends State<ProfilePage> {
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(_PT.heroRadius),
-        color: isNoColor
-            ? cs.surfaceContainerHighest.withValues(alpha: 0.35)
+        // Устанавливаем цвет карточки, если стиль не выбран
+        color: isNoColor ? theme.cardColor : null,
+        // Добавляем такую же рамку, как у аналитики, если цвет отсутствует
+        border: isNoColor
+            ? Border.all(color: cs.outlineVariant.withValues(alpha: 0.35))
             : null,
         gradient: isNoColor
             ? null
@@ -696,9 +701,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       color: _PT.accent,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isNoColor
-                            ? theme.cardColor
-                            : primaryTextColor.withValues(alpha: 0.25),
+                        color: theme.cardColor, // Всегда используем cardColor для красивой обводки кнопки редактирования
                         width: 2,
                       ),
                       boxShadow: [
