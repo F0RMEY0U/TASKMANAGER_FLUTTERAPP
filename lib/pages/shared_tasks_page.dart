@@ -703,12 +703,12 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                 Padding(
                 padding: const EdgeInsets.only(top: 20, bottom: 10),
                 child: Center(
-                  child: Container(
-                    width: 52,
-                    height: 5,
+                  child: Container (
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      color: scheme.outlineVariant.withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(999),
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),

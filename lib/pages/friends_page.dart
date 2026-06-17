@@ -653,7 +653,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: TextField(
               controller: _searchController,
-              autofocus: true,
+              autofocus: false,
               decoration: InputDecoration(
                 hintText: 'Search by name or profile ID',
                 prefixIcon: const Icon(Icons.search_rounded),

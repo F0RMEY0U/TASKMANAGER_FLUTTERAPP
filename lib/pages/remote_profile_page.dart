@@ -123,11 +123,12 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
     final cs = theme.colorScheme;
 
     // Дефолтный фоновый цвет, если у пользователя не выбран стиль (noColor)
-    final int defaultColorValue = theme.colorScheme.onSurface.withValues(alpha: 0.15).toARGB32();
     final int profileColorValue = _profile?.backgroundColorValue ?? 0;
 
-    // Проверяем, задан ли цвет или он равен дефолтному
-    final bool isNoColor = profileColorValue == 0 || profileColorValue == defaultColorValue;
+    // isNoColor: значение 0 — это sentinel «без цвета» (Color(0x00000000)).
+    // Сравнение с theme.cardColor убрано — оно давало ложный результат
+    // при смене темы, так как cardColor меняется вместе с темой.
+    final bool isNoColor = profileColorValue == 0;
 
     // Базовый цвет для градиента (если цвет есть)
     final backgroundColor = Color(isNoColor ? 0xFFE9E1F6 : profileColorValue);

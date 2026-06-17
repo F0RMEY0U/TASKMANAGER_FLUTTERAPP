@@ -811,10 +811,23 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
       ),
       builder: (context) {
         return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 12),
+              Center(
+                child: Container (
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Text(
                 'Reassign todo',
                 style: Theme.of(context).textTheme.titleLarge,
@@ -833,6 +846,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
               const SizedBox(height: 12),
             ],
           ),
+        ),
         );
       },
     );
@@ -882,6 +896,17 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Text(
                       'Editing access',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -991,6 +1016,17 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Center(
+                      child: Container (
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Text(
                       'Task participants',
                       style: Theme.of(context).textTheme.titleLarge,
@@ -1118,8 +1154,20 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                 ),
                 child: SingleChildScrollView(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Center(
+                        child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       Text(
                         'Edit shared task',
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -1138,6 +1186,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: notesController,
+                        textInputAction: TextInputAction.done,
                         maxLines: 5,
                         decoration: const InputDecoration(
                           labelText: 'Description',
@@ -1323,11 +1372,11 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                     children: [
                       Center(
                         child: Container(
-                          width: 52,
-                          height: 5,
+                          width: 40,
+                          height: 4,
                           decoration: BoxDecoration(
-                            color: scheme.outlineVariant.withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(999),
+                            color: Colors.grey[300],
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                       ),
@@ -1379,6 +1428,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                 const SizedBox(width: 14),
                                 Expanded(
                                   child: Column(
+                                    mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
@@ -1398,28 +1448,6 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                       ),
                                     ],
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                _buildStatChip(
-                                  icon: Icons.group_outlined,
-                                  label: '${task.participantIds.length} participants',
-                                  color: scheme.primary,
-                                  backgroundColor:
-                                      theme.colorScheme.surface.withValues(alpha: 0.72),
-                                ),
-                                _buildStatChip(
-                                  icon: Icons.check_circle_outline,
-                                  label:
-                                      '${task.todos.where((todo) => !todo.isCompleted).length} open todos',
-                                  color: scheme.secondary,
-                                  backgroundColor:
-                                      theme.colorScheme.surface.withValues(alpha: 0.72),
                                 ),
                               ],
                             ),
@@ -1858,18 +1886,6 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
         scrolledUnderElevation: 0,
         title: Text(task?.title ?? 'Shared task'),
         actions: [
-          if (task != null && canEditTask)
-            IconButton(
-              tooltip: 'Edit shared task',
-              onPressed: () => _showEditTaskSheet(task),
-              icon: const Icon(Icons.edit_outlined),
-            ),
-          if (task != null && canEditTask)
-            IconButton(
-              tooltip: 'Add todo item',
-              onPressed: () => _showAddTodoSheet(task),
-              icon: const Icon(Icons.playlist_add_rounded),
-            ),
           if (task != null)
             IconButton(
               tooltip: 'Notification settings',

@@ -31,7 +31,8 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final RemoteBackendService _remoteService = RemoteBackendService.instance;
   static const Color _profileAccent = Color(0xFF7C62C7);
-  late final Color _defaultProfileBackground = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.15);
+  // Sentinel: ARGB=0 означает «без цвета», не зависит от текущей темы.
+  static const Color _noColor = Color(0x00000000);
   static const List<Color> _profileStylePalette = <Color>[
     Colors.blue,
     Colors.pink,
@@ -202,16 +203,14 @@ class _ProfilePageState extends State<ProfilePage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 52,
-                  height: 5,
+                  width: 40,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(999),
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 _ProfileActionTile(
                   icon: Icons.badge_outlined,
                   iconColor: _PT.activeColor,
@@ -243,9 +242,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _closeSheetAndRun(
-    BuildContext sheetContext,
-    Future<void> Function() action,
-  ) async {
+      BuildContext sheetContext,
+      Future<void> Function() action,
+      ) async {
     Navigator.of(sheetContext).pop();
     await Future<void>.delayed(const Duration(milliseconds: 120));
     if (mounted) await action();
@@ -346,7 +345,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       child: TextField(
                         controller: controller,
-                        autofocus: true,
+                        autofocus: false,
                         textInputAction: TextInputAction.done,
                         style: theme.textTheme.bodyLarge,
                         onSubmitted: canSave
@@ -434,34 +433,37 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _showProfileStylePicker() async {
-    var lastSavedColor = _profile?.backgroundColor ?? _defaultProfileBackground;
+    final theme = Theme.of(context);
+    final currentColor = _profile?.backgroundColor;
+    final currentIsNoColor = currentColor == null || currentColor.toARGB32() == 0;
+    var lastSavedArgb = currentIsNoColor ? 0 : currentColor.toARGB32();
+
     showDesignPanel(
       context,
       initialSettings: DesignSettings(
         backgroundImagePath: null,
-        selectedColor: lastSavedColor,
-        noColorSelected:
-            lastSavedColor.toARGB32() == _defaultProfileBackground.toARGB32(),
+        selectedColor: currentIsNoColor ? theme.cardColor : currentColor,
+        noColorSelected: currentIsNoColor,
       ),
       colorOptions: List<Color>.from(_profileStylePalette),
       allowImagePicker: false,
       allowNoColor: true,
       onPaletteChanged: (_) {},
       onSettingsChanged: (settings) async {
-        final nextColor = settings.noColorSelected
-            ? _defaultProfileBackground
-            : settings.selectedColor;
+        // При «нет цвета» сохраняем sentinel 0x00000000,
+        // а не cardColor текущей темы — это и есть суть исправления.
+        final nextColor =
+        settings.noColorSelected ? _noColor : settings.selectedColor;
+        final nextArgb = nextColor.toARGB32();
 
-        if (nextColor.toARGB32() == lastSavedColor.toARGB32()) {
-          return;
-        }
+        if (nextArgb == lastSavedArgb) return;
         await ProfileService.saveBackgroundColor(nextColor);
-        lastSavedColor = nextColor;
+        lastSavedArgb = nextArgb;
         final remoteCurrentProfile = _remoteCurrentProfile;
         if (remoteCurrentProfile != null) {
           await _remoteService.updateProfileAppearance(
             userId: remoteCurrentProfile.id,
-            backgroundColorValue: nextColor.toARGB32(),
+            backgroundColorValue: nextArgb,
           );
         }
         await _loadProfile();
@@ -512,12 +514,12 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   ({
-    int completed,
-    int active,
-    int overdue,
-    int total,
-    int efficiency,
-    List<int> weekdayValues,
+  int completed,
+  int active,
+  int overdue,
+  int total,
+  int efficiency,
+  List<int> weekdayValues,
   })
   _buildAnalyticsSnapshot() {
     final localStats = TaskManager().getAllTimeAnalytics();
@@ -528,15 +530,15 @@ class _ProfilePageState extends State<ProfilePage> {
     final total = completed + active + overdue;
 
     return (
-      completed: completed,
-      active: active,
-      overdue: overdue,
-      total: total,
-      efficiency: total == 0 ? 0 : ((completed / total) * 100).round(),
-      weekdayValues: List<int>.generate(
-        7,
-        (index) => localStats.weekdayValues[index] + remoteStats.weekdayValues[index],
-      ),
+    completed: completed,
+    active: active,
+    overdue: overdue,
+    total: total,
+    efficiency: total == 0 ? 0 : ((completed / total) * 100).round(),
+    weekdayValues: List<int>.generate(
+      7,
+          (index) => localStats.weekdayValues[index] + remoteStats.weekdayValues[index],
+    ),
     );
   }
 
@@ -639,12 +641,10 @@ class _ProfilePageState extends State<ProfilePage> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
-    final savedColor = _profile?.backgroundColor ?? _defaultProfileBackground;
-    final isNoColor =
-        savedColor.toARGB32() == _defaultProfileBackground.toARGB32();
+    final rawColor = _profile?.backgroundColor;
+    final isNoColor = rawColor == null || rawColor.toARGB32() == 0;
+    final savedColor = isNoColor ? theme.cardColor : rawColor;
 
-    // Если цвет не выбран, текст будет стандартного цвета onSurface,
-    // иначе вычисляется в зависимости от яркости кастомного цвета.
     final primaryTextColor = isNoColor
         ? cs.onSurface
         : (ThemeData.estimateBrightnessForColor(savedColor) == Brightness.dark
@@ -655,9 +655,7 @@ class _ProfilePageState extends State<ProfilePage> {
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(_PT.heroRadius),
-        // Устанавливаем цвет карточки, если стиль не выбран
         color: isNoColor ? theme.cardColor : null,
-        // Добавляем такую же рамку, как у аналитики, если цвет отсутствует
         border: isNoColor
             ? Border.all(color: cs.outlineVariant.withValues(alpha: 0.35))
             : null,
@@ -701,7 +699,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       color: _PT.accent,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: theme.cardColor, // Всегда используем cardColor для красивой обводки кнопки редактирования
+                        color: theme.cardColor,
                         width: 2,
                       ),
                       boxShadow: [
