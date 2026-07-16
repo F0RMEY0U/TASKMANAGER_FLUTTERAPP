@@ -708,9 +708,6 @@ class _ListTaskCard extends StatelessWidget {
               isCompleted: isCompleted,
               hasImage: hasImage,
               taskColor: taskColor,
-              onCheckTap: () {
-                if (!isCompleted) onTaskCompleted(task.id);
-              },
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -810,14 +807,12 @@ class _LeadingThumb extends StatelessWidget {
     required this.isCompleted,
     required this.hasImage,
     required this.taskColor,
-    required this.onCheckTap,
   });
 
   final Task task;
   final bool isCompleted;
   final bool hasImage;
   final Color taskColor;
-  final VoidCallback onCheckTap;
 
   @override
   Widget build(BuildContext context) {
@@ -849,7 +844,6 @@ class _LeadingThumb extends StatelessWidget {
     );
 
     return GestureDetector(
-      onTap: onCheckTap,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -930,7 +924,7 @@ class _CarouselTaskCard extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: (hasColor ? taskColor : Colors.black).withAlpha(40),
-              blurRadius: 16,
+              blurRadius: 8,
               offset: const Offset(0, 8),
             ),
           ],
@@ -1043,7 +1037,6 @@ class _CarouselTaskCard extends StatelessWidget {
                   const Spacer(),
                   if (!isCompleted)
                     GestureDetector(
-                      onTap: () => onTaskCompleted(task.id),
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
@@ -1523,7 +1516,6 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
           .toList();
       await prefs.setStringList(_colorPaletteKey, colorStrings);
     } catch (e) {
-      // Handle error
     }
   }
 
