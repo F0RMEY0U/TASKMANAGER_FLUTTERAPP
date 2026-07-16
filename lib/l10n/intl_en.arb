@@ -51,7 +51,7 @@
   "hours": "hours",
   "hours_plural": "hours",
   "inProgress": "In Progress",
-  "completedTasks": "Completed:",
+  "completedTasks": "Completed",
   "taskProgress": "Task Progress",
   "tasksCompleted": "{completed}/{total} tasks completed",
   "notes": "Notes",
@@ -273,5 +273,8 @@
   "errorDelete": "An error occurred while deleting the account",
   "securityPurpose": "For security purposes, please log out and log back in before deleting.",
   "appearance": "Appearance",
-  "account": "Account"
+  "account": "Account",
+  "grid": "Grid",
+  "list": "List",
+  "carousel": "Carousel"
 }

@@ -59,7 +59,7 @@
   "hours": "години",
   "hours_plural": "годин",
   "inProgress": "У процесі:",
-  "completedTasks": "Виконані:",
+  "completedTasks": "Виконані",
   "taskProgress": "Прогрес задачі",
   "tasksCompleted": "{completed}/{total} завдань виконано",
   "notes": "Нотатки",
@@ -272,5 +272,8 @@
   "errorDelete": "Під час видалення акаунта сталася помилка.",
   "securityPurpose": "З метою безпеки, будь ласка, вийдіть з облікового запису та увійдіть знову перед видаленням.",
   "appearance": "Вигляд",
-  "account": "Акаунт"
+  "account": "Акаунт",
+  "grid": "Сітка",
+  "list": "Список",
+  "carousel": "Слайдер"
 }

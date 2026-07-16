@@ -122,6 +122,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cannotDeleteLastTodo": MessageLookupByLibrary.simpleMessage(
       "Cannot delete the last to-do item",
     ),
+    "carousel": MessageLookupByLibrary.simpleMessage("Carousel"),
     "changeAvatar": MessageLookupByLibrary.simpleMessage("Change avatar"),
     "changeBackground": MessageLookupByLibrary.simpleMessage(
       "Change background",
@@ -145,7 +146,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "completedTask": MessageLookupByLibrary.simpleMessage(
       "You\'ve completed the task",
     ),
-    "completedTasks": MessageLookupByLibrary.simpleMessage("Completed:"),
+    "completedTasks": MessageLookupByLibrary.simpleMessage("Completed"),
     "confirmDeleteEvent": MessageLookupByLibrary.simpleMessage(
       "Do you want to delete this event?",
     ),
@@ -233,6 +234,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "friday": MessageLookupByLibrary.simpleMessage("Fri"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("F"),
     "friends": MessageLookupByLibrary.simpleMessage("Friends"),
+    "grid": MessageLookupByLibrary.simpleMessage("Grid"),
     "helper": MessageLookupByLibrary.simpleMessage(
       "This name will be shown in your profile and analytics.",
     ),
@@ -252,6 +254,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "june": MessageLookupByLibrary.simpleMessage("June"),
     "language": MessageLookupByLibrary.simpleMessage("Language"),
     "lessThanAnHour": MessageLookupByLibrary.simpleMessage("<1 hour"),
+    "list": MessageLookupByLibrary.simpleMessage("List"),
     "localeName": MessageLookupByLibrary.simpleMessage("English"),
     "march": MessageLookupByLibrary.simpleMessage("March"),
     "markAsCompleted": MessageLookupByLibrary.simpleMessage(

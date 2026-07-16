@@ -450,8 +450,6 @@ class _ProfilePageState extends State<ProfilePage> {
       allowNoColor: true,
       onPaletteChanged: (_) {},
       onSettingsChanged: (settings) async {
-        // При «нет цвета» сохраняем sentinel 0x00000000,
-        // а не cardColor текущей темы — это и есть суть исправления.
         final nextColor =
         settings.noColorSelected ? _noColor : settings.selectedColor;
         final nextArgb = nextColor.toARGB32();

@@ -59,7 +59,7 @@
   "hours": "часа",
   "hours_plural": "часов",
   "inProgress": "В процессе:",
-  "completedTasks": "Выполненные:",
+  "completedTasks": "Выполненные",
   "taskProgress": "Прогресс задачи",
   "tasksCompleted": "{completed}/{total} задач выполнено",
   "notes": "Заметки",
@@ -272,5 +272,8 @@
   "errorDelete": "Произошла ошибка при удалении аккаунта.",
   "securityPurpose": "В целях безопасности, пожалуйста, выйдите из аккаунта и войдите снова перед удалением.",
   "appearance": "Вид",
-  "account": "Аккаунт"
+  "account": "Аккаунт",
+  "grid": "Сетка",
+  "list": "Список",
+  "carousel": "Слайдер"
 }

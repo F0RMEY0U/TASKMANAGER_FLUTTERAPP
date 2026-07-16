@@ -127,6 +127,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cannotDeleteLastTodo": MessageLookupByLibrary.simpleMessage(
       "Нельзя удалить последний пункт todo",
     ),
+    "carousel": MessageLookupByLibrary.simpleMessage("Слайдер"),
     "changeAvatar": MessageLookupByLibrary.simpleMessage("Сменить фото"),
     "changeBackground": MessageLookupByLibrary.simpleMessage("Изменить фон"),
     "changeColor": MessageLookupByLibrary.simpleMessage("Изменить цвет"),
@@ -146,7 +147,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "completedTask": MessageLookupByLibrary.simpleMessage(
       "Вы выполнили задачу",
     ),
-    "completedTasks": MessageLookupByLibrary.simpleMessage("Выполненные:"),
+    "completedTasks": MessageLookupByLibrary.simpleMessage("Выполненные"),
     "confirmDeleteEvent": MessageLookupByLibrary.simpleMessage(
       "Вы действительно хотите удалить это событие?",
     ),
@@ -241,6 +242,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "friday": MessageLookupByLibrary.simpleMessage("Пт"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("П"),
     "friends": MessageLookupByLibrary.simpleMessage("Друзья"),
+    "grid": MessageLookupByLibrary.simpleMessage("Сетка"),
     "helper": MessageLookupByLibrary.simpleMessage(
       "Это имя будет показано в профиле и аналитике.",
     ),
@@ -258,6 +260,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "june": MessageLookupByLibrary.simpleMessage("июня"),
     "language": MessageLookupByLibrary.simpleMessage("Язык"),
     "lessThanAnHour": MessageLookupByLibrary.simpleMessage("Меньше часа"),
+    "list": MessageLookupByLibrary.simpleMessage("Список"),
     "localeName": MessageLookupByLibrary.simpleMessage("Русский"),
     "march": MessageLookupByLibrary.simpleMessage("марта"),
     "markAsCompleted": MessageLookupByLibrary.simpleMessage(

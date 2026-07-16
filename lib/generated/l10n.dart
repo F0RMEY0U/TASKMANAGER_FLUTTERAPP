@@ -339,10 +339,10 @@ class S {
     return Intl.message('In Progress', name: 'inProgress', desc: '', args: []);
   }
 
-  /// `Completed:`
+  /// `Completed`
   String get completedTasks {
     return Intl.message(
-      'Completed:',
+      'Completed',
       name: 'completedTasks',
       desc: '',
       args: [],
@@ -2000,6 +2000,21 @@ class S {
   /// `Account`
   String get account {
     return Intl.message('Account', name: 'account', desc: '', args: []);
+  }
+
+  /// `Grid`
+  String get grid {
+    return Intl.message('Grid', name: 'grid', desc: '', args: []);
+  }
+
+  /// `List`
+  String get list {
+    return Intl.message('List', name: 'list', desc: '', args: []);
+  }
+
+  /// `Carousel`
+  String get carousel {
+    return Intl.message('Carousel', name: 'carousel', desc: '', args: []);
   }
 }
 

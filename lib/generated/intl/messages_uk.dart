@@ -127,6 +127,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cannotDeleteLastTodo": MessageLookupByLibrary.simpleMessage(
       "Не можна видалити останній пункт",
     ),
+    "carousel": MessageLookupByLibrary.simpleMessage("Слайдер"),
     "changeAvatar": MessageLookupByLibrary.simpleMessage("Змінити фото"),
     "changeBackground": MessageLookupByLibrary.simpleMessage("Змінити фон"),
     "changeColor": MessageLookupByLibrary.simpleMessage("Змінити колір"),
@@ -144,7 +145,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Діаграма виконаних задач",
     ),
     "completedTask": MessageLookupByLibrary.simpleMessage("Ви виконали задачу"),
-    "completedTasks": MessageLookupByLibrary.simpleMessage("Виконані:"),
+    "completedTasks": MessageLookupByLibrary.simpleMessage("Виконані"),
     "confirmDeleteEvent": MessageLookupByLibrary.simpleMessage(
       "Ви дійсно хочете видалити цю подію?",
     ),
@@ -235,6 +236,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "friday": MessageLookupByLibrary.simpleMessage("Пт"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("П"),
     "friends": MessageLookupByLibrary.simpleMessage("Друзі"),
+    "grid": MessageLookupByLibrary.simpleMessage("Сітка"),
     "helper": MessageLookupByLibrary.simpleMessage(
       "Це ім’я буде показано в профілі та аналітиці.",
     ),
@@ -252,6 +254,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "june": MessageLookupByLibrary.simpleMessage("червня"),
     "language": MessageLookupByLibrary.simpleMessage("Мова"),
     "lessThanAnHour": MessageLookupByLibrary.simpleMessage("Менше години"),
+    "list": MessageLookupByLibrary.simpleMessage("Список"),
     "localeName": MessageLookupByLibrary.simpleMessage("Українська"),
     "march": MessageLookupByLibrary.simpleMessage("березня"),
     "markAsCompleted": MessageLookupByLibrary.simpleMessage(

@@ -22,15 +22,15 @@ import '../widgets/reward_screen.dart';
 import 'shared_tasks_page.dart';
 
 void _showDeleteConfirmationDialog(
-  BuildContext context,
-  Task task, {
-  VoidCallback? onDeleted,
-}) {
+    BuildContext context,
+    Task task, {
+      VoidCallback? onDeleted,
+    }) {
   final taskManager = TaskManager();
   bool isRepeating =
       task.repeatSettings != null &&
-      task.repeatSettings!.repeatType != RepeatType.none &&
-      task.id.contains('_');
+          task.repeatSettings!.repeatType != RepeatType.none &&
+          task.id.contains('_');
   bool deleteAllSeries = isRepeating;
 
   showCupertinoDialog(
@@ -110,11 +110,11 @@ void _showDeleteConfirmationDialog(
 }
 
 String _getRemainingDays(
-  BuildContext context,
-  DateTime taskDate,
-  DateTime now,
-  Task task,
-) {
+    BuildContext context,
+    DateTime taskDate,
+    DateTime now,
+    Task task,
+    ) {
   if (task.isCompleted) {
     return S.of(context).completed;
   }
@@ -196,8 +196,137 @@ class TaskListPage extends StatefulWidget {
   State<TaskListPage> createState() => _TaskListPageState();
 }
 
+enum TaskViewMode { grid, list, carousel }
+
 class _TaskListPageState extends State<TaskListPage> {
+  static const String _taskViewModePrefsKey = 'taskViewMode';
+
   final TaskManager _taskManager = TaskManager();
+  TaskViewMode _viewMode = TaskViewMode.grid;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadViewMode();
+  }
+
+  Future<void> _loadViewMode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedValue = prefs.getString(_taskViewModePrefsKey);
+      if (savedValue == null || !mounted) {
+        return;
+      }
+      final savedMode = TaskViewMode.values.firstWhere(
+            (mode) => mode.name == savedValue,
+        orElse: () => TaskViewMode.grid,
+      );
+      setState(() {
+        _viewMode = savedMode;
+      });
+    } catch (_) {
+    }
+  }
+
+  Future<void> _saveViewMode(TaskViewMode mode) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_taskViewModePrefsKey, mode.name);
+    } catch (_) {
+    }
+  }
+
+  void _onViewModeChanged(TaskViewMode mode) {
+    setState(() => _viewMode = mode);
+    unawaited(_saveViewMode(mode));
+  }
+
+  IconData _iconForViewMode(TaskViewMode mode) {
+    switch (mode) {
+      case TaskViewMode.grid:
+        return Icons.grid_view_rounded;
+      case TaskViewMode.list:
+        return Icons.view_agenda_rounded;
+      case TaskViewMode.carousel:
+        return Icons.view_carousel_rounded;
+    }
+  }
+
+  String _labelForViewMode(TaskViewMode mode) {
+    switch (mode) {
+      case TaskViewMode.grid:
+        return S.of(context).grid;
+      case TaskViewMode.list:
+        return S.of(context).list;
+      case TaskViewMode.carousel:
+        return S.of(context).carousel;
+    }
+  }
+
+  PopupMenuItem<TaskViewMode> _buildViewModeMenuItem(
+      BuildContext context,
+      TaskViewMode mode, {
+        int index = 0,
+      }) {
+    final theme = Theme.of(context);
+    final isSelected = mode == _viewMode;
+    final primaryColor = theme.colorScheme.primary;
+    final defaultColor = theme.colorScheme.onSurface;
+
+    return PopupMenuItem<TaskViewMode>(
+        value: mode,
+        padding: EdgeInsets.zero, // let the inner Container own the padding + background
+        child: Container(
+          color: theme.colorScheme.surface,
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: Duration(milliseconds: 200 + (index * 50)),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, child) {
+              return Opacity(
+                opacity: value,
+                child: Transform.translate(
+                  offset: Offset(10 * (1 - value), 0),
+                  child: child,
+                ),
+              );
+            },
+            child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6.0),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? primaryColor.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                _iconForViewMode(mode),
+                size: 20,
+                color: isSelected ? primaryColor : defaultColor.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                style: theme.textTheme.bodyMedium!.copyWith(
+                  color: isSelected ? primaryColor : defaultColor,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  letterSpacing: isSelected ? 0.2 : 0.0,
+                ),
+                child: Text(_labelForViewMode(mode)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    )
+    );
+  }
 
   void _showAddTaskDialog() async {
     final DateTime? picked = await showStyledDatePicker(
@@ -224,18 +353,21 @@ class _TaskListPageState extends State<TaskListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(
         title: Column(
           children: [
             Text(S.of(context).tasks,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Container(
               width: 100,
               height: 3,
               decoration: BoxDecoration(
-                color: Theme.of(context).primaryColorLight,
+                color: theme.primaryColorLight,
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
@@ -244,6 +376,14 @@ class _TaskListPageState extends State<TaskListPage> {
         centerTitle: true,
         elevation: 0,
         scrolledUnderElevation: 0,
+        leading: PopupMenuButton<TaskViewMode>(
+          tooltip: 'View mode',
+          icon: Icon(_iconForViewMode(_viewMode)),
+          onSelected: _onViewModeChanged,
+          itemBuilder: (context) => TaskViewMode.values
+              .map((mode) => _buildViewModeMenuItem(context, mode))
+              .toList(),
+        ),
         actions: [
           IconButton(
             tooltip: 'Shared tasks',
@@ -275,11 +415,8 @@ class _TaskListPageState extends State<TaskListPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                      CupertinoIcons.square_list,
-                      size: 100,
-                      color: Colors.grey.shade400,
-                    ),
+                  Icon(CupertinoIcons.square_list,
+                      size: 100, color: Colors.grey.shade400),
                   const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 100),
@@ -298,12 +435,10 @@ class _TaskListPageState extends State<TaskListPage> {
           }
 
           final now = DateTime.now();
-          final activeTasks = allTasks
-              .where((task) => !task.isCompleted)
-              .toList();
-          final completedTasks = allTasks
-              .where((task) => task.isCompleted)
-              .toList();
+          final activeTasks =
+          allTasks.where((task) => !task.isCompleted).toList();
+          final completedTasks =
+          allTasks.where((task) => task.isCompleted).toList();
 
           return ListView(
             padding: const EdgeInsets.only(bottom: 80),
@@ -311,38 +446,34 @@ class _TaskListPageState extends State<TaskListPage> {
               if (activeTasks.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Text(
-                    S.of(context).inProgress,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  child: _SectionHeader(
+                    title: S.of(context).inProgress,
+                    count: activeTasks.length,
+                    color: theme.colorScheme.primary,
                   ),
                 ),
                 _TaskGridView(
                   tasks: activeTasks,
                   taskManager: _taskManager,
                   now: now,
+                  viewMode: _viewMode,
                 ),
               ],
               if (completedTasks.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-                  child: Text(
-                    S.of(context).completedTasks,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(
-                        context,
-                      ).textTheme.titleMedium?.color?.withAlpha(180),
-                    ),
+                  child: _SectionHeader(
+                    title: S.of(context).completedTasks,
+                    count: completedTasks.length,
+                    color: Colors.green,
+                    muted: true,
                   ),
                 ),
                 _TaskGridView(
                   tasks: completedTasks,
                   taskManager: _taskManager,
                   now: now,
+                  viewMode: _viewMode,
                 ),
               ],
             ],
@@ -353,22 +484,105 @@ class _TaskListPageState extends State<TaskListPage> {
   }
 }
 
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    required this.count,
+    required this.color,
+    this.muted = false,
+  });
+
+  final String title;
+  final int count;
+  final Color color;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 24, 16, 0),
+      child: Row(
+        children: [
+          Container(
+            width: 6,
+            height: 18,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: muted
+                  ? theme.textTheme.titleMedium?.color?.withAlpha(180)
+                  : null,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: color.withAlpha(30),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _TaskGridView extends StatelessWidget {
   const _TaskGridView({
     required this.tasks,
     required this.taskManager,
     required this.now,
+    this.viewMode = TaskViewMode.grid,
   });
 
   final List<Task> tasks;
   final TaskManager taskManager;
   final DateTime now;
+  final TaskViewMode viewMode;
+
+  void _onTaskCompleted(BuildContext context, Task task) {
+    taskManager.markTaskCompleted(context, task.id, true);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => RewardScreen(taskTitle: task.title),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     if (tasks.isEmpty) {
       return const SizedBox.shrink();
     }
+
+    switch (viewMode) {
+      case TaskViewMode.grid:
+        return _buildGrid(context);
+      case TaskViewMode.list:
+        return _buildList(context);
+      case TaskViewMode.carousel:
+        return _buildCarousel(context);
+    }
+  }
+
+  Widget _buildGrid(BuildContext context) {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -386,16 +600,470 @@ class _TaskGridView extends StatelessWidget {
           key: ValueKey(task.id),
           task: task,
           now: now,
-          onTaskCompleted: (taskId) {
-            taskManager.markTaskCompleted(context, taskId, true);
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => RewardScreen(taskTitle: task.title),
-              ),
-            );
-          },
+          onTaskCompleted: (_) => _onTaskCompleted(context, task),
         );
       },
+    );
+  }
+
+  Widget _buildList(BuildContext context) {
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: tasks.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final task = tasks[index];
+        return _ListTaskCard(
+          key: ValueKey(task.id),
+          task: task,
+          now: now,
+          onTaskCompleted: (_) => _onTaskCompleted(context, task),
+        );
+      },
+    );
+  }
+
+  Widget _buildCarousel(BuildContext context) {
+    return SizedBox(
+      height: 340,
+      child: PageView.builder(
+        controller: PageController(viewportFraction: 0.72),
+        itemCount: tasks.length,
+        padEnds: false,
+        itemBuilder: (context, index) {
+          final task = tasks[index];
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: _CarouselTaskCard(
+              key: ValueKey(task.id),
+              task: task,
+              now: now,
+              onTaskCompleted: (_) => _onTaskCompleted(context, task),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ListTaskCard extends StatelessWidget {
+  const _ListTaskCard({
+    super.key,
+    required this.task,
+    required this.now,
+    required this.onTaskCompleted,
+  });
+
+  final Task task;
+  final DateTime now;
+  final Function(String) onTaskCompleted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isCompleted = task.isCompleted;
+
+    final hasColor = task.color != null;
+    final taskColor = hasColor ? Color(task.color!) : theme.colorScheme.primary;
+
+    final completedTodos = task.todos.where((t) => t.isCompleted).length;
+    final totalTodos = task.todos.length;
+    final progress = totalTodos == 0 ? 0.0 : completedTodos / totalTodos;
+
+    final bool isRepeating = task.repeatSettings != null &&
+        task.repeatSettings!.repeatType != RepeatType.none;
+
+    final hasImage = task.backgroundImagePath != null &&
+        task.backgroundImagePath!.isNotEmpty;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (context) => TaskDetailsPage(task: task)),
+        );
+      },
+      onLongPress: () => _showDeleteConfirmationDialog(context, task),
+      child: Container(
+        decoration: BoxDecoration(
+          color: isCompleted
+              ? theme.cardColor.withAlpha(150)
+              : theme.cardColor,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          children: [
+            _LeadingThumb(
+              task: task,
+              isCompleted: isCompleted,
+              hasImage: hasImage,
+              taskColor: taskColor,
+              onCheckTap: () {
+                if (!isCompleted) onTaskCompleted(task.id);
+              },
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          task.title,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            decoration:
+                            isCompleted ? TextDecoration.lineThrough : null,
+                            color: isCompleted
+                                ? theme.colorScheme.onSurface.withAlpha(140)
+                                : theme.colorScheme.onSurface,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (isRepeating)
+                        Icon(Icons.repeat,
+                            size: 14,
+                            color: theme.colorScheme.onSurface.withAlpha(120)),
+                      const SizedBox(width: 6),
+                      Text(
+                        DateFormat('dd MMM', Intl.getCurrentLocale())
+                            .format(task.date),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: !isCompleted && task.date.isBefore(now)
+                              ? Colors.red
+                              : theme.colorScheme.onSurface.withAlpha(140),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (task.notes.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      task.notes,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                        color: theme.colorScheme.onSurface.withAlpha(140),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: totalTodos == 0 ? null : progress,
+                            minHeight: 5,
+                            backgroundColor:
+                            theme.colorScheme.onSurface.withAlpha(25),
+                            valueColor: AlwaysStoppedAnimation(
+                              isCompleted ? Colors.green : taskColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '$completedTodos/$totalTodos',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface.withAlpha(140),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LeadingThumb extends StatelessWidget {
+  const _LeadingThumb({
+    required this.task,
+    required this.isCompleted,
+    required this.hasImage,
+    required this.taskColor,
+    required this.onCheckTap,
+  });
+
+  final Task task;
+  final bool isCompleted;
+  final bool hasImage;
+  final Color taskColor;
+  final VoidCallback onCheckTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget thumb = Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: hasImage ? null : taskColor.withAlpha(30),
+        image: hasImage
+            ? DecorationImage(
+          image: ImageUtils.fileProvider(
+            task.backgroundImagePath,
+            targetWidth: 200,
+          ),
+          fit: BoxFit.cover,
+          colorFilter: isCompleted
+              ? ColorFilter.mode(
+              Colors.black.withAlpha(100), BlendMode.darken)
+              : null,
+        )
+            : null,
+      ),
+      child: !hasImage
+          ? Center(
+        child: Icon(Icons.task_alt_rounded, color: taskColor, size: 24),
+      )
+          : null,
+    );
+
+    return GestureDetector(
+      onTap: onCheckTap,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          thumb,
+          if (isCompleted)
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Colors.black.withAlpha(90),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.check, color: Colors.white, size: 22),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CarouselTaskCard extends StatelessWidget {
+  const _CarouselTaskCard({
+    super.key,
+    required this.task,
+    required this.now,
+    required this.onTaskCompleted,
+  });
+
+  final Task task;
+  final DateTime now;
+  final Function(String) onTaskCompleted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isCompleted = task.isCompleted;
+
+    final hasImage = task.backgroundImagePath != null &&
+        task.backgroundImagePath!.isNotEmpty;
+    final hasColor = task.color != null;
+    final taskColor = hasColor ? Color(task.color!) : theme.colorScheme.primary;
+
+    final completedTodos = task.todos.where((t) => t.isCompleted).length;
+    final totalTodos = task.todos.length;
+    final progress = totalTodos == 0 ? 0.0 : completedTodos / totalTodos;
+
+    final bool isRepeating = task.repeatSettings != null &&
+        task.repeatSettings!.repeatType != RepeatType.none;
+
+    final Color bgColor = hasImage
+        ? Colors.transparent
+        : (hasColor ? taskColor.withAlpha(40) : theme.cardColor);
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (context) => TaskDetailsPage(task: task)),
+        );
+      },
+      onLongPress: () => _showDeleteConfirmationDialog(context, task),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          color: bgColor,
+          image: hasImage
+              ? DecorationImage(
+            image: ImageUtils.fileProvider(
+              task.backgroundImagePath,
+              targetWidth: 900,
+            ),
+            fit: BoxFit.cover,
+            colorFilter: ColorFilter.mode(
+              Colors.black.withAlpha(isCompleted ? 160 : 110),
+              BlendMode.darken,
+            ),
+          )
+              : null,
+          boxShadow: [
+            BoxShadow(
+              color: (hasColor ? taskColor : Colors.black).withAlpha(40),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: (hasImage ? Colors.white : taskColor).withAlpha(
+                          isCompleted ? 60 : (hasImage ? 50 : 30)),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      DateFormat('dd MMM', Intl.getCurrentLocale())
+                          .format(task.date),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: hasImage ? Colors.white : taskColor,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (isRepeating)
+                    Icon(Icons.repeat,
+                        size: 18,
+                        color: hasImage
+                            ? Colors.white
+                            : theme.colorScheme.onSurface.withAlpha(150)),
+                  if (isCompleted) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                  ],
+                ],
+              ),
+              const Spacer(),
+              Text(
+                task.title,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: hasImage ? Colors.white : theme.colorScheme.onSurface,
+                  decoration: isCompleted ? TextDecoration.lineThrough : null,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (task.notes.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  task.notes,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontStyle: FontStyle.italic,
+                    color: (hasImage
+                        ? Colors.white
+                        : theme.colorScheme.onSurface)
+                        .withAlpha(180),
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        CircularProgressIndicator(
+                          value: totalTodos == 0 ? null : progress,
+                          strokeWidth: 3,
+                          backgroundColor:
+                          (hasImage ? Colors.white : taskColor)
+                              .withAlpha(40),
+                          valueColor: AlwaysStoppedAnimation(
+                            isCompleted
+                                ? Colors.green
+                                : (hasImage ? Colors.white : taskColor),
+                          ),
+                        ),
+                        Icon(Icons.check,
+                            size: 12,
+                            color: hasImage ? Colors.white : taskColor),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '$completedTodos/$totalTodos ${S.of(context).completedTasks}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: (hasImage
+                          ? Colors.white
+                          : theme.colorScheme.onSurface)
+                          .withAlpha(200),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (!isCompleted)
+                    GestureDetector(
+                      onTap: () => onTaskCompleted(task.id),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: (hasImage ? Colors.white : taskColor)
+                              .withAlpha(hasImage ? 220 : 200),
+                        ),
+                        child: Icon(Icons.check,
+                            size: 16,
+                            color: hasImage
+                                ? theme.colorScheme.primary
+                                : Colors.white),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -467,7 +1135,7 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
 
     final hasImage =
         task.backgroundImagePath != null &&
-        task.backgroundImagePath!.isNotEmpty;
+            task.backgroundImagePath!.isNotEmpty;
     final hasColor = task.color != null;
     final isDefaultDesign = !hasImage && !hasColor;
 
@@ -476,10 +1144,10 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
     final cardBackgroundColor = isCompleted
         ? Theme.of(context).cardColor.withAlpha(180)
         : (isDefaultDesign
-              ? Theme.of(context).cardColor
-              : Theme.of(
-                  context,
-                ).colorScheme.surfaceContainerHighest.withAlpha(180));
+        ? Theme.of(context).cardColor
+        : Theme.of(
+      context,
+    ).colorScheme.surfaceContainerHighest.withAlpha(180));
 
     final onSurfaceColor = isCompleted
         ? Theme.of(context).colorScheme.onSurface.withAlpha(150)
@@ -494,7 +1162,7 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
     final totalTodos = task.todos.length;
     final bool isRepeating =
         task.repeatSettings != null &&
-        task.repeatSettings!.repeatType != RepeatType.none;
+            task.repeatSettings!.repeatType != RepeatType.none;
 
     return FadeTransition(
       opacity: _animation,
@@ -516,24 +1184,24 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
               decoration: BoxDecoration(
                 image: hasImage
                     ? DecorationImage(
-                        image: ImageUtils.fileProvider(
-                          task.backgroundImagePath,
-                          targetWidth: 900,
-                        ),
-                        fit: BoxFit.cover,
-                        colorFilter: ColorFilter.mode(
-                          Colors.black.withAlpha(128),
-                          BlendMode.darken,
-                        ),
-                      )
+                  image: ImageUtils.fileProvider(
+                    task.backgroundImagePath,
+                    targetWidth: 900,
+                  ),
+                  fit: BoxFit.cover,
+                  colorFilter: ColorFilter.mode(
+                    Colors.black.withAlpha(128),
+                    BlendMode.darken,
+                  ),
+                )
                     : null,
                 color: hasImage ? Colors.transparent : cardBackgroundColor,
                 borderRadius: BorderRadius.circular(16.0),
                 border: hasColor
                     ? Border.all(
-                        color: taskColor.withAlpha(isCompleted ? 100 : 255),
-                        width: 2,
-                      )
+                  color: taskColor.withAlpha(isCompleted ? 100 : 255),
+                  width: 2,
+                )
                     : null,
                 boxShadow: [
                   if (!isCompleted && hasColor)
@@ -598,37 +1266,37 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
                         .take(3)
                         .map(
                           (todo) => Padding(
-                            padding: const EdgeInsets.only(bottom: 2.0),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  todo.isCompleted
-                                      ? Icons.check_box
-                                      : Icons.check_box_outline_blank,
-                                  size: 14,
+                        padding: const EdgeInsets.only(bottom: 2.0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              todo.isCompleted
+                                  ? Icons.check_box
+                                  : Icons.check_box_outline_blank,
+                              size: 14,
+                              fontWeight: FontWeight.bold,
+                              color: subTextColor,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                todo.title,
+                                style: TextStyle(
+                                  fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: subTextColor,
+                                  decoration: todo.isCompleted
+                                      ? TextDecoration.lineThrough
+                                      : null,
                                 ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    todo.title,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: subTextColor,
-                                      decoration: todo.isCompleted
-                                          ? TextDecoration.lineThrough
-                                          : null,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
+                      ),
+                    ),
                     if (task.todos.length > 3)
                       const Padding(
                         padding: EdgeInsets.only(left: 20.0),
@@ -829,7 +1497,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
             _colorOptions = List.from(_defaultColors);
           }
           if (!_colorOptions.any(
-            (c) => c.toARGB32() == _selectedColor.toARGB32(),
+                (c) => c.toARGB32() == _selectedColor.toARGB32(),
           )) {
             _colorOptions.insert(0, _selectedColor);
             if (_colorOptions.length > _defaultColors.length) {
@@ -905,19 +1573,19 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
         _isShowingSnackBar = true;
         ScaffoldMessenger.of(context)
             .showSnackBar(
-              SnackBar(
-                content: Text(S.of(context).cannotDeleteLastTodo),
-                duration: Duration(seconds: 2),
-              ),
-            )
+          SnackBar(
+            content: Text(S.of(context).cannotDeleteLastTodo),
+            duration: Duration(seconds: 2),
+          ),
+        )
             .closed
             .then((_) {
-              if (mounted) {
-                setState(() {
-                  _isShowingSnackBar = false;
-                });
-              }
+          if (mounted) {
+            setState(() {
+              _isShowingSnackBar = false;
             });
+          }
+        });
       }
       return;
     }
@@ -1127,15 +1795,15 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
               IconButton(
                 icon: Icon(
                   widget.task.getNotificationSettingForDate(widget.task.date) !=
-                          null
+                      null
                       ? Icons.notifications_active_outlined
                       : Icons.notifications_off_outlined,
                   size: 22,
                   color:
-                      widget.task.getNotificationSettingForDate(
-                            widget.task.date,
-                          ) !=
-                          null
+                  widget.task.getNotificationSettingForDate(
+                    widget.task.date,
+                  ) !=
+                      null
                       ? Theme.of(context).colorScheme.primary
                       : Colors.grey,
                 ),
@@ -1241,7 +1909,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                                 curve: Curves.easeInOut,
                                 height: 8,
                                 width:
-                                    constraints.maxWidth *
+                                constraints.maxWidth *
                                     (totalTodos > 0
                                         ? completedTodos / totalTodos
                                         : 0),
@@ -1313,52 +1981,52 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
             const SizedBox(height: 8),
             widget.editMode
                 ? Card(
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: TextField(
-                        controller: _notesController,
-                        autofocus: false,
-                        textInputAction: TextInputAction.done,
-                        keyboardType: TextInputType.text,
-                        onSubmitted: (_) {
-                          FocusScope.of(context).unfocus();
-                        },
-                        decoration: InputDecoration(
-                          hintText: S.of(context).addNotesPlaceholder,
-                          border: InputBorder.none,
-                        ),
-                        maxLines: 4,
-                      ),
-                    ),
-                  )
-                : Card(
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: TextField(
-                        controller: _notesController,
-                        readOnly: true,
-                        decoration: InputDecoration(
-                          hintText: S.of(context).noNotes,
-                          border: InputBorder.none,
-                        ),
-                        maxLines: 4,
-                      ),
-                    ),
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: TextField(
+                  controller: _notesController,
+                  autofocus: false,
+                  textInputAction: TextInputAction.done,
+                  keyboardType: TextInputType.text,
+                  onSubmitted: (_) {
+                    FocusScope.of(context).unfocus();
+                  },
+                  decoration: InputDecoration(
+                    hintText: S.of(context).addNotesPlaceholder,
+                    border: InputBorder.none,
                   ),
+                  maxLines: 4,
+                ),
+              ),
+            )
+                : Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: TextField(
+                  controller: _notesController,
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    hintText: S.of(context).noNotes,
+                    border: InputBorder.none,
+                  ),
+                  maxLines: 4,
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1448,80 +2116,80 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                               : null,
                           color: widget.task.isCompleted
                               ? Theme.of(
-                                  context,
-                                ).textTheme.bodySmall?.color?.withAlpha(180)
+                            context,
+                          ).textTheme.bodySmall?.color?.withAlpha(180)
                               : null,
                         ),
                       ),
                       onLongPress: widget.editMode
                           ? () {
-                              final TextEditingController editController =
-                                  TextEditingController(text: todo.title);
-                              showCupertinoDialog(
-                                context: context,
-                                builder: (context) => CupertinoAlertDialog(
-                                  title: Text(S.of(context).editTask),
-                                  content: SizedBox(
-                                    width: 360,
-                                    height: 60,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(top: 16.0),
-                                      child: CupertinoTextField(
-                                        controller: editController,
-                                        placeholder: S
-                                            .of(context)
-                                            .editTaskPlaceholder,
-                                        autofocus: true,
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          color:
-                                              CupertinoDynamicColor.withBrightness(
-                                                color: Colors.black,
-                                                darkColor: Colors.white,
-                                              ),
-                                        ),
-                                      ),
+                        final TextEditingController editController =
+                        TextEditingController(text: todo.title);
+                        showCupertinoDialog(
+                          context: context,
+                          builder: (context) => CupertinoAlertDialog(
+                            title: Text(S.of(context).editTask),
+                            content: SizedBox(
+                              width: 360,
+                              height: 60,
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 16.0),
+                                child: CupertinoTextField(
+                                  controller: editController,
+                                  placeholder: S
+                                      .of(context)
+                                      .editTaskPlaceholder,
+                                  autofocus: true,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color:
+                                    CupertinoDynamicColor.withBrightness(
+                                      color: Colors.black,
+                                      darkColor: Colors.white,
                                     ),
                                   ),
-                                  actions: <CupertinoDialogAction>[
-                                    CupertinoDialogAction(
-                                      onPressed: () => Navigator.pop(context),
-                                      child: Text(S.of(context).cancel),
-                                    ),
-                                    CupertinoDialogAction(
-                                      onPressed: () {
-                                        if (editController.text.isNotEmpty) {
-                                          setState(() {
-                                            todo.title = editController.text;
-                                          });
-                                          TaskManager().saveTasks();
-                                          Navigator.pop(context);
-                                        }
-                                      },
-                                      child: Text(S.of(context).save),
-                                    ),
-                                  ],
                                 ),
-                              );
-                            }
+                              ),
+                            ),
+                            actions: <CupertinoDialogAction>[
+                              CupertinoDialogAction(
+                                onPressed: () => Navigator.pop(context),
+                                child: Text(S.of(context).cancel),
+                              ),
+                              CupertinoDialogAction(
+                                onPressed: () {
+                                  if (editController.text.isNotEmpty) {
+                                    setState(() {
+                                      todo.title = editController.text;
+                                    });
+                                    TaskManager().saveTasks();
+                                    Navigator.pop(context);
+                                  }
+                                },
+                                child: Text(S.of(context).save),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
                           : null,
                       trailing: widget.editMode
                           ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.delete),
-                                  onPressed: () => _removeTodo(todo),
-                                ),
-                                ReorderableDragStartListener(
-                                  index: index,
-                                  child: const Padding(
-                                    padding: EdgeInsets.only(left: 4),
-                                    child: Icon(Icons.drag_handle),
-                                  ),
-                                ),
-                              ],
-                            )
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.delete),
+                            onPressed: () => _removeTodo(todo),
+                          ),
+                          ReorderableDragStartListener(
+                            index: index,
+                            child: const Padding(
+                              padding: EdgeInsets.only(left: 4),
+                              child: Icon(Icons.drag_handle),
+                            ),
+                          ),
+                        ],
+                      )
                           : null,
                     ),
                   );
@@ -1790,9 +2458,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       barrierDismissible: true,
       builder: (BuildContext context) {
         final FixedExtentScrollController hourController =
-            FixedExtentScrollController(initialItem: initialHour);
+        FixedExtentScrollController(initialItem: initialHour);
         final FixedExtentScrollController minuteController =
-            FixedExtentScrollController(initialItem: initialMinute);
+        FixedExtentScrollController(initialItem: initialMinute);
 
         return StatefulBuilder(
           builder: (context, setDialogState) {
@@ -1951,17 +2619,17 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                                           child: Center(
                                             child: Container(
                                               padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 8,
-                                                  ),
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            8,
-                                                          ),
-                                                    )
+                                                borderRadius:
+                                                BorderRadius.circular(
+                                                  8,
+                                                ),
+                                              )
                                                   : null,
                                               child: Text(
                                                 hour,
@@ -2036,17 +2704,17 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                                           child: Center(
                                             child: Container(
                                               padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 8,
-                                                  ),
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            8,
-                                                          ),
-                                                    )
+                                                borderRadius:
+                                                BorderRadius.circular(
+                                                  8,
+                                                ),
+                                              )
                                                   : null,
                                               child: Text(
                                                 minute,
