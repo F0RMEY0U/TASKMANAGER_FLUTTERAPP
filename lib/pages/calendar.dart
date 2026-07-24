@@ -3,14 +3,15 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import '../classes/event.dart';
+import '../classes/events/eventcreate.dart';
 import '../classes/task.dart';
 import '../classes/taskmanager.dart';
 import '../classes/eventmanager.dart';
+import '../classes/tasks/taskcreate.dart';
 import '../generated/l10n.dart';
 import '../services/remote_backend_service.dart';
 import 'events.dart';
 import 'shared_task_details_page.dart';
-import 'tasks.dart';
 import '../classes/notif_strings.dart';
 import '../widgets/task_card.dart';
 import '../widgets/event_card.dart';
@@ -358,9 +359,8 @@ class _CalendarPageState extends State<CalendarPage> {
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                       letterSpacing: 0.5,
-                      // Weekends (Sat=5, Sun=6) in accent colour
                       color: i >= 5
-                          ? colorScheme.primary.withOpacity(0.65)
+                          ? colorScheme.primary.withValues(alpha: .65)
                           : colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -372,7 +372,7 @@ class _CalendarPageState extends State<CalendarPage> {
           Divider(
             height: 1,
             thickness: 1,
-            color: colorScheme.outlineVariant.withOpacity(0.4),
+            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
           ),
         ],
       ),
@@ -495,7 +495,7 @@ class _CalendarPageState extends State<CalendarPage> {
           color: bgColor,
           boxShadow: [
             BoxShadow(
-              color: bgColor.withOpacity(0.35),
+              color: bgColor.withValues(alpha: .35),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -555,7 +555,7 @@ class _NavButton extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: colorScheme.surfaceVariant,
+          color: colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
@@ -687,13 +687,13 @@ class _StripedChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textColor =
-    Theme.of(context).colorScheme.onSurface.withOpacity(0.82);
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: .82);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
       height: 16,
       decoration: BoxDecoration(
-        color: accent.withOpacity(0.11),
+        color: accent.withValues(alpha: .11),
         borderRadius: BorderRadius.circular(3),
       ),
       child: Row(
@@ -858,7 +858,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
         color: colorScheme.primary,
         boxShadow: [
           BoxShadow(
-            color: colorScheme.primary.withOpacity(0.45),
+            color: colorScheme.primary.withValues(alpha: .45),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -872,7 +872,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: colorScheme.onPrimary.withOpacity(0.72),
+              color: colorScheme.onPrimary.withValues(alpha: .72),
               letterSpacing: 2.5,
             ),
           ),
@@ -892,7 +892,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: colorScheme.onPrimary.withOpacity(0.62),
+              color: colorScheme.onPrimary.withValues(alpha: .62),
               letterSpacing: 0.5,
             ),
           ),
@@ -914,7 +914,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.14),
+            color: Colors.black.withValues(alpha: .14),
             blurRadius: 30,
             offset: const Offset(0, 10),
           ),
@@ -994,7 +994,7 @@ class _SectionHeader extends StatelessWidget {
           width: 26,
           height: 26,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.12),
+            color: color.withValues(alpha: .12),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, size: 14, color: color),
@@ -1027,7 +1027,7 @@ class _RemoteTaskCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceVariant.withOpacity(0.5),
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: .5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: InkWell(
@@ -1045,7 +1045,7 @@ class _RemoteTaskCard extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: colorScheme.secondary.withOpacity(0.12),
+                  color: colorScheme.secondary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
@@ -1066,7 +1066,7 @@ class _RemoteTaskCard extends StatelessWidget {
               Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 13,
-                color: colorScheme.onSurfaceVariant.withOpacity(0.55),
+                color: colorScheme.onSurfaceVariant.withValues(alpha: .55),
               ),
             ],
           ),

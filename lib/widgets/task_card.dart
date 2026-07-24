@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../classes/task.dart';
-import '../pages/tasks.dart';
+import '../classes/tasks/taskdetails.dart';
 
 class TaskCard extends StatelessWidget {
   final Task task;
