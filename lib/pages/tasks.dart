@@ -98,7 +98,7 @@ void showDeleteConfirmationDialog(
                         decoration: BoxDecoration(
                           color: deleteAllSeries
                               ? CupertinoColors.destructiveRed
-                              .withOpacity(0.15)
+                              .withValues(alpha: 0.15)
                               : CupertinoColors.systemGrey5.resolveFrom(context),
                           borderRadius: BorderRadius.circular(10),
                         ),
