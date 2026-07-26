@@ -207,7 +207,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     final scheme = theme.colorScheme;
 
     return Scaffold(
-      // Используем чистый фон из тем без градиента
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: CustomScrollView(
@@ -220,7 +219,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Кнопка настроек
                     Align(
                       alignment: Alignment.topRight,
                       child: IconButton.filledTonal(
@@ -228,22 +226,17 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                         tooltip: S.of(context).settings,
                         icon: const Icon(Icons.settings_outlined),
                         style: IconButton.styleFrom(
-                          // Адаптивный фон: в светлой теме будет легкий коричневый, в темной - синеватый
                           backgroundColor: scheme.primary.withValues(alpha: 0.1),
                           foregroundColor: scheme.primary,
                         ),
                       ),
                     ),
-
-                    // Заголовок
                     Text(
                       S.of(context).profileSetup,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontSize: 28,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.5,
-                        // В AppThemes для titleLarge уже задан 0xFF4D4135
-                        // В темной теме он автоматически станет светлым.
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -252,28 +245,21 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                           ? S.of(context).createAccountSubtitle
                           : S.of(context).signInSubtitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        // Смягчаем цвет текста через прозрачность
                         color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
                       ),
                     ),
                     const SizedBox(height: 32),
-
-                    // Ошибка Firebase
                     if (!_firebaseReady)
                       _buildFirebaseError(theme, scheme),
-
-                    // Основная форма
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        // cardColor: в светлой 0xFFFFFFFF, в темной - темный графит
                         color: theme.cardColor,
                         borderRadius: BorderRadius.circular(32),
                         border: Border.all(color: Colors.white),
                         boxShadow: [
                           BoxShadow(
-                            // Используем системный shadowColor вместо фиксированного коричневого
                             color: theme.shadowColor.withValues(alpha: 0.08),
                             blurRadius: 30,
                             offset: const Offset(0, 12),
@@ -282,7 +268,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                       ),
                       child: Column(
                         children: [
-                          // Переключатель Регистрация/Вход
                           SegmentedButton<bool>(
                             style: SegmentedButton.styleFrom(
                               selectedBackgroundColor: scheme.primary,
@@ -305,8 +290,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                             onSelectionChanged: (val) => setState(() => _isRegisterMode = val.first),
                           ),
                           const SizedBox(height: 24),
-
-                          // Поля ввода
                           if (_isRegisterMode) ...[
                             _buildField(
                               controller: _nameController,
@@ -349,8 +332,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                           ],
 
                           const SizedBox(height: 24),
-
-                          // Кнопка подтверждения
                           SizedBox(
                             width: double.infinity,
                             height: 56,
@@ -380,8 +361,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                           const SizedBox(height: 20),
                           _buildDivider(theme, scheme, S.of(context).or),
                           const SizedBox(height: 20),
-
-                          // Google Auth
                           SizedBox(
                             width: double.infinity,
                             height: 56,
@@ -390,7 +369,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                               icon: const Icon(Icons.g_mobiledata_rounded, size: 30),
                               label: Text(S.of(context).continueGoogle),
                               style: OutlinedButton.styleFrom(
-                                // Используем outline для границ (адаптивный серый)
                                 side: BorderSide(color: scheme.outline.withValues(alpha: 0.3)),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                                 foregroundColor: theme.textTheme.bodyLarge?.color,
@@ -428,7 +406,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
         hintText: hint,
         prefixIcon: Icon(icon, color: scheme.primary, size: 22),
         filled: true,
-        // В темной теме фон поля будет чуть светлее карточки, в светлой - нежно-бежевый
         fillColor: scheme.primary.withValues(alpha: 0.06),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),

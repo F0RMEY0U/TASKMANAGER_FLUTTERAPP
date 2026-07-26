@@ -2016,6 +2016,126 @@ class S {
   String get carousel {
     return Intl.message('Carousel', name: 'carousel', desc: '', args: []);
   }
+
+  /// `Set password`
+  String get setPassword {
+    return Intl.message(
+      'Set password',
+      name: 'setPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a strong password to protect your account`
+  String get strongPass {
+    return Intl.message(
+      'Choose a strong password to protect your account',
+      name: 'strongPass',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Passwords do not match`
+  String get notMatchPass {
+    return Intl.message(
+      'Passwords do not match',
+      name: 'notMatchPass',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Weak`
+  String get weak {
+    return Intl.message('Weak', name: 'weak', desc: '', args: []);
+  }
+
+  /// `Medium`
+  String get medium {
+    return Intl.message('Medium', name: 'medium', desc: '', args: []);
+  }
+
+  /// `Good`
+  String get good {
+    return Intl.message('Good', name: 'good', desc: '', args: []);
+  }
+
+  /// `Strong`
+  String get strong {
+    return Intl.message('Strong', name: 'strong', desc: '', args: []);
+  }
+
+  /// `Show`
+  String get show {
+    return Intl.message('Show', name: 'show', desc: '', args: []);
+  }
+
+  /// `Hide`
+  String get hide {
+    return Intl.message('Hide', name: 'hide', desc: '', args: []);
+  }
+
+  /// `Password has been added to this account.`
+  String get addPass {
+    return Intl.message(
+      'Password has been added to this account.',
+      name: 'addPass',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Email/password sign-in is not enabled yet.`
+  String get notEnabled {
+    return Intl.message(
+      'Email/password sign-in is not enabled yet.',
+      name: 'notEnabled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This email is already connected to another account.`
+  String get alreadyInUse {
+    return Intl.message(
+      'This email is already connected to another account.',
+      name: 'alreadyInUse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A password is already set for this account.`
+  String get passSet {
+    return Intl.message(
+      'A password is already set for this account.',
+      name: 'passSet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a stronger password.`
+  String get weakPass {
+    return Intl.message(
+      'Choose a stronger password.',
+      name: 'weakPass',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use this account with email and password too.`
+  String get passAndEmail {
+    return Intl.message(
+      'Use this account with email and password too.',
+      name: 'passAndEmail',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -91,6 +91,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "addNotesPlaceholder": MessageLookupByLibrary.simpleMessage(
       "Добавьте заметки к задаче",
     ),
+    "addPass": MessageLookupByLibrary.simpleMessage(
+      "Пароль добавлен к этому аккаунту.",
+    ),
     "addTask": MessageLookupByLibrary.simpleMessage("Добавить задачу"),
     "addTaskErr": MessageLookupByLibrary.simpleMessage(
       "Невозможно создать задачу",
@@ -100,6 +103,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "addTodo": MessageLookupByLibrary.simpleMessage("Добавить"),
     "allEvents": MessageLookupByLibrary.simpleMessage("Все события"),
+    "alreadyInUse": MessageLookupByLibrary.simpleMessage(
+      "Этот email уже привязан к другому аккаунту.",
+    ),
     "analyticsTitle": MessageLookupByLibrary.simpleMessage("Аналитика"),
     "appLanguage": MessageLookupByLibrary.simpleMessage("Язык приложения"),
     "appearance": MessageLookupByLibrary.simpleMessage("Вид"),
@@ -242,10 +248,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "friday": MessageLookupByLibrary.simpleMessage("Пт"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("П"),
     "friends": MessageLookupByLibrary.simpleMessage("Друзья"),
+    "good": MessageLookupByLibrary.simpleMessage("Хороший"),
     "grid": MessageLookupByLibrary.simpleMessage("Сетка"),
     "helper": MessageLookupByLibrary.simpleMessage(
       "Это имя будет показано в профиле и аналитике.",
     ),
+    "hide": MessageLookupByLibrary.simpleMessage("Спрятать"),
     "hour": MessageLookupByLibrary.simpleMessage("час"),
     "hours": MessageLookupByLibrary.simpleMessage("часа"),
     "hours_plural": MessageLookupByLibrary.simpleMessage("часов"),
@@ -267,6 +275,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Отметить выполненной",
     ),
     "may": MessageLookupByLibrary.simpleMessage("мая"),
+    "medium": MessageLookupByLibrary.simpleMessage("Средний"),
     "monday": MessageLookupByLibrary.simpleMessage("Пн"),
     "mondayOneLetter": MessageLookupByLibrary.simpleMessage("П"),
     "monthly": MessageLookupByLibrary.simpleMessage("Ежемесячно"),
@@ -298,6 +307,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "noRepeatLabel": MessageLookupByLibrary.simpleMessage("Не повторять"),
     "noShared": MessageLookupByLibrary.simpleMessage("Нет общих задач."),
     "noTasks": MessageLookupByLibrary.simpleMessage("Нет задач"),
+    "notEnabled": MessageLookupByLibrary.simpleMessage(
+      "Вход по email и паролю пока не включен.",
+    ),
+    "notMatchPass": MessageLookupByLibrary.simpleMessage("Пароли не совпадают"),
     "notes": MessageLookupByLibrary.simpleMessage("Заметки"),
     "notif_days": MessageLookupByLibrary.simpleMessage("дней"),
     "notif_hours": MessageLookupByLibrary.simpleMessage("часов"),
@@ -349,6 +362,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "overdueBy": m1,
     "owner": MessageLookupByLibrary.simpleMessage("Владелец"),
     "ownerLabel": m2,
+    "passAndEmail": MessageLookupByLibrary.simpleMessage(
+      "Входите в этот аккаунт также через email и пароль.",
+    ),
+    "passSet": MessageLookupByLibrary.simpleMessage(
+      "Для этого аккаунта уже установлен пароль.",
+    ),
     "password": MessageLookupByLibrary.simpleMessage("Пароль (мин.8)"),
     "passwordSignIn": MessageLookupByLibrary.simpleMessage("Пароль"),
     "patreon": MessageLookupByLibrary.simpleMessage("Патреон"),
@@ -401,6 +420,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectTime": MessageLookupByLibrary.simpleMessage("Выберите время"),
     "september": MessageLookupByLibrary.simpleMessage("сентября"),
+    "setPassword": MessageLookupByLibrary.simpleMessage("Установить пароль"),
     "settings": MessageLookupByLibrary.simpleMessage("Настройки"),
     "sharedTaskAppear": MessageLookupByLibrary.simpleMessage(
       "Статистика совместных задач отобразится здесь после того, как вы подключите этот профиль к социальным сетям.",
@@ -412,6 +432,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sharedWorkspaceSub": MessageLookupByLibrary.simpleMessage(
       "Совместные задачи, общие ответственные и живой статус выполнения.",
     ),
+    "show": MessageLookupByLibrary.simpleMessage("Показать"),
     "signIn": MessageLookupByLibrary.simpleMessage("Войти"),
     "signInAccount": MessageLookupByLibrary.simpleMessage("Войти в аккаунт"),
     "signInSubtitle": MessageLookupByLibrary.simpleMessage(
@@ -421,6 +442,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "snackFriend": m16,
     "specifiedTimes": MessageLookupByLibrary.simpleMessage(
       "Заданное количество раз",
+    ),
+    "strong": MessageLookupByLibrary.simpleMessage("Отличный"),
+    "strongPass": MessageLookupByLibrary.simpleMessage(
+      "Придумайте надёжный пароль для защиты аккаунта",
     ),
     "subtitleProfile": MessageLookupByLibrary.simpleMessage(
       "Выберите имя для профиля. Фото и стиль можно будет поменять позже в самом профиле.",
@@ -459,6 +484,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewOnly": MessageLookupByLibrary.simpleMessage("Просмотр"),
     "visibleShared": MessageLookupByLibrary.simpleMessage("Ваши общие задачи"),
     "watchAd": MessageLookupByLibrary.simpleMessage("Реклама"),
+    "weak": MessageLookupByLibrary.simpleMessage("Слабый"),
+    "weakPass": MessageLookupByLibrary.simpleMessage(
+      "Выберите более надежный пароль.",
+    ),
     "wednesday": MessageLookupByLibrary.simpleMessage("Ср"),
     "wednesdayOneLetter": MessageLookupByLibrary.simpleMessage("С"),
     "weekly": MessageLookupByLibrary.simpleMessage("Еженедельно"),

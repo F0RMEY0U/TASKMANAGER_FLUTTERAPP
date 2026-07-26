@@ -226,10 +226,7 @@ class _MyAppState extends State<MyApp> {
 }
 
 class AppEntryPage extends StatefulWidget {
-  const AppEntryPage({
-    super.key,
-    this.firebaseInitializationError,
-  });
+  const AppEntryPage({super.key, this.firebaseInitializationError});
 
   final String? firebaseInitializationError;
 
@@ -264,8 +261,8 @@ class _AppEntryPageState extends State<AppEntryPage> {
         return;
       }
 
-      final restored =
-          await AccountSyncService.instance.bootstrapFromFirebaseSession(context);
+      final restored = await AccountSyncService.instance
+          .bootstrapFromFirebaseSession(context);
 
       if (!mounted) {
         return;
@@ -323,11 +320,12 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final RemoteBackendService _remoteService = RemoteBackendService.instance;
   int _selectedIndex = 0;
   StreamSubscription<bool>? _taskSyncSubscription;
   StreamSubscription<bool>? _eventSyncSubscription;
+  Timer? _accountSyncRetryTimer;
 
   final List<Widget> _pages = [
     const TaskListPage(),
@@ -339,20 +337,27 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _remoteService.revision.addListener(_handleRemoteRevision);
     _taskSyncSubscription = TaskManager().onChange.listen((_) {
       if (!mounted) {
         return;
       }
-      unawaited(_syncAccountState());
+      unawaited(_syncAccountState(markLocalDirty: true));
     });
     _eventSyncSubscription = EventManager().onChange.listen((_) {
       if (!mounted) {
         return;
       }
-      unawaited(_syncAccountState());
+      unawaited(_syncAccountState(markLocalDirty: true));
     });
     ProfileService.revision.addListener(_handleProfileRevision);
+    _accountSyncRetryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(_syncAccountState());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
@@ -364,11 +369,20 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _remoteService.revision.removeListener(_handleRemoteRevision);
     _taskSyncSubscription?.cancel();
     _eventSyncSubscription?.cancel();
+    _accountSyncRetryTimer?.cancel();
     ProfileService.revision.removeListener(_handleProfileRevision);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(_syncAccountState());
+    }
   }
 
   void _handleRemoteRevision() {
@@ -382,7 +396,7 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) {
       return;
     }
-    unawaited(_syncAccountState());
+    unawaited(_syncAccountState(markLocalDirty: true));
   }
 
   Future<void> _syncSharedTaskNotifications() async {
@@ -390,16 +404,15 @@ class _HomePageState extends State<HomePage> {
       await SharedTaskNotificationService.instance.syncForCurrentProfile(
         strings: NotificationStrings.from(context),
       );
-    } catch (_) {
-
-    }
+    } catch (_) {}
   }
 
-  Future<void> _syncAccountState() async {
+  Future<void> _syncAccountState({bool markLocalDirty = false}) async {
     try {
-      await AccountSyncService.instance.pushLocalState();
-    } catch (_) {
-    }
+      await AccountSyncService.instance.syncLocalState(
+        markLocalDirty: markLocalDirty,
+      );
+    } catch (_) {}
   }
 
   void _onItemTapped(int index) {

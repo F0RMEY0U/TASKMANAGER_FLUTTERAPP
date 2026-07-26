@@ -14,6 +14,16 @@ class FirebaseAuthService {
 
   bool get isSignedIn => currentUser != null;
 
+  bool get currentUserHasPasswordProvider =>
+      currentUser?.providerData.any((info) => info.providerId == 'password') ??
+      false;
+
+  bool get currentUserCanSetPassword {
+    final user = currentUser;
+    final email = user?.email?.trim() ?? '';
+    return user != null && email.isNotEmpty && !currentUserHasPasswordProvider;
+  }
+
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
   Future<User> createAccountWithEmail({
@@ -114,6 +124,34 @@ class FirebaseAuthService {
       );
     }
     return token;
+  }
+
+  Future<void> setPasswordForCurrentUser({required String password}) async {
+    final user = currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'no-current-user',
+        message: 'No Firebase user is currently signed in.',
+      );
+    }
+
+    final email = user.email?.trim();
+    if (email == null || email.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'missing-email',
+        message: 'The current user does not have an email address.',
+      );
+    }
+
+    final credential = EmailAuthProvider.credential(
+      email: email,
+      password: password,
+    );
+
+    // This operation only adds the email/password provider. Changing an
+    // existing password is a separate sensitive flow that requires
+    // re-authentication, so never fall back to updatePassword here.
+    await user.linkWithCredential(credential);
   }
 
   Future<void> signOut() async {

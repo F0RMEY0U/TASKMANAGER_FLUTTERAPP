@@ -276,5 +276,20 @@
   "account": "Account",
   "grid": "Grid",
   "list": "List",
-  "carousel": "Carousel"
+  "carousel": "Carousel",
+  "setPassword": "Set password",
+  "strongPass": "Choose a strong password to protect your account",
+  "notMatchPass": "Passwords do not match",
+  "weak": "Weak",
+  "medium": "Medium",
+  "good": "Good",
+  "strong": "Strong",
+  "show": "Show",
+  "hide": "Hide",
+  "addPass": "Password has been added to this account.",
+  "notEnabled": "Email/password sign-in is not enabled yet.",
+  "alreadyInUse": "This email is already connected to another account.",
+  "passSet": "A password is already set for this account.",
+  "weakPass": "Choose a stronger password.",
+  "passAndEmail": "Use this account with email and password too."
 }

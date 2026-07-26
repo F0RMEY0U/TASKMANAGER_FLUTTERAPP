@@ -121,19 +121,11 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-
-    // Дефолтный фоновый цвет, если у пользователя не выбран стиль (noColor)
     final int profileColorValue = _profile?.backgroundColorValue ?? 0;
-
-    // isNoColor: значение 0 — это sentinel «без цвета» (Color(0x00000000)).
-    // Сравнение с theme.cardColor убрано — оно давало ложный результат
-    // при смене темы, так как cardColor меняется вместе с темой.
     final bool isNoColor = profileColorValue == 0;
 
-    // Базовый цвет для градиента (если цвет есть)
     final backgroundColor = Color(isNoColor ? 0xFFE9E1F6 : profileColorValue);
 
-    // Определяем цвет текста в зависимости от режима
     final textColor = isNoColor
         ? cs.onSurface
         : (backgroundColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white);
@@ -164,9 +156,7 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(28),
-              // Если цвета нет — используем цвет карточки, иначе null (для работы градиента)
               color: isNoColor ? theme.cardColor : null,
-              // Добавляем рамку в режиме noColor, как в карточках аналитики
               border: isNoColor
                   ? Border.all(color: cs.outlineVariant.withValues(alpha: 0.35))
                   : null,

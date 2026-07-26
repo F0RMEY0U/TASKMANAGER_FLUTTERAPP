@@ -90,6 +90,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "addNotesPlaceholder": MessageLookupByLibrary.simpleMessage(
       "Add notes to the task",
     ),
+    "addPass": MessageLookupByLibrary.simpleMessage(
+      "Password has been added to this account.",
+    ),
     "addTask": MessageLookupByLibrary.simpleMessage("Add Task"),
     "addTaskErr": MessageLookupByLibrary.simpleMessage("Unable to create task"),
     "addTaskPastDate": MessageLookupByLibrary.simpleMessage(
@@ -97,6 +100,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "addTodo": MessageLookupByLibrary.simpleMessage("Add"),
     "allEvents": MessageLookupByLibrary.simpleMessage("All Events"),
+    "alreadyInUse": MessageLookupByLibrary.simpleMessage(
+      "This email is already connected to another account.",
+    ),
     "analyticsTitle": MessageLookupByLibrary.simpleMessage("Analytics"),
     "appLanguage": MessageLookupByLibrary.simpleMessage("Language"),
     "appearance": MessageLookupByLibrary.simpleMessage("Appearance"),
@@ -234,10 +240,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "friday": MessageLookupByLibrary.simpleMessage("Fri"),
     "fridayOneLetter": MessageLookupByLibrary.simpleMessage("F"),
     "friends": MessageLookupByLibrary.simpleMessage("Friends"),
+    "good": MessageLookupByLibrary.simpleMessage("Good"),
     "grid": MessageLookupByLibrary.simpleMessage("Grid"),
     "helper": MessageLookupByLibrary.simpleMessage(
       "This name will be shown in your profile and analytics.",
     ),
+    "hide": MessageLookupByLibrary.simpleMessage("Hide"),
     "hour": MessageLookupByLibrary.simpleMessage("hour"),
     "hours": MessageLookupByLibrary.simpleMessage("hours"),
     "hours_plural": MessageLookupByLibrary.simpleMessage("hours"),
@@ -261,6 +269,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mark as Completed",
     ),
     "may": MessageLookupByLibrary.simpleMessage("May"),
+    "medium": MessageLookupByLibrary.simpleMessage("Medium"),
     "monday": MessageLookupByLibrary.simpleMessage("Mon"),
     "mondayOneLetter": MessageLookupByLibrary.simpleMessage("M"),
     "monthly": MessageLookupByLibrary.simpleMessage("Monthly"),
@@ -290,6 +299,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "No shared tasks for this user.",
     ),
     "noTasks": MessageLookupByLibrary.simpleMessage("No tasks yet"),
+    "notEnabled": MessageLookupByLibrary.simpleMessage(
+      "Email/password sign-in is not enabled yet.",
+    ),
+    "notMatchPass": MessageLookupByLibrary.simpleMessage(
+      "Passwords do not match",
+    ),
     "notes": MessageLookupByLibrary.simpleMessage("Notes"),
     "notif_days": MessageLookupByLibrary.simpleMessage("days"),
     "notif_hours": MessageLookupByLibrary.simpleMessage("hours"),
@@ -339,6 +354,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "overdueBy": m1,
     "owner": MessageLookupByLibrary.simpleMessage("Owner"),
     "ownerLabel": m2,
+    "passAndEmail": MessageLookupByLibrary.simpleMessage(
+      "Use this account with email and password too.",
+    ),
+    "passSet": MessageLookupByLibrary.simpleMessage(
+      "A password is already set for this account.",
+    ),
     "password": MessageLookupByLibrary.simpleMessage("Password (min.8)"),
     "passwordSignIn": MessageLookupByLibrary.simpleMessage("Password"),
     "patreon": MessageLookupByLibrary.simpleMessage("Patreon"),
@@ -389,6 +410,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectTime": MessageLookupByLibrary.simpleMessage("Select time"),
     "september": MessageLookupByLibrary.simpleMessage("September"),
+    "setPassword": MessageLookupByLibrary.simpleMessage("Set password"),
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
     "sharedTaskAppear": MessageLookupByLibrary.simpleMessage(
       "Shared task stats appear here after you connect this profile to social features.",
@@ -398,6 +420,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sharedWorkspaceSub": MessageLookupByLibrary.simpleMessage(
       "Collaborative tasks, shared owners, and live todo progress.",
     ),
+    "show": MessageLookupByLibrary.simpleMessage("Show"),
     "signIn": MessageLookupByLibrary.simpleMessage("Sign in"),
     "signInAccount": MessageLookupByLibrary.simpleMessage("Sign in"),
     "signInSubtitle": MessageLookupByLibrary.simpleMessage(
@@ -407,6 +430,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "snackFriend": m16,
     "specifiedTimes": MessageLookupByLibrary.simpleMessage(
       "Specified number of times",
+    ),
+    "strong": MessageLookupByLibrary.simpleMessage("Strong"),
+    "strongPass": MessageLookupByLibrary.simpleMessage(
+      "Choose a strong password to protect your account",
     ),
     "subtitleProfile": MessageLookupByLibrary.simpleMessage(
       "Choose a name for your profile. You can update the photo and style later inside the profile page.",
@@ -443,6 +470,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Visible Shared Tasks",
     ),
     "watchAd": MessageLookupByLibrary.simpleMessage("Watch Ad"),
+    "weak": MessageLookupByLibrary.simpleMessage("Weak"),
+    "weakPass": MessageLookupByLibrary.simpleMessage(
+      "Choose a stronger password.",
+    ),
     "wednesday": MessageLookupByLibrary.simpleMessage("Wed"),
     "wednesdayOneLetter": MessageLookupByLibrary.simpleMessage("W"),
     "weekly": MessageLookupByLibrary.simpleMessage("Weekly"),

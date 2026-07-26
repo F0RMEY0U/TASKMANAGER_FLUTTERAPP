@@ -11,6 +11,7 @@ import '../classes/taskmanager.dart';
 import '../main.dart';
 import '../notifications/notifications.dart';
 import '../services/account_sync_service.dart';
+import '../services/firebase_auth_service.dart';
 import '../services/image_utils.dart';
 import '../services/profile_service.dart';
 import '../services/remote_backend_service.dart';
@@ -31,12 +32,8 @@ class _ST {
   static const double accentStripeR = 2;
 }
 
-
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({
-    super.key,
-    this.showAccountSection = true,
-  });
+  const SettingsPage({super.key, this.showAccountSection = true});
 
   final bool showAccountSection;
 
@@ -53,6 +50,8 @@ class _SettingsPageState extends State<SettingsPage> {
   String _selectedMinute = '00';
   bool _isDeletingProfile = false;
   bool _isSigningOut = false;
+  bool _isSettingPassword = false;
+  bool _canSetPassword = false;
   String? _profileId;
 
   RewardedAd? _rewardedAd;
@@ -101,21 +100,26 @@ class _SettingsPageState extends State<SettingsPage> {
         },
       );
 
-      _rewardedAd!.show(onUserEarnedReward: (ad, reward) {
-        debugPrint('Reward earned: ${reward.amount}');
-      });
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(S.of(context).adLoad)),
+      _rewardedAd!.show(
+        onUserEarnedReward: (ad, reward) {
+          debugPrint('Reward earned: ${reward.amount}');
+        },
       );
+    } else {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(S.of(context).adLoad)));
       if (!_isAdLoaded) _loadRewardedAd();
     }
   }
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    final currentUserId = await RemoteBackendService.instance.loadCurrentUserId();
+    final currentUserId = await RemoteBackendService.instance
+        .loadCurrentUserId();
     final normalizedProfileId = currentUserId?.trim();
+    final canSetPassword =
+        FirebaseAuthService.instance.currentUserCanSetPassword;
     if (!mounted) {
       return;
     }
@@ -133,6 +137,7 @@ class _SettingsPageState extends State<SettingsPage> {
       _profileId = normalizedProfileId == null || normalizedProfileId.isEmpty
           ? null
           : normalizedProfileId;
+      _canSetPassword = canSetPassword;
     });
   }
 
@@ -171,10 +176,13 @@ class _SettingsPageState extends State<SettingsPage> {
             child: AlertDialog(
               backgroundColor: _darkMode
                   ? theme.dialogTheme.backgroundColor ??
-                  theme.colorScheme.surface
+                        theme.colorScheme.surface
                   : theme.cardColor,
               scrollable: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 24.0,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(28),
               ),
@@ -183,7 +191,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer.withValues(alpha: 0.5),
+                      color: colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -254,8 +264,8 @@ class _SettingsPageState extends State<SettingsPage> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-            color: theme.dividerColor.withValues(alpha: 0.1),
-            width: 1
+          color: theme.dividerColor.withValues(alpha: 0.1),
+          width: 1,
         ),
       ),
       child: InkWell(
@@ -272,11 +282,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   color: color.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 24,
-                ),
+                child: Icon(icon, color: color, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -301,7 +307,9 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               Icon(
                 Icons.chevron_right_rounded,
-                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.5,
+                ),
               ),
             ],
           ),
@@ -320,9 +328,11 @@ class _SettingsPageState extends State<SettingsPage> {
       barrierDismissible: true,
       builder: (BuildContext context) {
         final FixedExtentScrollController hourController =
-        FixedExtentScrollController(initialItem: int.parse(_selectedHour));
+            FixedExtentScrollController(initialItem: int.parse(_selectedHour));
         final FixedExtentScrollController minuteController =
-        FixedExtentScrollController(initialItem: int.parse(_selectedMinute));
+            FixedExtentScrollController(
+              initialItem: int.parse(_selectedMinute),
+            );
 
         return StatefulBuilder(
           builder: (context, setDialogState) {
@@ -349,8 +359,12 @@ class _SettingsPageState extends State<SettingsPage> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                            Theme.of(context).primaryColor.withValues(alpha: 0.05),
+                            Theme.of(
+                              context,
+                            ).primaryColor.withValues(alpha: 0.1),
+                            Theme.of(
+                              context,
+                            ).primaryColor.withValues(alpha: 0.05),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -365,10 +379,15 @@ class _SettingsPageState extends State<SettingsPage> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                              color: Theme.of(
+                                context,
+                              ).primaryColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.schedule_outlined, size: 24),
+                            child: const Icon(
+                              Icons.schedule_outlined,
+                              size: 24,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -388,7 +407,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         ],
                       ),
                     ),
-                    // Контент с барабанами выбора времени
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
@@ -396,29 +414,38 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       child: Stack(
                         children: [
-                          // Центральный маркер выделения строки
                           Positioned.fill(
                             child: Center(
                               child: Container(
                                 height: 60,
-                                margin: const EdgeInsets.symmetric(horizontal: 16),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      Theme.of(context).primaryColor.withValues(alpha: 0.08),
-                                      Theme.of(context).primaryColor.withValues(alpha: 0.12),
+                                      Theme.of(
+                                        context,
+                                      ).primaryColor.withValues(alpha: 0.08),
+                                      Theme.of(
+                                        context,
+                                      ).primaryColor.withValues(alpha: 0.12),
                                     ],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                   ),
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
-                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.2),
+                                    color: Theme.of(
+                                      context,
+                                    ).primaryColor.withValues(alpha: 0.2),
                                     width: 1.5,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                                      color: Theme.of(
+                                        context,
+                                      ).primaryColor.withValues(alpha: 0.1),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -431,7 +458,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             height: 320,
                             child: Row(
                               children: [
-                                // Барабан часов
                                 Expanded(
                                   child: ListWheelScrollView.useDelegate(
                                     controller: hourController,
@@ -443,38 +469,50 @@ class _SettingsPageState extends State<SettingsPage> {
                                     onSelectedItemChanged: (index) {
                                       HapticFeedback.selectionClick();
                                       setDialogState(() {
-                                        _selectedHour = (index % 24).toString().padLeft(2, '0');
+                                        _selectedHour = (index % 24)
+                                            .toString()
+                                            .padLeft(2, '0');
                                       });
                                     },
-                                    childDelegate: ListWheelChildLoopingListDelegate(
-                                      children: List.generate(24, (index) {
-                                        final hour = index.toString().padLeft(2, '0');
-                                        final isSelected = hour == _selectedHour;
-                                        return AnimatedContainer(
-                                          duration: const Duration(milliseconds: 200),
-                                          curve: Curves.easeOut,
-                                          child: Center(
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
+                                    childDelegate:
+                                        ListWheelChildLoopingListDelegate(
+                                          children: List.generate(24, (index) {
+                                            final hour = index
+                                                .toString()
+                                                .padLeft(2, '0');
+                                            final isSelected =
+                                                hour == _selectedHour;
+                                            return AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 200,
                                               ),
-                                              child: Text(
-                                                hour,
-                                                style: TextStyle(
-                                                  fontSize: isSelected ? 26 : 22,
-                                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                                  letterSpacing: 0.5,
+                                              curve: Curves.easeOut,
+                                              child: Center(
+                                                child: Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 12,
+                                                        vertical: 8,
+                                                      ),
+                                                  child: Text(
+                                                    hour,
+                                                    style: TextStyle(
+                                                      fontSize: isSelected
+                                                          ? 26
+                                                          : 22,
+                                                      fontWeight: isSelected
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
+                                                      letterSpacing: 0.5,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                          ),
-                                        );
-                                      }),
-                                    ),
+                                            );
+                                          }),
+                                        ),
                                   ),
                                 ),
-                                // Разделитель ":"
                                 SizedBox(
                                   width: 50,
                                   child: Center(
@@ -490,7 +528,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ),
                                   ),
                                 ),
-                                // Барабан минут
                                 Expanded(
                                   child: ListWheelScrollView.useDelegate(
                                     controller: minuteController,
@@ -502,35 +539,48 @@ class _SettingsPageState extends State<SettingsPage> {
                                     onSelectedItemChanged: (index) {
                                       HapticFeedback.selectionClick();
                                       setDialogState(() {
-                                        _selectedMinute = (index % 60).toString().padLeft(2, '0');
+                                        _selectedMinute = (index % 60)
+                                            .toString()
+                                            .padLeft(2, '0');
                                       });
                                     },
-                                    childDelegate: ListWheelChildLoopingListDelegate(
-                                      children: List.generate(60, (index) {
-                                        final minute = index.toString().padLeft(2, '0');
-                                        final isSelected = minute == _selectedMinute;
-                                        return AnimatedContainer(
-                                          duration: const Duration(milliseconds: 200),
-                                          curve: Curves.easeOut,
-                                          child: Center(
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
+                                    childDelegate:
+                                        ListWheelChildLoopingListDelegate(
+                                          children: List.generate(60, (index) {
+                                            final minute = index
+                                                .toString()
+                                                .padLeft(2, '0');
+                                            final isSelected =
+                                                minute == _selectedMinute;
+                                            return AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 200,
                                               ),
-                                              child: Text(
-                                                minute,
-                                                style: TextStyle(
-                                                  fontSize: isSelected ? 26 : 22,
-                                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                                  letterSpacing: 0.5,
+                                              curve: Curves.easeOut,
+                                              child: Center(
+                                                child: Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 12,
+                                                        vertical: 8,
+                                                      ),
+                                                  child: Text(
+                                                    minute,
+                                                    style: TextStyle(
+                                                      fontSize: isSelected
+                                                          ? 26
+                                                          : 22,
+                                                      fontWeight: isSelected
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
+                                                      letterSpacing: 0.5,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                          ),
-                                        );
-                                      }),
-                                    ),
+                                            );
+                                          }),
+                                        ),
                                   ),
                                 ),
                               ],
@@ -539,13 +589,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         ],
                       ),
                     ),
-                    // Кнопки управления (Нижняя часть)
                     Container(
                       padding: const EdgeInsets.all(24),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // Кнопка Отмена
                           TextButton(
                             onPressed: () {
                               HapticFeedback.lightImpact();
@@ -559,7 +607,9 @@ class _SettingsPageState extends State<SettingsPage> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 side: BorderSide(
-                                  color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                                  color: Theme.of(
+                                    context,
+                                  ).dividerColor.withValues(alpha: 0.3),
                                 ),
                               ),
                             ),
@@ -577,13 +627,14 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ),
                           const SizedBox(width: 16),
-                          // Кнопка Готово (с градиентом)
                           Container(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
                                   Theme.of(context).primaryColor,
-                                  Theme.of(context).primaryColor.withValues(alpha: 0.8),
+                                  Theme.of(
+                                    context,
+                                  ).primaryColor.withValues(alpha: 0.8),
                                 ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
@@ -591,7 +642,9 @@ class _SettingsPageState extends State<SettingsPage> {
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                  color: Theme.of(
+                                    context,
+                                  ).primaryColor.withValues(alpha: 0.3),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -612,7 +665,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                   }
                                   _saveSettings().then((_) {
                                     if (_autoTheme && context.mounted) {
-                                      context.read<ThemeBloc>().add(LoadTheme());
+                                      context.read<ThemeBloc>().add(
+                                        LoadTheme(),
+                                      );
                                     }
                                   });
                                 });
@@ -696,9 +751,85 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(S.of(context).idCopied)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(S.of(context).idCopied)));
+  }
+
+
+  Future<void> _showSetPasswordDialog() async {
+    if (_isSettingPassword) {
+      return;
+    }
+
+    final newPassword = await showSetPasswordDialog(context);
+
+    if (!mounted || newPassword == null) {
+      return;
+    }
+
+    setState(() {
+      _isSettingPassword = true;
+    });
+
+    try {
+      await FirebaseAuthService.instance.setPasswordForCurrentUser(
+        password: newPassword,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _canSetPassword = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            S.of(context).addPass,
+          ),
+        ),
+      );
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      final message = _setPasswordErrorMessage(error);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.red.shade600),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$error'), backgroundColor: Colors.red.shade600),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSettingPassword = false;
+        });
+      }
+    }
+  }
+
+  String _setPasswordErrorMessage(FirebaseAuthException error) {
+    switch (error.code) {
+      case 'requires-recent-login':
+        return S.of(context).securityPurpose;
+      case 'operation-not-allowed':
+        return S.of(context).notEnabled;
+      case 'credential-already-in-use':
+      case 'email-already-in-use':
+        return S.of(context).alreadyInUse;
+      case 'provider-already-linked':
+        return S.of(context).passSet;
+      case 'weak-password':
+        return S.of(context).weakPass;
+      default:
+        return error.message ?? '$error';
+    }
   }
 
   Future<void> _confirmDeleteProfile() async {
@@ -782,9 +913,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   child: Text(
                     S.of(context).deleteSubtitle,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      height: 1.5,
-                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -862,9 +991,7 @@ class _SettingsPageState extends State<SettingsPage> {
         await user.delete();
       }
 
-      await AccountSyncService.instance.signOut(
-        clearLocalState: false,
-      );
+      await AccountSyncService.instance.signOut(clearLocalState: false);
 
       await TaskManager().clearAllTasks();
       await EventManager().clearAllEvents();
@@ -878,7 +1005,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const AppEntryPage()),
-            (route) => false,
+        (route) => false,
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -900,10 +1027,7 @@ class _SettingsPageState extends State<SettingsPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$error'),
-          backgroundColor: Colors.red.shade600,
-        ),
+        SnackBar(content: Text('$error'), backgroundColor: Colors.red.shade600),
       );
     } finally {
       if (mounted) {
@@ -934,7 +1058,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const AppEntryPage()),
-            (route) => false,
+        (route) => false,
       );
     } catch (error) {
       if (!mounted) {
@@ -942,10 +1066,7 @@ class _SettingsPageState extends State<SettingsPage> {
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$error'),
-          backgroundColor: Colors.red.shade600,
-        ),
+        SnackBar(content: Text('$error'), backgroundColor: Colors.red.shade600),
       );
     } finally {
       if (mounted) {
@@ -966,8 +1087,12 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: AppBar(
         title: Column(
           children: [
-            Text(S.of(context).settings,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              S.of(context).settings,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -1005,14 +1130,14 @@ class _SettingsPageState extends State<SettingsPage> {
                           value: state.isDarkMode,
                           onChanged: !_autoTheme
                               ? (bool value) {
-                            context
-                                .read<ThemeBloc>()
-                                .add(ToggleTheme(isDarkMode: value));
-                            setState(() {
-                              _darkMode = value;
-                              _saveSettings();
-                            });
-                          }
+                                  context.read<ThemeBloc>().add(
+                                    ToggleTheme(isDarkMode: value),
+                                  );
+                                  setState(() {
+                                    _darkMode = value;
+                                    _saveSettings();
+                                  });
+                                }
                               : null,
                         ),
                       ),
@@ -1028,9 +1153,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               _autoTheme = value;
                               _saveSettings().then((_) {
                                 if (context.mounted) {
-                                  context
-                                      .read<ThemeBloc>()
-                                      .add(LoadTheme());
+                                  context.read<ThemeBloc>().add(LoadTheme());
                                 }
                               });
                             });
@@ -1042,14 +1165,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         curve: Curves.easeInOut,
                         child: _autoTheme
                             ? _AutoThemeSchedule(
-                          startTime: _startTime,
-                          endTime: _endTime,
-                          onStartTap: () =>
-                              _selectTime(context, true),
-                          onEndTap: () =>
-                              _selectTime(context, false),
-                          primaryColor: primary,
-                        )
+                                startTime: _startTime,
+                                endTime: _endTime,
+                                onStartTap: () => _selectTime(context, true),
+                                onEndTap: () => _selectTime(context, false),
+                                primaryColor: primary,
+                              )
                             : const SizedBox.shrink(),
                       ),
                       _Divider(),
@@ -1068,8 +1189,11 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Icon(Icons.chevron_right_rounded,
-                                size: 20, color: cs.onSurfaceVariant),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: cs.onSurfaceVariant,
+                            ),
                           ],
                         ),
                         onTap: () => showLanguageSelectionDialog(
@@ -1100,12 +1224,39 @@ class _SettingsPageState extends State<SettingsPage> {
                           trailing: _profileId == null
                               ? null
                               : IconButton(
-                            onPressed: _copyProfileId,
-                            icon: Icon(Icons.copy_rounded,
-                                color: primary, size: 20),
-                            tooltip: 'Copy ID',
-                          ),
+                                  onPressed: _copyProfileId,
+                                  icon: Icon(
+                                    Icons.copy_rounded,
+                                    color: primary,
+                                    size: 20,
+                                  ),
+                                ),
                         ),
+                        if (_canSetPassword) ...[
+                          _Divider(),
+                          _SettingsTile(
+                            icon: Icons.lock_reset_rounded,
+                            iconColor: primary,
+                            title: S.of(context).setPassword,
+                            subtitle: Text(
+                              S.of(context).passAndEmail,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            enabled:
+                                !_isSettingPassword &&
+                                !_isSigningOut &&
+                                !_isDeletingProfile,
+                            trailing: _isSettingPassword
+                                ? _MiniSpinner()
+                                : Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: primary,
+                                  ),
+                            onTap: _showSetPasswordDialog,
+                          ),
+                        ],
                         _Divider(),
                         _SettingsTile(
                           icon: Icons.logout_rounded,
@@ -1114,8 +1265,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           enabled: !_isSigningOut && !_isDeletingProfile,
                           trailing: _isSigningOut
                               ? _MiniSpinner()
-                              : Icon(Icons.chevron_right_rounded,
-                              color: primary),
+                              : Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: primary,
+                                ),
                           onTap: _signOut,
                         ),
                         _Divider(),
@@ -1128,8 +1281,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           enabled: !_isDeletingProfile,
                           trailing: _isDeletingProfile
                               ? _MiniSpinner(color: Colors.red.shade400)
-                              : Icon(Icons.chevron_right_rounded,
-                              color: Colors.red.shade300),
+                              : Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: Colors.red.shade300,
+                                ),
                           onTap: _confirmDeleteProfile,
                         ),
                       ],
@@ -1159,7 +1314,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       borderRadius: BorderRadius.circular(15),
                       boxShadow: [
                         BoxShadow(
-                          color: Theme.of(context).shadowColor.withValues(alpha: 0.1),
+                          color: Theme.of(
+                            context,
+                          ).shadowColor.withValues(alpha: 0.1),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -1174,9 +1331,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ],
             ),
-          )
-        ]
-      )
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1221,6 +1378,287 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+Future<String?> showSetPasswordDialog(BuildContext context) {
+  return showGeneralDialog<String>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 320),
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return const _SetPasswordDialog();
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutBack,
+        reverseCurve: Curves.easeInCubic,
+      );
+
+      return FadeTransition(
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+        ),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.85, end: 1.0).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+class _SetPasswordDialog extends StatefulWidget {
+  const _SetPasswordDialog();
+
+  @override
+  State<_SetPasswordDialog> createState() => _SetPasswordDialogState();
+}
+
+class _SetPasswordDialogState extends State<_SetPasswordDialog> {
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _passwordFocus = FocusNode();
+  final _confirmFocus = FocusNode();
+
+  bool _obscurePassword = true;
+  bool _confirmTouched = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _passwordFocus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _confirmController.dispose();
+    _passwordFocus.dispose();
+    _confirmFocus.dispose();
+    super.dispose();
+  }
+
+  String _strengthLabel(int score) {
+    if (score <= 1) return S.of(context).weak;
+    if (score == 2) return S.of(context).medium;
+    if (score == 3) return S.of(context).good;
+    return S.of(context).strong;
+  }
+
+  int _passwordScore(String password) {
+    if (password.isEmpty) return 0;
+    var score = 0;
+    if (password.length >= 8) score++;
+    if (password.length >= 12) score++;
+    if (RegExp(r'[A-Z]').hasMatch(password) &&
+        RegExp(r'[a-z]').hasMatch(password)) {
+      score++;
+    }
+    if (RegExp(r'[0-9]').hasMatch(password) ||
+        RegExp(r'[^A-Za-z0-9]').hasMatch(password)) {
+      score++;
+    }
+    return score.clamp(0, 4);
+  }
+
+  Color _strengthColor(int score, ColorScheme scheme) {
+    switch (score) {
+      case 0:
+      case 1:
+        return scheme.error;
+      case 2:
+        return Colors.orange;
+      case 3:
+        return Colors.amber.shade700;
+      default:
+        return Colors.green;
+    }
+  }
+
+  void _trySubmit(bool canSubmit, String password) {
+    if (canSubmit) Navigator.of(context).pop(password);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final password = _passwordController.text;
+    final confirm = _confirmController.text;
+    final score = _passwordScore(password);
+
+    final confirmMismatch =
+        _confirmTouched && confirm.isNotEmpty && confirm != password;
+    final canSubmit = password.length >= 8 && password == confirm;
+
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.lock_outline,
+                  color: scheme.onPrimaryContainer,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                S.of(context).setPassword,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                S.of(context).strongPass,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: const [AutofillHints.newPassword],
+                textInputAction: TextInputAction.next,
+                textAlign: TextAlign.start,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _confirmFocus.requestFocus(),
+                decoration: InputDecoration(
+                  labelText: S.of(context).password,
+                  filled: true,
+                  fillColor: scheme.surfaceContainerHighest.withValues(alpha: .4),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  suffixIcon: IconButton(
+                    tooltip: _obscurePassword ? S.of(context).show : S.of(context).hide,
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              AnimatedOpacity(
+                opacity: password.isEmpty ? 0 : 1,
+                duration: const Duration(milliseconds: 150),
+                child: Column(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: score / 4,
+                        minHeight: 5,
+                        backgroundColor: scheme.surfaceContainerHighest,
+                        valueColor: AlwaysStoppedAnimation(
+                          _strengthColor(score, scheme),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _strengthLabel(score),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: _strengthColor(score, scheme),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _confirmController,
+                focusNode: _confirmFocus,
+                obscureText: true,
+                autofocus: false,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: const [AutofillHints.newPassword],
+                textInputAction: TextInputAction.done,
+                textAlign: TextAlign.start,
+                onChanged: (_) => setState(() => _confirmTouched = true),
+                onSubmitted: (_) => _trySubmit(canSubmit, password),
+                decoration: InputDecoration(
+                  labelText: S.of(context).confirmPassword,
+                  filled: true,
+                  fillColor: scheme.surfaceContainerHighest.withValues(alpha: .4),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  errorText: confirmMismatch ? S.of(context).notMatchPass : null,
+                ),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed:
+                  canSubmit ? () => _trySubmit(canSubmit, password) : null,
+                  child: Text(
+                    S.of(context).save,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(S.of(context).cancel),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.children});
   final List<Widget> children;
@@ -1242,10 +1680,7 @@ class _SettingsCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(_ST.cardRadius),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: children,
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),
     );
   }
@@ -1285,7 +1720,9 @@ class _SettingsTile extends StatelessWidget {
         opacity: enabled ? 1.0 : 0.45,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-              horizontal: _ST.innerPad, vertical: 14),
+            horizontal: _ST.innerPad,
+            vertical: 14,
+          ),
           child: Row(
             children: [
               Container(
@@ -1370,35 +1807,45 @@ class _AutoThemeSchedule extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.nightlight_round,
-              size: 15, color: primaryColor.withValues(alpha: 0.7)),
+          Icon(
+            Icons.nightlight_round,
+            size: 15,
+            color: primaryColor.withValues(alpha: 0.7),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               S.of(context).darkThemeOnTime,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: cs.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
             ),
           ),
           _TimeChip(
-              time: startTime.format(context),
-              color: primaryColor,
-              onTap: onStartTap),
+            time: startTime.format(context),
+            color: primaryColor,
+            onTap: onStartTap,
+          ),
           const SizedBox(width: 8),
-          Icon(Icons.wb_sunny_outlined,
-              size: 15, color: primaryColor.withValues(alpha: 0.7)),
+          Icon(
+            Icons.wb_sunny_outlined,
+            size: 15,
+            color: primaryColor.withValues(alpha: 0.7),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               S.of(context).darkThemeOffTime,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: cs.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
             ),
           ),
           _TimeChip(
-              time: endTime.format(context),
-              color: primaryColor,
-              onTap: onEndTap),
+            time: endTime.format(context),
+            color: primaryColor,
+            onTap: onEndTap,
+          ),
         ],
       ),
     );
@@ -1406,8 +1853,11 @@ class _AutoThemeSchedule extends StatelessWidget {
 }
 
 class _TimeChip extends StatelessWidget {
-  const _TimeChip(
-      {required this.time, required this.color, required this.onTap});
+  const _TimeChip({
+    required this.time,
+    required this.color,
+    required this.onTap,
+  });
   final String time;
   final Color color;
   final VoidCallback onTap;
@@ -1426,9 +1876,10 @@ class _TimeChip extends StatelessWidget {
         child: Text(
           time,
           style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: color),
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
         ),
       ),
     );
@@ -1444,10 +1895,7 @@ class _MiniSpinner extends StatelessWidget {
     return SizedBox(
       width: 22,
       height: 22,
-      child: CircularProgressIndicator(
-        strokeWidth: 2.2,
-        color: color,
-      ),
+      child: CircularProgressIndicator(strokeWidth: 2.2, color: color),
     );
   }
 }
@@ -1459,8 +1907,7 @@ class _ObfuscatedId extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final short =
-    id.length > 8 ? '••••••••${id.substring(id.length - 8)}' : id;
+    final short = id.length > 8 ? '••••••••${id.substring(id.length - 8)}' : id;
     return Text(
       short,
       style: TextStyle(
