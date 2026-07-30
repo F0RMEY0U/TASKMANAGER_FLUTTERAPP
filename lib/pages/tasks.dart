@@ -459,7 +459,7 @@ class _TaskListPageState extends State<TaskListPage> {
         ],
       ),
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 100),
+        padding: const EdgeInsets.only(bottom: 80),
         child: FloatingActionButton(
           onPressed: _showAddTaskDialog,
           child: const Icon(Icons.add),
@@ -1010,7 +1010,7 @@ class _CarouselTaskCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: hasImage ? Colors.white : taskColor,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -1094,23 +1094,6 @@ class _CarouselTaskCard extends StatelessWidget {
                           .withAlpha(200),
                     ),
                   ),
-                  const Spacer(),
-                  if (!isCompleted)
-                    GestureDetector(
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: (hasImage ? Colors.white : taskColor)
-                              .withAlpha(hasImage ? 220 : 200),
-                        ),
-                        child: Icon(Icons.check,
-                            size: 16,
-                            color: hasImage
-                                ? theme.colorScheme.primary
-                                : Colors.white),
-                      ),
-                    ),
                 ],
               ),
             ],
