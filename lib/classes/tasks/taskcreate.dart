@@ -1,19 +1,20 @@
+import 'dart:async';
+
+import 'package:abtmanager/classes/notif_strings.dart';
+import 'package:abtmanager/classes/repeat_settings.dart';
+import 'package:abtmanager/classes/task.dart';
+import 'package:abtmanager/classes/todo.dart';
+import 'package:abtmanager/generated/l10n.dart';
+import 'package:abtmanager/notifications/notifications.dart';
+import 'package:abtmanager/widgets/date_picker.dart';
+import 'package:abtmanager/widgets/design_dialog.dart';
+import 'package:abtmanager/widgets/notif_dialog.dart';
+import 'package:abtmanager/widgets/repeat_dialog.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:async';
-import 'package:untitled1/classes/notif_strings.dart';
-import 'package:untitled1/classes/todo.dart';
-import 'package:untitled1/classes/task.dart';
-import 'package:untitled1/classes/repeat_settings.dart';
-import 'package:untitled1/generated/l10n.dart';
-import 'package:untitled1/widgets/design_dialog.dart';
-import 'package:untitled1/widgets/date_picker.dart';
-import 'package:untitled1/widgets/repeat_dialog.dart';
-import 'package:untitled1/widgets/notif_dialog.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:untitled1/notifications/notifications.dart';
 
 class CreateTaskPage extends StatefulWidget {
   final DateTime selectedDate;
@@ -191,9 +192,9 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
       barrierDismissible: true,
       builder: (BuildContext context) {
         final FixedExtentScrollController hourController =
-        FixedExtentScrollController(initialItem: initialHour);
+            FixedExtentScrollController(initialItem: initialHour);
         final FixedExtentScrollController minuteController =
-        FixedExtentScrollController(initialItem: initialMinute);
+            FixedExtentScrollController(initialItem: initialMinute);
 
         return StatefulBuilder(
           builder: (context, setDialogState) {
@@ -352,17 +353,17 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                                           child: Center(
                                             child: Container(
                                               padding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
-                                              ),
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                borderRadius:
-                                                BorderRadius.circular(
-                                                  8,
-                                                ),
-                                              )
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
                                                   : null,
                                               child: Text(
                                                 hour,
@@ -437,17 +438,17 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                                           child: Center(
                                             child: Container(
                                               padding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
-                                              ),
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                borderRadius:
-                                                BorderRadius.circular(
-                                                  8,
-                                                ),
-                                              )
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
                                                   : null,
                                               child: Text(
                                                 minute,
@@ -862,9 +863,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   ),
                   if (_todos.isNotEmpty) const Divider(height: 1),
                   ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxHeight: 180,
-                    ),
+                    constraints: const BoxConstraints(maxHeight: 180),
                     child: ListView.builder(
                       shrinkWrap: true,
                       physics: const AlwaysScrollableScrollPhysics(),

@@ -1,11 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
-import 'dart:async';
+
+import '../../notifications/notifications.dart';
+import '../notif_strings.dart';
+import '../repeat_settings.dart';
 import 'event.dart';
-import 'notif_strings.dart';
-import 'repeat_settings.dart';
-import '../notifications/notifications.dart';
 
 DateTime addDays(DateTime date, int days) {
   return DateTime(date.year, date.month, date.day + days);
@@ -19,8 +21,9 @@ class EventManager {
   EventManager._internal();
 
   final List<Event> _events = [];
-  static const String _storageKey = 'events';
-  late SharedPreferences _prefs;
+  static const String _storageKey = 'events_v2';
+  static const String _legacyStorageKey = 'events';
+  late final SharedPreferencesAsync _prefs;
   bool _isInitialized = false;
 
   final StreamController<bool> _changeController =
@@ -32,10 +35,24 @@ class EventManager {
     if (_isInitialized) {
       return;
     }
-    _prefs = await SharedPreferences.getInstance();
+    _prefs = SharedPreferencesAsync();
+    await _migrateLegacyStorage();
     _isInitialized = true;
     await loadEvents();
     _changeController.add(true);
+  }
+
+  Future<void> _migrateLegacyStorage() async {
+    final migratedEvents = await _prefs.getString(_storageKey);
+    final legacyPrefs = await SharedPreferences.getInstance();
+    final legacyEvents = legacyPrefs.getString(_legacyStorageKey);
+
+    if (migratedEvents == null && legacyEvents != null) {
+      await _prefs.setString(_storageKey, legacyEvents);
+    }
+    if (legacyEvents != null) {
+      await legacyPrefs.remove(_legacyStorageKey);
+    }
   }
 
   Future<void> _ensureInitialized() async {
@@ -47,7 +64,7 @@ class EventManager {
 
   Future<void> loadEvents() async {
     await _ensureInitialized();
-    final String? eventsJson = _prefs.getString(_storageKey);
+    final String? eventsJson = await _prefs.getString(_storageKey);
     if (eventsJson != null) {
       final List<dynamic> decoded = jsonDecode(eventsJson);
       _events.clear();
@@ -162,6 +179,12 @@ class EventManager {
           )) {
         event.skippedOccurrences.add(occurrenceDate);
       }
+      if (occurrenceDate != null) {
+        final occurrenceDateOnly = DateUtils.dateOnly(occurrenceDate);
+        event.notificationOverrides.remove(occurrenceDateOnly);
+        event.colorOverrides.remove(occurrenceDateOnly);
+        event.backgroundImageOverrides.remove(occurrenceDateOnly);
+      }
       await _scheduleNextNotification(event, strings: strings);
     }
     await saveEvents();
@@ -207,50 +230,232 @@ class EventManager {
 
   List<Event> getAllEvents() {
     final List<Event> allOccurrences = [];
-    final now = DateTime.now();
+    final horizonEnd = DateUtils.dateOnly(
+      DateTime.now().add(const Duration(days: 365 * 5)),
+    );
 
     for (final event in _events) {
       if (event.repeatSettings == null ||
           event.repeatSettings!.repeatType == RepeatType.none) {
         allOccurrences.add(event);
       } else {
-        DateTime searchDate = DateUtils.dateOnly(event.date);
-        int validOccurrencesCount = 0;
-
-        while (searchDate.isBefore(now.add(const Duration(days: 365 * 5)))) {
-          if (event.repeatSettings!.endCondition == EndCondition.date &&
-              searchDate.isAfter(event.repeatSettings!.endDate!)) {
-            break;
-          }
-          if (_isDateValidForRepeat(
-            searchDate,
-            event.date,
-            event.repeatSettings!,
-          )) {
-            validOccurrencesCount++;
-            if (event.repeatSettings!.endCondition == EndCondition.count &&
-                validOccurrencesCount > event.repeatSettings!.endCount!) {
-              break;
-            }
-
-            bool isSkipped = event.skippedOccurrences.any(
-              (d) => DateUtils.isSameDay(d, searchDate),
-            );
-            if (!isSkipped) {
-              bool isCompleted = event.completedOccurrences.any(
-                (d) => DateUtils.isSameDay(d, searchDate),
-              );
-              allOccurrences.add(
-                _createEventInstance(event, searchDate, isCompleted),
-              );
-            }
-          }
-          searchDate = addDays(searchDate, 1);
+        for (final occurrenceDate in _occurrenceDatesInRange(
+          event,
+          DateUtils.dateOnly(event.date),
+          horizonEnd,
+        )) {
+          final isCompleted = event.completedOccurrences.any(
+            (date) => DateUtils.isSameDay(date, occurrenceDate),
+          );
+          allOccurrences.add(
+            _createEventInstance(event, occurrenceDate, isCompleted),
+          );
         }
       }
     }
     allOccurrences.sort((a, b) => a.eventDateTime.compareTo(b.eventDateTime));
     return allOccurrences;
+  }
+
+  List<Event> getEventsPage({required int limit}) {
+    if (limit <= 0) {
+      return [];
+    }
+
+    final horizonEnd = DateUtils.dateOnly(
+      DateTime.now().add(const Duration(days: 365 * 5)),
+    );
+    final cursors = <_EventOccurrenceCursor>[];
+
+    for (final event in _events) {
+      if (event.repeatSettings == null ||
+          event.repeatSettings!.repeatType == RepeatType.none) {
+        cursors.add(_EventOccurrenceCursor.single(event));
+        continue;
+      }
+
+      final occurrenceDates = _occurrenceDatesInRange(
+        event,
+        DateUtils.dateOnly(event.date),
+        horizonEnd,
+      ).iterator;
+      if (occurrenceDates.moveNext()) {
+        cursors.add(
+          _EventOccurrenceCursor.repeating(
+            event,
+            occurrenceDates,
+            occurrenceDates.current,
+          ),
+        );
+      }
+    }
+
+    final page = <Event>[];
+    while (cursors.isNotEmpty && page.length < limit) {
+      var earliestIndex = 0;
+      for (var index = 1; index < cursors.length; index++) {
+        if (_compareOccurrenceCursors(cursors[index], cursors[earliestIndex]) <
+            0) {
+          earliestIndex = index;
+        }
+      }
+
+      final cursor = cursors[earliestIndex];
+      final occurrenceDate = cursor.occurrenceDate;
+      if (occurrenceDate == null) {
+        page.add(cursor.event);
+      } else {
+        final isCompleted = cursor.event.completedOccurrences.any(
+          (date) => DateUtils.isSameDay(date, occurrenceDate),
+        );
+        page.add(
+          _createEventInstance(cursor.event, occurrenceDate, isCompleted),
+        );
+      }
+
+      final iterator = cursor.occurrenceDates;
+      if (iterator != null && iterator.moveNext()) {
+        cursor.occurrenceDate = iterator.current;
+      } else {
+        cursors.removeAt(earliestIndex);
+      }
+    }
+
+    return page;
+  }
+
+  int _compareOccurrenceCursors(
+    _EventOccurrenceCursor left,
+    _EventOccurrenceCursor right,
+  ) {
+    final dateComparison = left.eventDateTime.compareTo(right.eventDateTime);
+    if (dateComparison != 0) {
+      return dateComparison;
+    }
+    return left.event.id.compareTo(right.event.id);
+  }
+
+  List<Event> getEventsInRange(DateTime start, DateTime end) {
+    if (end.isBefore(start)) {
+      return [];
+    }
+
+    final rangeStartDate = DateUtils.dateOnly(start);
+    final rangeEndDate = DateUtils.dateOnly(end);
+    final occurrences = <Event>[];
+
+    for (final event in _events) {
+      if (event.repeatSettings == null ||
+          event.repeatSettings!.repeatType == RepeatType.none) {
+        final eventDateTime = event.eventDateTime;
+        if (!eventDateTime.isBefore(start) && !eventDateTime.isAfter(end)) {
+          occurrences.add(event);
+        }
+        continue;
+      }
+
+      for (final occurrenceDate in _occurrenceDatesInRange(
+        event,
+        rangeStartDate,
+        rangeEndDate,
+      )) {
+        final isCompleted = event.completedOccurrences.any(
+          (date) => DateUtils.isSameDay(date, occurrenceDate),
+        );
+        final occurrence = _createEventInstance(
+          event,
+          occurrenceDate,
+          isCompleted,
+        );
+        if (!occurrence.eventDateTime.isBefore(start) &&
+            !occurrence.eventDateTime.isAfter(end)) {
+          occurrences.add(occurrence);
+        }
+      }
+    }
+
+    occurrences.sort((a, b) => a.eventDateTime.compareTo(b.eventDateTime));
+    return occurrences;
+  }
+
+  Set<int> getEventDateKeys() {
+    final dateKeys = <int>{};
+    final horizonEnd = DateUtils.dateOnly(
+      DateTime.now().add(const Duration(days: 365 * 5)),
+    );
+
+    for (final event in _events) {
+      if (event.repeatSettings == null ||
+          event.repeatSettings!.repeatType == RepeatType.none) {
+        dateKeys.add(DateUtils.dateOnly(event.date).millisecondsSinceEpoch);
+        continue;
+      }
+
+      for (final occurrenceDate in _occurrenceDatesInRange(
+        event,
+        DateUtils.dateOnly(event.date),
+        horizonEnd,
+      )) {
+        dateKeys.add(occurrenceDate.millisecondsSinceEpoch);
+      }
+    }
+
+    return dateKeys;
+  }
+
+  Iterable<DateTime> _occurrenceDatesInRange(
+    Event event,
+    DateTime rangeStart,
+    DateTime rangeEnd,
+  ) sync* {
+    final settings = event.repeatSettings;
+    if (settings == null || settings.repeatType == RepeatType.none) {
+      return;
+    }
+
+    final eventStart = DateUtils.dateOnly(event.date);
+    DateTime searchDate = DateUtils.dateOnly(rangeStart);
+    final endDate = DateUtils.dateOnly(rangeEnd);
+    if (searchDate.isBefore(eventStart)) {
+      searchDate = eventStart;
+    }
+    if (searchDate.isAfter(endDate)) {
+      return;
+    }
+
+    int validOccurrencesCount = 0;
+    if (settings.endCondition == EndCondition.count) {
+      DateTime preSearchDate = eventStart;
+      while (preSearchDate.isBefore(searchDate)) {
+        if (_isDateValidForRepeat(preSearchDate, event.date, settings)) {
+          validOccurrencesCount++;
+        }
+        preSearchDate = addDays(preSearchDate, 1);
+      }
+    }
+
+    while (!searchDate.isAfter(endDate)) {
+      if (settings.endCondition == EndCondition.date &&
+          searchDate.isAfter(settings.endDate!)) {
+        break;
+      }
+
+      if (_isDateValidForRepeat(searchDate, event.date, settings)) {
+        validOccurrencesCount++;
+        if (settings.endCondition == EndCondition.count &&
+            validOccurrencesCount > settings.endCount!) {
+          break;
+        }
+
+        final isSkipped = event.skippedOccurrences.any(
+          (date) => DateUtils.isSameDay(date, searchDate),
+        );
+        if (!isSkipped) {
+          yield searchDate;
+        }
+      }
+      searchDate = addDays(searchDate, 1);
+    }
   }
 
   List<Event> getStoredEvents() {
@@ -428,10 +633,14 @@ class EventManager {
   }) async {
     await LocalNotifications.cancelNotification(baseEvent.id);
 
-    if (baseEvent.repeatSettings == null ||
+    final isRepeating =
+        baseEvent.repeatSettings != null &&
+        baseEvent.repeatSettings!.repeatType != RepeatType.none;
+
+    if (!isRepeating ||
         (baseEvent.notificationSetting.isEmpty &&
             baseEvent.notificationOverrides.isEmpty)) {
-      if (baseEvent.repeatSettings == null &&
+      if (!isRepeating &&
           baseEvent.notificationSetting.isNotEmpty &&
           !baseEvent.isCompleted &&
           baseEvent.eventDateTime.isAfter(DateTime.now())) {
@@ -448,16 +657,9 @@ class EventManager {
       return;
     }
 
-    final nextOccurrence = getAllEvents().firstWhere(
-      (e) =>
-          e.id.startsWith(baseEvent.id) &&
-          !e.isCompleted &&
-          e.eventDateTime.isAfter(DateTime.now()) &&
-          e.notificationSetting.isNotEmpty,
-      orElse: () => baseEvent.copyWith(id: 'not_found'),
-    );
+    final nextOccurrence = _findNextNotificationOccurrence(baseEvent);
 
-    if (nextOccurrence.id != 'not_found') {
+    if (nextOccurrence != null) {
       await LocalNotifications.showEventNotification(
         eventId: nextOccurrence.id,
         eventTitle: nextOccurrence.title,
@@ -470,7 +672,65 @@ class EventManager {
     }
   }
 
+  Event? _findNextNotificationOccurrence(Event baseEvent) {
+    final now = DateTime.now();
+    final horizonEnd = now.add(const Duration(days: 365 * 5));
+
+    for (final occurrenceDate in _occurrenceDatesInRange(
+      baseEvent,
+      DateUtils.dateOnly(now),
+      DateUtils.dateOnly(horizonEnd),
+    )) {
+      final isCompleted = baseEvent.completedOccurrences.any(
+        (date) => DateUtils.isSameDay(date, occurrenceDate),
+      );
+      if (isCompleted) {
+        continue;
+      }
+
+      final occurrence = _createEventInstance(baseEvent, occurrenceDate, false);
+      if (occurrence.eventDateTime.isAfter(now) &&
+          occurrence.notificationSetting.isNotEmpty) {
+        return occurrence;
+      }
+    }
+    return null;
+  }
+
   void dispose() {
     _changeController.close();
+  }
+}
+
+class _EventOccurrenceCursor {
+  _EventOccurrenceCursor.single(this.event)
+    : occurrenceDates = null,
+      occurrenceDate = null;
+
+  _EventOccurrenceCursor.repeating(
+    this.event,
+    this.occurrenceDates,
+    this.occurrenceDate,
+  );
+
+  final Event event;
+  final Iterator<DateTime>? occurrenceDates;
+  DateTime? occurrenceDate;
+
+  DateTime get eventDateTime {
+    final date = occurrenceDate;
+    if (date == null) {
+      return event.eventDateTime;
+    }
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+      event.time.hour,
+      event.time.minute,
+      event.time.second,
+      event.time.millisecond,
+      event.time.microsecond,
+    );
   }
 }

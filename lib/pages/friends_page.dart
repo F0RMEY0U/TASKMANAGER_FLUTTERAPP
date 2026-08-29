@@ -100,10 +100,7 @@ class _FriendsPageState extends State<FriendsPage> {
     }
   }
 
-  void _showMessage(
-    String message, {
-    bool isError = false,
-  }) {
+  void _showMessage(String message, {bool isError = false}) {
     if (!mounted) {
       return;
     }
@@ -137,46 +134,49 @@ class _FriendsPageState extends State<FriendsPage> {
 
   Future<void> _acceptRequest(RemoteFriendRequest request) async {
     try {
-        await _service.acceptFriendRequest(requesterId: request.profile.id);
-        _showMessage(S.of(context).snackFriend(request.profile.name));
+      await _service.acceptFriendRequest(requesterId: request.profile.id);
+      _showMessage(S.of(context).snackFriend(request.profile.name));
     } catch (error) {
       _showMessage('$error', isError: true);
     }
   }
 
   Future<void> _declineRequest(RemoteFriendRequest request) async {
+    final l10n = S.of(context);
     try {
       await _service.declineFriendRequest(requesterId: request.profile.id);
-      _showMessage('Request from ${request.profile.name} declined.');
+      _showMessage(l10n.friendRequestDeclined(request.profile.name));
     } catch (error) {
       _showMessage('$error', isError: true);
     }
   }
 
   Future<void> _cancelRequest(RemoteFriendRequest request) async {
+    final l10n = S.of(context);
     try {
       await _service.cancelFriendRequest(friendId: request.profile.id);
-      _showMessage('Friend request to ${request.profile.name} cancelled.');
+      _showMessage(l10n.friendRequestCancelled(request.profile.name));
     } catch (error) {
       _showMessage('$error', isError: true);
     }
   }
 
   Future<void> _removeFriend(RemoteProfile profile) async {
+    final l10n = S.of(context);
     final shouldRemove = await showCupertinoDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return CupertinoAlertDialog(
-          title: Text(S.of(context).removeFriend),
-          content: Text(S.of(context).removeFriendDesc(profile.name)),
+          title: Text(l10n.removeFriend),
+          content: Text(l10n.removeFriendDesc(profile.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(S.of(context).cancel),
+              child: Text(l10n.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(S.of(context).delete),
+              child: Text(l10n.delete),
             ),
           ],
         );
@@ -189,7 +189,7 @@ class _FriendsPageState extends State<FriendsPage> {
 
     try {
       await _service.removeFriend(friendId: profile.id);
-      _showMessage('${profile.name} removed from friends.');
+      _showMessage(l10n.friendRemoved(profile.name));
     } catch (error) {
       _showMessage('$error', isError: true);
     }
@@ -208,9 +208,9 @@ class _FriendsPageState extends State<FriendsPage> {
       return;
     }
 
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const FriendSearchPage()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const FriendSearchPage()));
   }
 
   ImageProvider? _avatarProvider(String? avatarBase64) {
@@ -228,17 +228,12 @@ class _FriendsPageState extends State<FriendsPage> {
   Widget _buildAvatar(RemoteProfile profile, {double radius = 22}) {
     final provider = _avatarProvider(profile.avatarBase64);
     if (provider != null) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundImage: provider,
-      );
+      return CircleAvatar(radius: radius, backgroundImage: provider);
     }
 
     return CircleAvatar(
       radius: radius,
-      child: Text(
-        profile.name.isEmpty ? '?' : profile.name[0].toUpperCase(),
-      ),
+      child: Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase()),
     );
   }
 
@@ -274,11 +269,11 @@ class _FriendsPageState extends State<FriendsPage> {
           children: [
             TextButton(
               onPressed: () => _declineRequest(request),
-              child: const Text('Decline'),
+              child: Text(S.of(context).decline),
             ),
             FilledButton.tonal(
               onPressed: () => _acceptRequest(request),
-              child: const Text('Accept'),
+              child: Text(S.of(context).accept),
             ),
           ],
         ),
@@ -310,11 +305,16 @@ class _FriendsPageState extends State<FriendsPage> {
         centerTitle: true,
         elevation: 0,
         scrolledUnderElevation: 0,
+        backgroundColor: Colors.transparent,
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(S.of(context).friends,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              S.of(context).friends,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -328,8 +328,10 @@ class _FriendsPageState extends State<FriendsPage> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Add friend',
-            onPressed: _currentProfile == null || _isLoading ? null : _openSearchPage,
+            tooltip: S.of(context).addFriend,
+            onPressed: _currentProfile == null || _isLoading
+                ? null
+                : _openSearchPage,
             icon: const Icon(Icons.person_add_alt_1_outlined),
           ),
         ],
@@ -346,14 +348,14 @@ class _FriendsPageState extends State<FriendsPage> {
                     const Icon(Icons.groups_2_outlined, size: 56),
                     const SizedBox(height: 16),
                     Text(
-                      'Social features are not enabled yet.',
+                      S.of(context).socialFeaturesDisabledTitle,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Enable them once to add friends, receive requests, and collaborate on shared tasks.',
+                      S.of(context).socialFeaturesFriendsDescription,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -363,7 +365,7 @@ class _FriendsPageState extends State<FriendsPage> {
                     FilledButton.icon(
                       onPressed: _connectCurrentProfileToBackend,
                       icon: const Icon(Icons.cloud_done_outlined),
-                      label: const Text('Enable social features'),
+                      label: Text(S.of(context).enableSocialFeatures),
                     ),
                   ],
                 ),
@@ -387,9 +389,8 @@ class _FriendsPageState extends State<FriendsPage> {
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest.withValues(
-                          alpha: 0.26,
-                        ),
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.26),
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Text(
@@ -399,13 +400,13 @@ class _FriendsPageState extends State<FriendsPage> {
                         ),
                       ),
                     )
-                    else
+                  else
                     ..._friends.map(_buildFriendTile),
                   const SizedBox(height: 12),
                   if (_incomingRequests.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     Text(
-                      'Incoming requests',
+                      S.of(context).incomingRequests,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w900,
                       ),
@@ -416,7 +417,7 @@ class _FriendsPageState extends State<FriendsPage> {
                   if (_outgoingRequests.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     Text(
-                      'Requests',
+                      S.of(context).outgoingRequests,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w900,
                       ),
@@ -497,9 +498,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
         return;
       }
 
-      final profiles = await _service.fetchProfiles(
-        forceRefresh: forceRefresh,
-      );
+      final profiles = await _service.fetchProfiles(forceRefresh: forceRefresh);
       final friends = await _service.fetchFriends(
         currentProfile.id,
         forceRefresh: forceRefresh,
@@ -538,6 +537,10 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
     final query = _query;
     final currentProfile = _currentProfile;
 
+    if (query.isEmpty) {
+      return const <RemoteProfile>[];
+    }
+
     final profiles = _profiles.where((profile) {
       if (currentProfile != null && profile.id == currentProfile.id) {
         return false;
@@ -545,26 +548,22 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
       if (_friendIds.contains(profile.id)) {
         return false;
       }
-      if (_incomingIds.contains(profile.id) || _outgoingIds.contains(profile.id)) {
+      if (_incomingIds.contains(profile.id) ||
+          _outgoingIds.contains(profile.id)) {
         return false;
       }
-      if (query.isEmpty) {
-        return true;
-      }
-      return profile.name.toLowerCase().contains(query) ||
-          profile.id.toLowerCase().contains(query);
+      return profile.name.trim().toLowerCase() == query ||
+          profile.id.trim().toLowerCase() == query;
     }).toList();
 
     profiles.sort(
-      (left, right) => left.name.toLowerCase().compareTo(right.name.toLowerCase()),
+      (left, right) =>
+          left.name.toLowerCase().compareTo(right.name.toLowerCase()),
     );
     return profiles;
   }
 
-  void _showMessage(
-    String message, {
-    bool isError = false,
-  }) {
+  void _showMessage(String message, {bool isError = false}) {
     if (!mounted) {
       return;
     }
@@ -586,6 +585,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
       _isSending = true;
     });
 
+    final l10n = S.of(context);
     try {
       await _service.sendFriendRequest(friendId: profile.id);
       if (!mounted) {
@@ -594,7 +594,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
       setState(() {
         _outgoingIds = {..._outgoingIds, profile.id};
       });
-      _showMessage('Friend request sent to ${profile.name}.');
+      _showMessage(l10n.friendRequestSent(profile.name));
     } catch (error) {
       _showMessage('$error', isError: true);
     } finally {
@@ -625,9 +625,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
     }
 
     return CircleAvatar(
-      child: Text(
-        profile.name.isEmpty ? '?' : profile.name[0].toUpperCase(),
-      ),
+      child: Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase()),
     );
   }
 
@@ -638,10 +636,10 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add friends'),
+        title: Text(S.of(context).addFriends),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: S.of(context).refresh,
             onPressed: _isLoading ? null : () => _loadData(forceRefresh: true),
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -655,7 +653,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
               controller: _searchController,
               autofocus: false,
               decoration: InputDecoration(
-                hintText: 'Search by name or profile ID',
+                hintText: S.of(context).searchProfileHint,
                 prefixIcon: const Icon(Icons.search_rounded),
                 filled: true,
                 fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
@@ -673,7 +671,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Find profiles by name or exact profile ID.',
+                S.of(context).searchProfileDescription,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -685,11 +683,11 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _currentProfile == null
-                ? const Center(
+                ? Center(
                     child: Padding(
-                      padding: EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(24),
                       child: Text(
-                        'Enable social features first to search for friends.',
+                        S.of(context).enableSocialFeaturesToSearch,
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -698,10 +696,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(
-                        _error!,
-                        textAlign: TextAlign.center,
-                      ),
+                      child: Text(_error!, textAlign: TextAlign.center),
                     ),
                   )
                 : filteredProfiles.isEmpty
@@ -710,8 +705,8 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         _query.isEmpty
-                            ? 'No available profiles to add right now.'
-                            : 'No profiles found for your query.',
+                            ? S.of(context).searchProfileDescription
+                            : S.of(context).noProfilesFound,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -736,9 +731,10 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
                           leading: _buildAvatar(profile),
                           title: Text(profile.name),
                           trailing: FilledButton.tonal(
-                            onPressed:
-                                _isSending ? null : () => _sendFriendRequest(profile),
-                            child: const Text('Request'),
+                            onPressed: _isSending
+                                ? null
+                                : () => _sendFriendRequest(profile),
+                            child: Text(S.of(context).request),
                           ),
                         ),
                       );

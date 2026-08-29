@@ -1,14 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:async';
+
+import '../classes/repeat_settings.dart';
+import '../classes/task.dart';
+import '../classes/tasks/taskmanager.dart';
 import '../classes/tasks/taskcreate.dart';
 import '../classes/tasks/taskdetails.dart';
-import '../classes/task.dart';
-import '../classes/taskmanager.dart';
-import '../classes/repeat_settings.dart';
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
 import '../widgets/date_picker.dart';
@@ -16,15 +18,15 @@ import '../widgets/reward_screen.dart';
 import 'shared_tasks_page.dart';
 
 void showDeleteConfirmationDialog(
-    BuildContext context,
-    Task task, {
-      VoidCallback? onDeleted,
-    }) {
+  BuildContext context,
+  Task task, {
+  VoidCallback? onDeleted,
+}) {
   final taskManager = TaskManager();
   bool isRepeating =
       task.repeatSettings != null &&
-          task.repeatSettings!.repeatType != RepeatType.none &&
-          task.id.contains('_');
+      task.repeatSettings!.repeatType != RepeatType.none &&
+      task.id.contains('_');
   bool deleteAllSeries = isRepeating;
 
   showCupertinoDialog(
@@ -61,7 +63,9 @@ void showDeleteConfirmationDialog(
                     TextSpan(
                       style: TextStyle(
                         fontSize: 15,
-                        color: CupertinoColors.secondaryLabel.resolveFrom(context),
+                        color: CupertinoColors.secondaryLabel.resolveFrom(
+                          context,
+                        ),
                       ),
                       children: [
                         TextSpan(text: S.of(context).confirmDeleteTask),
@@ -97,9 +101,12 @@ void showDeleteConfirmationDialog(
                         ),
                         decoration: BoxDecoration(
                           color: deleteAllSeries
-                              ? CupertinoColors.destructiveRed
-                              .withValues(alpha: 0.15)
-                              : CupertinoColors.systemGrey5.resolveFrom(context),
+                              ? CupertinoColors.destructiveRed.withValues(
+                                  alpha: 0.15,
+                                )
+                              : CupertinoColors.systemGrey5.resolveFrom(
+                                  context,
+                                ),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -116,7 +123,7 @@ void showDeleteConfirmationDialog(
                                 color: deleteAllSeries
                                     ? CupertinoColors.destructiveRed
                                     : CupertinoColors.secondaryLabel
-                                    .resolveFrom(context),
+                                          .resolveFrom(context),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -128,8 +135,9 @@ void showDeleteConfirmationDialog(
                                   fontWeight: FontWeight.w500,
                                   color: deleteAllSeries
                                       ? CupertinoColors.destructiveRed
-                                      : CupertinoColors.label
-                                      .resolveFrom(context),
+                                      : CupertinoColors.label.resolveFrom(
+                                          context,
+                                        ),
                                 ),
                               ),
                             ),
@@ -172,11 +180,11 @@ void showDeleteConfirmationDialog(
 }
 
 String getRemainingDays(
-    BuildContext context,
-    DateTime taskDate,
-    DateTime now,
-    Task task,
-    ) {
+  BuildContext context,
+  DateTime taskDate,
+  DateTime now,
+  Task task,
+) {
   if (task.isCompleted) {
     return S.of(context).completed;
   }
@@ -280,22 +288,20 @@ class _TaskListPageState extends State<TaskListPage> {
         return;
       }
       final savedMode = TaskViewMode.values.firstWhere(
-            (mode) => mode.name == savedValue,
+        (mode) => mode.name == savedValue,
         orElse: () => TaskViewMode.grid,
       );
       setState(() {
         _viewMode = savedMode;
       });
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
   Future<void> _saveViewMode(TaskViewMode mode) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_taskViewModePrefsKey, mode.name);
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
   void _onViewModeChanged(TaskViewMode mode) {
@@ -326,67 +332,69 @@ class _TaskListPageState extends State<TaskListPage> {
   }
 
   PopupMenuItem<TaskViewMode> _buildViewModeMenuItem(
-      BuildContext context,
-      TaskViewMode mode, {
-        int index = 0,
-      }) {
+    BuildContext context,
+    TaskViewMode mode, {
+    int index = 0,
+  }) {
     final theme = Theme.of(context);
     final isSelected = mode == _viewMode;
     final primaryColor = theme.colorScheme.primary;
     final defaultColor = theme.colorScheme.onSurface;
 
     return PopupMenuItem<TaskViewMode>(
-        value: mode,
-        padding: EdgeInsets.zero,
-        child: Container(
-          color: theme.colorScheme.surface,
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: 1.0),
-            duration: Duration(milliseconds: 200 + (index * 50)),
-            curve: Curves.easeOutCubic,
-            builder: (context, value, child) {
-              return Opacity(
-                opacity: value,
-                child: Transform.translate(
-                  offset: Offset(10 * (1 - value), 0),
-                  child: child,
+      value: mode,
+      padding: EdgeInsets.zero,
+      child: Container(
+        color: theme.colorScheme.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: Duration(milliseconds: 200 + (index * 50)),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) {
+            return Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(10 * (1 - value), 0),
+                child: child,
+              ),
+            );
+          },
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6.0),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? primaryColor.withValues(alpha: 0.12)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              );
-            },
-            child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6.0),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? primaryColor.withValues(alpha: 0.12)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                _iconForViewMode(mode),
-                size: 20,
-                color: isSelected ? primaryColor : defaultColor.withValues(alpha: 0.7),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeInOut,
-                style: theme.textTheme.bodyMedium!.copyWith(
-                  color: isSelected ? primaryColor : defaultColor,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  letterSpacing: isSelected ? 0.2 : 0.0,
+                child: Icon(
+                  _iconForViewMode(mode),
+                  size: 20,
+                  color: isSelected
+                      ? primaryColor
+                      : defaultColor.withValues(alpha: 0.7),
                 ),
-                child: Text(_labelForViewMode(mode)),
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeInOut,
+                  style: theme.textTheme.bodyMedium!.copyWith(
+                    color: isSelected ? primaryColor : defaultColor,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    letterSpacing: isSelected ? 0.2 : 0.0,
+                  ),
+                  child: Text(_labelForViewMode(mode)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    )
     );
   }
 
@@ -421,9 +429,12 @@ class _TaskListPageState extends State<TaskListPage> {
       appBar: AppBar(
         title: Column(
           children: [
-            Text(S.of(context).tasks,
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              S.of(context).tasks,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -438,6 +449,7 @@ class _TaskListPageState extends State<TaskListPage> {
         centerTitle: true,
         elevation: 0,
         scrolledUnderElevation: 0,
+        backgroundColor: Colors.transparent,
         leading: PopupMenuButton<TaskViewMode>(
           icon: Icon(_iconForViewMode(_viewMode)),
           onSelected: _onViewModeChanged,
@@ -475,8 +487,11 @@ class _TaskListPageState extends State<TaskListPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(CupertinoIcons.square_list,
-                      size: 100, color: Colors.grey.shade400),
+                  Icon(
+                    CupertinoIcons.square_list,
+                    size: 100,
+                    color: Colors.grey.shade400,
+                  ),
                   const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 100),
@@ -495,21 +510,24 @@ class _TaskListPageState extends State<TaskListPage> {
           }
 
           final now = DateTime.now();
-          final activeTasks =
-          allTasks.where((task) => !task.isCompleted).toList();
-          final completedTasks =
-          allTasks.where((task) => task.isCompleted).toList();
+          final activeTasks = allTasks
+              .where((task) => !task.isCompleted)
+              .toList();
+          final completedTasks = allTasks
+              .where((task) => task.isCompleted)
+              .toList();
 
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 80),
-            children: [
+          return CustomScrollView(
+            slivers: [
               if (activeTasks.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: _SectionHeader(
-                    title: S.of(context).inProgress,
-                    count: activeTasks.length,
-                    color: theme.colorScheme.primary,
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: _SectionHeader(
+                      title: S.of(context).inProgress,
+                      count: activeTasks.length,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
                 ),
                 _TaskGridView(
@@ -520,13 +538,15 @@ class _TaskListPageState extends State<TaskListPage> {
                 ),
               ],
               if (completedTasks.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-                  child: _SectionHeader(
-                    title: S.of(context).completedTasks,
-                    count: completedTasks.length,
-                    color: Colors.green,
-                    muted: true,
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                    child: _SectionHeader(
+                      title: S.of(context).completedTasks,
+                      count: completedTasks.length,
+                      color: Colors.green,
+                      muted: true,
+                    ),
                   ),
                 ),
                 _TaskGridView(
@@ -536,6 +556,7 @@ class _TaskListPageState extends State<TaskListPage> {
                   viewMode: _viewMode,
                 ),
               ],
+              const SliverToBoxAdapter(child: SizedBox(height: 80)),
             ],
           );
         },
@@ -629,7 +650,7 @@ class _TaskGridView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (tasks.isEmpty) {
-      return const SizedBox.shrink();
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
 
     switch (viewMode) {
@@ -643,67 +664,69 @@ class _TaskGridView extends StatelessWidget {
   }
 
   Widget _buildGrid(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    return SliverPadding(
       padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 16,
-        childAspectRatio: 0.75,
+      sliver: SliverGrid.builder(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 16,
+          crossAxisSpacing: 16,
+          childAspectRatio: 0.75,
+        ),
+        itemCount: tasks.length,
+        itemBuilder: (context, index) {
+          final task = tasks[index];
+          return _DesignedTaskCard(
+            key: ValueKey(task.id),
+            task: task,
+            now: now,
+            onTaskCompleted: (_) => _onTaskCompleted(context, task),
+          );
+        },
       ),
-      itemCount: tasks.length,
-      itemBuilder: (context, index) {
-        final task = tasks[index];
-        return _DesignedTaskCard(
-          key: ValueKey(task.id),
-          task: task,
-          now: now,
-          onTaskCompleted: (_) => _onTaskCompleted(context, task),
-        );
-      },
     );
   }
 
   Widget _buildList(BuildContext context) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: tasks.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final task = tasks[index];
-        return _ListTaskCard(
-          key: ValueKey(task.id),
-          task: task,
-          now: now,
-          onTaskCompleted: (_) => _onTaskCompleted(context, task),
-        );
-      },
+      sliver: SliverList.separated(
+        itemCount: tasks.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final task = tasks[index];
+          return _ListTaskCard(
+            key: ValueKey(task.id),
+            task: task,
+            now: now,
+            onTaskCompleted: (_) => _onTaskCompleted(context, task),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildCarousel(BuildContext context) {
-    return SizedBox(
-      height: 340,
-      child: PageView.builder(
-        controller: PageController(viewportFraction: 0.72),
-        itemCount: tasks.length,
-        padEnds: false,
-        itemBuilder: (context, index) {
-          final task = tasks[index];
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            child: _CarouselTaskCard(
-              key: ValueKey(task.id),
-              task: task,
-              now: now,
-              onTaskCompleted: (_) => _onTaskCompleted(context, task),
-            ),
-          );
-        },
+    return SliverToBoxAdapter(
+      child: SizedBox(
+        height: 340,
+        child: PageView.builder(
+          controller: PageController(viewportFraction: 0.72),
+          itemCount: tasks.length,
+          padEnds: false,
+          itemBuilder: (context, index) {
+            final task = tasks[index];
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              child: _CarouselTaskCard(
+                key: ValueKey(task.id),
+                task: task,
+                now: now,
+                onTaskCompleted: (_) => _onTaskCompleted(context, task),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -733,10 +756,12 @@ class _ListTaskCard extends StatelessWidget {
     final totalTodos = task.todos.length;
     final progress = totalTodos == 0 ? 0.0 : completedTodos / totalTodos;
 
-    final bool isRepeating = task.repeatSettings != null &&
+    final bool isRepeating =
+        task.repeatSettings != null &&
         task.repeatSettings!.repeatType != RepeatType.none;
 
-    final hasImage = task.backgroundImagePath != null &&
+    final hasImage =
+        task.backgroundImagePath != null &&
         task.backgroundImagePath!.isNotEmpty;
 
     return GestureDetector(
@@ -748,9 +773,7 @@ class _ListTaskCard extends StatelessWidget {
       onLongPress: () => showDeleteConfirmationDialog(context, task),
       child: Container(
         decoration: BoxDecoration(
-          color: isCompleted
-              ? theme.cardColor.withAlpha(150)
-              : theme.cardColor,
+          color: isCompleted ? theme.cardColor.withAlpha(150) : theme.cardColor,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -782,8 +805,9 @@ class _ListTaskCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            decoration:
-                            isCompleted ? TextDecoration.lineThrough : null,
+                            decoration: isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
                             color: isCompleted
                                 ? theme.colorScheme.onSurface.withAlpha(140)
                                 : theme.colorScheme.onSurface,
@@ -793,13 +817,17 @@ class _ListTaskCard extends StatelessWidget {
                         ),
                       ),
                       if (isRepeating)
-                        Icon(Icons.repeat,
-                            size: 14,
-                            color: theme.colorScheme.onSurface.withAlpha(120)),
+                        Icon(
+                          Icons.repeat,
+                          size: 14,
+                          color: theme.colorScheme.onSurface.withAlpha(120),
+                        ),
                       const SizedBox(width: 6),
                       Text(
-                        DateFormat('dd MMM', Intl.getCurrentLocale())
-                            .format(task.date),
+                        DateFormat(
+                          'dd MMM',
+                          Intl.getCurrentLocale(),
+                        ).format(task.date),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -832,8 +860,8 @@ class _ListTaskCard extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: totalTodos == 0 ? null : progress,
                             minHeight: 5,
-                            backgroundColor:
-                            theme.colorScheme.onSurface.withAlpha(25),
+                            backgroundColor: theme.colorScheme.onSurface
+                                .withAlpha(25),
                             valueColor: AlwaysStoppedAnimation(
                               isCompleted ? Colors.green : taskColor,
                             ),
@@ -884,22 +912,24 @@ class _LeadingThumb extends StatelessWidget {
         color: hasImage ? null : taskColor.withAlpha(30),
         image: hasImage
             ? DecorationImage(
-          image: ImageUtils.fileProvider(
-            task.backgroundImagePath,
-            targetWidth: 200,
-          ),
-          fit: BoxFit.cover,
-          colorFilter: isCompleted
-              ? ColorFilter.mode(
-              Colors.black.withAlpha(100), BlendMode.darken)
-              : null,
-        )
+                image: ImageUtils.fileProvider(
+                  task.backgroundImagePath,
+                  targetWidth: 200,
+                ),
+                fit: BoxFit.cover,
+                colorFilter: isCompleted
+                    ? ColorFilter.mode(
+                        Colors.black.withAlpha(100),
+                        BlendMode.darken,
+                      )
+                    : null,
+              )
             : null,
       ),
       child: !hasImage
           ? Center(
-        child: Icon(Icons.task_alt_rounded, color: taskColor, size: 24),
-      )
+              child: Icon(Icons.task_alt_rounded, color: taskColor, size: 24),
+            )
           : null,
     );
 
@@ -941,7 +971,8 @@ class _CarouselTaskCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isCompleted = task.isCompleted;
 
-    final hasImage = task.backgroundImagePath != null &&
+    final hasImage =
+        task.backgroundImagePath != null &&
         task.backgroundImagePath!.isNotEmpty;
     final hasColor = task.color != null;
     final taskColor = hasColor ? Color(task.color!) : theme.colorScheme.primary;
@@ -950,7 +981,8 @@ class _CarouselTaskCard extends StatelessWidget {
     final totalTodos = task.todos.length;
     final progress = totalTodos == 0 ? 0.0 : completedTodos / totalTodos;
 
-    final bool isRepeating = task.repeatSettings != null &&
+    final bool isRepeating =
+        task.repeatSettings != null &&
         task.repeatSettings!.repeatType != RepeatType.none;
 
     final Color bgColor = hasImage
@@ -970,16 +1002,16 @@ class _CarouselTaskCard extends StatelessWidget {
           color: bgColor,
           image: hasImage
               ? DecorationImage(
-            image: ImageUtils.fileProvider(
-              task.backgroundImagePath,
-              targetWidth: 900,
-            ),
-            fit: BoxFit.cover,
-            colorFilter: ColorFilter.mode(
-              Colors.black.withAlpha(isCompleted ? 160 : 110),
-              BlendMode.darken,
-            ),
-          )
+                  image: ImageUtils.fileProvider(
+                    task.backgroundImagePath,
+                    targetWidth: 900,
+                  ),
+                  fit: BoxFit.cover,
+                  colorFilter: ColorFilter.mode(
+                    Colors.black.withAlpha(isCompleted ? 160 : 110),
+                    BlendMode.darken,
+                  ),
+                )
               : null,
           boxShadow: [
             BoxShadow(
@@ -997,16 +1029,21 @@ class _CarouselTaskCard extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: (hasImage ? Colors.white : taskColor).withAlpha(
-                          isCompleted ? 60 : (hasImage ? 50 : 30)),
+                        isCompleted ? 60 : (hasImage ? 50 : 30),
+                      ),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      DateFormat('dd MMM', Intl.getCurrentLocale())
-                          .format(task.date),
+                      DateFormat(
+                        'dd MMM',
+                        Intl.getCurrentLocale(),
+                      ).format(task.date),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -1016,14 +1053,20 @@ class _CarouselTaskCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   if (isRepeating)
-                    Icon(Icons.repeat,
-                        size: 18,
-                        color: hasImage
-                            ? Colors.white
-                            : theme.colorScheme.onSurface.withAlpha(150)),
+                    Icon(
+                      Icons.repeat,
+                      size: 18,
+                      color: hasImage
+                          ? Colors.white
+                          : theme.colorScheme.onSurface.withAlpha(150),
+                    ),
                   if (isCompleted) ...[
                     const SizedBox(width: 6),
-                    const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                    const Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                      size: 20,
+                    ),
                   ],
                 ],
               ),
@@ -1046,10 +1089,9 @@ class _CarouselTaskCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontStyle: FontStyle.italic,
-                    color: (hasImage
-                        ? Colors.white
-                        : theme.colorScheme.onSurface)
-                        .withAlpha(180),
+                    color:
+                        (hasImage ? Colors.white : theme.colorScheme.onSurface)
+                            .withAlpha(180),
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -1067,8 +1109,7 @@ class _CarouselTaskCard extends StatelessWidget {
                         CircularProgressIndicator(
                           value: totalTodos == 0 ? null : progress,
                           strokeWidth: 3,
-                          backgroundColor:
-                          (hasImage ? Colors.white : taskColor)
+                          backgroundColor: (hasImage ? Colors.white : taskColor)
                               .withAlpha(40),
                           valueColor: AlwaysStoppedAnimation(
                             isCompleted
@@ -1076,9 +1117,11 @@ class _CarouselTaskCard extends StatelessWidget {
                                 : (hasImage ? Colors.white : taskColor),
                           ),
                         ),
-                        Icon(Icons.check,
-                            size: 12,
-                            color: hasImage ? Colors.white : taskColor),
+                        Icon(
+                          Icons.check,
+                          size: 12,
+                          color: hasImage ? Colors.white : taskColor,
+                        ),
                       ],
                     ),
                   ),
@@ -1088,10 +1131,11 @@ class _CarouselTaskCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: (hasImage
-                          ? Colors.white
-                          : theme.colorScheme.onSurface)
-                          .withAlpha(200),
+                      color:
+                          (hasImage
+                                  ? Colors.white
+                                  : theme.colorScheme.onSurface)
+                              .withAlpha(200),
                     ),
                   ),
                 ],
@@ -1171,7 +1215,7 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
 
     final hasImage =
         task.backgroundImagePath != null &&
-            task.backgroundImagePath!.isNotEmpty;
+        task.backgroundImagePath!.isNotEmpty;
     final hasColor = task.color != null;
     final isDefaultDesign = !hasImage && !hasColor;
 
@@ -1180,10 +1224,10 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
     final cardBackgroundColor = isCompleted
         ? Theme.of(context).cardColor.withAlpha(180)
         : (isDefaultDesign
-        ? Theme.of(context).cardColor
-        : Theme.of(
-      context,
-    ).colorScheme.surfaceContainerHighest.withAlpha(180));
+              ? Theme.of(context).cardColor
+              : Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withAlpha(180));
 
     final onSurfaceColor = isCompleted
         ? Theme.of(context).colorScheme.onSurface.withAlpha(150)
@@ -1198,7 +1242,7 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
     final totalTodos = task.todos.length;
     final bool isRepeating =
         task.repeatSettings != null &&
-            task.repeatSettings!.repeatType != RepeatType.none;
+        task.repeatSettings!.repeatType != RepeatType.none;
 
     return FadeTransition(
       opacity: _animation,
@@ -1220,24 +1264,24 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
               decoration: BoxDecoration(
                 image: hasImage
                     ? DecorationImage(
-                  image: ImageUtils.fileProvider(
-                    task.backgroundImagePath,
-                    targetWidth: 900,
-                  ),
-                  fit: BoxFit.cover,
-                  colorFilter: ColorFilter.mode(
-                    Colors.black.withAlpha(128),
-                    BlendMode.darken,
-                  ),
-                )
+                        image: ImageUtils.fileProvider(
+                          task.backgroundImagePath,
+                          targetWidth: 600,
+                        ),
+                        fit: BoxFit.cover,
+                        colorFilter: ColorFilter.mode(
+                          Colors.black.withAlpha(128),
+                          BlendMode.darken,
+                        ),
+                      )
                     : null,
                 color: hasImage ? Colors.transparent : cardBackgroundColor,
                 borderRadius: BorderRadius.circular(16.0),
                 border: hasColor
                     ? Border.all(
-                  color: taskColor.withAlpha(isCompleted ? 100 : 255),
-                  width: 2,
-                )
+                        color: taskColor.withAlpha(isCompleted ? 100 : 255),
+                        width: 2,
+                      )
                     : null,
                 boxShadow: [
                   if (!isCompleted && hasColor)
@@ -1302,37 +1346,37 @@ class _DesignedTaskCardState extends State<_DesignedTaskCard>
                         .take(3)
                         .map(
                           (todo) => Padding(
-                        padding: const EdgeInsets.only(bottom: 2.0),
-                        child: Row(
-                          children: [
-                            Icon(
-                              todo.isCompleted
-                                  ? Icons.check_box
-                                  : Icons.check_box_outline_blank,
-                              size: 14,
-                              fontWeight: FontWeight.bold,
-                              color: subTextColor,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                todo.title,
-                                style: TextStyle(
-                                  fontSize: 11,
+                            padding: const EdgeInsets.only(bottom: 2.0),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  todo.isCompleted
+                                      ? Icons.check_box
+                                      : Icons.check_box_outline_blank,
+                                  size: 14,
                                   fontWeight: FontWeight.bold,
                                   color: subTextColor,
-                                  decoration: todo.isCompleted
-                                      ? TextDecoration.lineThrough
-                                      : null,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    todo.title,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: subTextColor,
+                                      decoration: todo.isCompleted
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
                     if (task.todos.length > 3)
                       const Padding(
                         padding: EdgeInsets.only(left: 20.0),

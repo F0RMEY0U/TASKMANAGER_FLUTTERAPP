@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../classes/event.dart';
-import '../classes/eventmanager.dart';
+
+import '../classes/events/event.dart';
+import '../classes/events/eventmanager.dart';
 import '../generated/l10n.dart';
 
 class AllEventsSidebar extends StatefulWidget {
@@ -14,20 +17,35 @@ class AllEventsSidebar extends StatefulWidget {
 }
 
 class _AllEventsSidebarState extends State<AllEventsSidebar> {
+  static const int _pageIncrement = 100;
+
   final EventManager _eventManager = EventManager();
+  final ScrollController _scrollController = ScrollController();
 
   List<Event> _allEvents = [];
   Map<String, List<Event>> _groupedEvents = {};
   String? _currentLocale;
+  StreamSubscription<bool>? _eventSubscription;
+  int _pageSize = _pageIncrement;
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
 
   @override
   void initState() {
     super.initState();
-    _eventManager.onChange.listen((_) {
+    _scrollController.addListener(_handleScroll);
+    _eventSubscription = _eventManager.onChange.listen((_) {
       if (mounted) {
-        _loadAndGroupEvents();
+        _loadAndGroupEvents(resetPagination: true);
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _eventSubscription?.cancel();
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -40,15 +58,32 @@ class _AllEventsSidebarState extends State<AllEventsSidebar> {
     }
   }
 
-  void _loadAndGroupEvents() {
+  void _handleScroll() {
+    if (_isLoadingMore ||
+        !_hasMore ||
+        !_scrollController.hasClients ||
+        _scrollController.position.extentAfter > 240) {
+      return;
+    }
+
+    _isLoadingMore = true;
+    _pageSize += _pageIncrement;
+    _loadAndGroupEvents();
+    _isLoadingMore = false;
+  }
+
+  void _loadAndGroupEvents({bool resetPagination = false}) {
+    if (resetPagination) {
+      _pageSize = _pageIncrement;
+    }
     final locale = Localizations.localeOf(context).languageCode;
     final DateFormat monthYearFormatter = DateFormat('LLLL yyyy', locale);
+    final eventPage = _eventManager.getEventsPage(limit: _pageSize + 1);
 
     setState(() {
-      _allEvents = _eventManager.getAllEvents();
+      _hasMore = eventPage.length > _pageSize;
+      _allEvents = eventPage.take(_pageSize).toList(growable: false);
       _groupedEvents = {};
-
-      _allEvents.sort((a, b) => a.eventDateTime.compareTo(b.eventDateTime));
 
       for (var event in _allEvents) {
         final key = monthYearFormatter.format(event.date);
@@ -114,6 +149,7 @@ class _AllEventsSidebarState extends State<AllEventsSidebar> {
                     ),
                   )
                 : ListView.builder(
+                    controller: _scrollController,
                     padding: const EdgeInsets.only(top: 12),
                     itemCount: monthKeys.length,
                     itemBuilder: (context, index) {

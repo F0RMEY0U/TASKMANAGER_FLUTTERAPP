@@ -1,8 +1,9 @@
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/material.dart';
-import 'package:untitled1/notifications/notifications.dart';
+import 'package:abtmanager/notifications/notifications.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:workmanager/workmanager.dart' if (dart.library.html) 'package:untitled1/services/workmanager_web_stub.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workmanager/workmanager.dart'
+    if (dart.library.html) 'package:untitled1/services/workmanager_web_stub.dart';
 
 @pragma('vm:entry-point')
 void callbackDispatcher() {
@@ -40,9 +41,11 @@ Future<void> _checkAndUpdateTheme() async {
 
     bool shouldBeDark;
     if (startMinutes > endMinutes) {
-      shouldBeDark = currentMinutes >= startMinutes || currentMinutes <= endMinutes;
+      shouldBeDark =
+          currentMinutes >= startMinutes || currentMinutes <= endMinutes;
     } else {
-      shouldBeDark = currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+      shouldBeDark =
+          currentMinutes >= startMinutes && currentMinutes <= endMinutes;
     }
 
     final isDarkMode = prefs.getBool('darkMode') ?? false;

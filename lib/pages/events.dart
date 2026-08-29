@@ -1,28 +1,30 @@
 import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import '../classes/event.dart';
-import '../classes/eventmanager.dart';
+
+import '../classes/events/event.dart';
 import '../classes/events/eventcreate.dart';
+import '../classes/events/eventmanager.dart';
 import '../classes/notif_strings.dart';
+import '../classes/repeat_settings.dart';
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
-import '../widgets/notif_dialog.dart';
-import '../classes/repeat_settings.dart';
-import '../widgets/events_sidebar.dart';
 import '../widgets/color_picker.dart';
+import '../widgets/events_sidebar.dart';
+import '../widgets/notif_dialog.dart';
 
 class DateSelector extends StatefulWidget {
   final DateTime selectedDate;
-  final List<Event> events;
+  final Set<int> eventDateKeys;
   final Function(DateTime) onDateSelected;
 
   const DateSelector({
     super.key,
     required this.selectedDate,
-    required this.events,
+    required this.eventDateKeys,
     required this.onDateSelected,
   });
 
@@ -36,17 +38,22 @@ class _DateSelectorState extends State<DateSelector> {
   static const int _daysBeforeSelected = 50;
   final ScrollController _scrollController = ScrollController();
   late DateTime _rangeStartDate;
+  late List<DateTime> _eventDates;
 
   @override
   void initState() {
     super.initState();
     _rangeStartDate = _calculateRangeStart(widget.selectedDate);
+    _refreshEventDates();
     _scheduleScrollToSelectedDate();
   }
 
   @override
   void didUpdateWidget(covariant DateSelector oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.eventDateKeys, widget.eventDateKeys)) {
+      _refreshEventDates();
+    }
     if (!_isSameDay(oldWidget.selectedDate, widget.selectedDate)) {
       final selectedDate = _dateOnly(widget.selectedDate);
       if (!_isDateInRange(selectedDate)) {
@@ -90,14 +97,13 @@ class _DateSelectorState extends State<DateSelector> {
   }
 
   List<DateTime> _buildEventDates() {
-    final datesByKey = <int, DateTime>{};
-    for (final event in widget.events) {
-      final date = _dateOnly(event.date);
-      datesByKey[date.millisecondsSinceEpoch] = date;
-    }
+    return _eventDates;
+  }
 
-    final dates = datesByKey.values.toList()..sort((a, b) => a.compareTo(b));
-    return dates;
+  void _refreshEventDates() {
+    _eventDates =
+        widget.eventDateKeys.map(DateTime.fromMillisecondsSinceEpoch).toList()
+          ..sort((a, b) => a.compareTo(b));
   }
 
   List<DateTime> _buildSelectorDates() {
@@ -219,8 +225,8 @@ class _DateSelectorState extends State<DateSelector> {
                       itemBuilder: (context, index) {
                         final date = dates[index];
                         final isSelected = _isSameDay(date, selectedDate);
-                        final hasEvents = widget.events.any(
-                          (event) => _isSameDay(event.date, date),
+                        final hasEvents = widget.eventDateKeys.contains(
+                          _dateOnly(date).millisecondsSinceEpoch,
                         );
                         final dayName = dayNameFormatter.format(date);
                         final dayNumber = date.day.toString();
@@ -317,6 +323,7 @@ class _EventPageState extends State<EventPage> {
   final EventManager _eventManager = EventManager();
   List<Event> _allEvents = [];
   List<Event> _filteredEvents = [];
+  Set<int> _eventDateKeys = <int>{};
   DateTime _selectedDateForFilter = DateTime.now();
 
   StreamSubscription? _eventListenerSubscription;
@@ -345,8 +352,17 @@ class _EventPageState extends State<EventPage> {
     super.dispose();
   }
 
-  void _loadAllEvents() {
-    _allEvents = _eventManager.getAllEvents();
+  void _loadAllEvents({bool rebuildEventIndex = true}) {
+    final rangeStart = _dateOnly(
+      _selectedDateForFilter.subtract(const Duration(days: 50)),
+    );
+    final rangeEnd = _dateOnly(
+      _selectedDateForFilter.add(const Duration(days: 50)),
+    ).subtract(const Duration(microseconds: 1));
+    _allEvents = _eventManager.getEventsInRange(rangeStart, rangeEnd);
+    if (rebuildEventIndex) {
+      _eventDateKeys = _eventManager.getEventDateKeys();
+    }
     _rebuildFilteredList();
   }
 
@@ -370,7 +386,7 @@ class _EventPageState extends State<EventPage> {
   void _updateFilterDate(DateTime date) {
     setState(() {
       _selectedDateForFilter = _dateOnly(date);
-      _rebuildFilteredList();
+      _loadAllEvents(rebuildEventIndex: false);
     });
   }
 
@@ -406,8 +422,12 @@ class _EventPageState extends State<EventPage> {
               ),
         title: Column(
           children: [
-            Text(S.of(context).events,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              S.of(context).events,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -422,6 +442,7 @@ class _EventPageState extends State<EventPage> {
         centerTitle: true,
         elevation: 0,
         scrolledUnderElevation: 0,
+        backgroundColor: Colors.transparent,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
@@ -455,7 +476,7 @@ class _EventPageState extends State<EventPage> {
         children: [
           DateSelector(
             selectedDate: _selectedDateForFilter,
-            events: _allEvents,
+            eventDateKeys: _eventDateKeys,
             onDateSelected: _updateFilterDate,
           ),
           const Divider(height: 22),
@@ -735,7 +756,9 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                       TextSpan(
                         style: TextStyle(
                           fontSize: 15,
-                          color: CupertinoColors.secondaryLabel.resolveFrom(context),
+                          color: CupertinoColors.secondaryLabel.resolveFrom(
+                            context,
+                          ),
                         ),
                         children: [
                           TextSpan(text: S.of(context).confirmDeleteEvent),
@@ -745,7 +768,9 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                               text: '"${event.title}"',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
-                                color: CupertinoColors.label.resolveFrom(context),
+                                color: CupertinoColors.label.resolveFrom(
+                                  context,
+                                ),
                               ),
                             ),
                           ],
@@ -771,9 +796,12 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                           ),
                           decoration: BoxDecoration(
                             color: deleteAllSeries
-                                ? CupertinoColors.destructiveRed
-                                .withValues(alpha: 0.15)
-                                : CupertinoColors.systemGrey5.resolveFrom(context),
+                                ? CupertinoColors.destructiveRed.withValues(
+                                    alpha: 0.15,
+                                  )
+                                : CupertinoColors.systemGrey5.resolveFrom(
+                                    context,
+                                  ),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
@@ -790,7 +818,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                   color: deleteAllSeries
                                       ? CupertinoColors.destructiveRed
                                       : CupertinoColors.secondaryLabel
-                                      .resolveFrom(context),
+                                            .resolveFrom(context),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -802,8 +830,9 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                                     fontWeight: FontWeight.w500,
                                     color: deleteAllSeries
                                         ? CupertinoColors.destructiveRed
-                                        : CupertinoColors.label
-                                        .resolveFrom(context),
+                                        : CupertinoColors.label.resolveFrom(
+                                            context,
+                                          ),
                                   ),
                                 ),
                               ),
@@ -827,7 +856,7 @@ class _AnimatedEventCardState extends State<_AnimatedEventCard>
                     eventManager.deleteEvent(
                       event.id,
                       deleteAllSeries: deleteAllSeries,
-                      strings: notificationStrings
+                      strings: notificationStrings,
                     );
                     Navigator.pop(context);
                     onDeleted?.call();

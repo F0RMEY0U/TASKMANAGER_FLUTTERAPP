@@ -281,8 +281,6 @@ class RemoteBackendService {
   String _outgoingRequestsCacheKey(String userId) =>
       'outgoing_requests_$userId';
   String _tasksCacheKey(String userId) => 'tasks_$userId';
-  String _accountStateCacheKey(String userId) => 'account_state_$userId';
-
   bool _isCacheRefreshDue(String? checkedAtRaw) {
     if (checkedAtRaw == null || checkedAtRaw.trim().isEmpty) {
       return true;
@@ -321,6 +319,18 @@ class RemoteBackendService {
         .toList();
 
     for (final key in keys) {
+      await prefs.remove(key);
+    }
+  }
+
+  Future<void> clearObsoleteAccountStateCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    final obsoleteKeys = prefs
+        .getKeys()
+        .where((key) => key.startsWith('${_cachePrefix}account_state_'))
+        .toList();
+
+    for (final key in obsoleteKeys) {
       await prefs.remove(key);
     }
   }
@@ -443,15 +453,6 @@ class RemoteBackendService {
           ),
         )
         .toList();
-  }
-
-  String _encodeAccountState(RemoteAccountState state) =>
-      jsonEncode(state.toJson());
-
-  RemoteAccountState _decodeAccountState(String raw) {
-    return RemoteAccountState.fromJson(
-      Map<String, dynamic>.from(jsonDecode(raw) as Map<dynamic, dynamic>),
-    );
   }
 
   String get baseUrl {
@@ -933,46 +934,28 @@ class RemoteBackendService {
   Future<RemoteAccountState> fetchAccountState({
     bool forceRefresh = false,
   }) async {
-    final currentUserId = await loadCurrentUserId() ?? 'current';
-    return _loadCachedCollection<RemoteAccountState>(
-      cacheKey: _accountStateCacheKey(currentUserId),
-      forceRefresh: forceRefresh,
-      parse: _decodeAccountState,
-      encode: _encodeAccountState,
-      fetchRemote: () async {
-        final json = await _request(
-          'GET',
-          '/account/state',
-          requiresAuth: true,
-        );
-        return RemoteAccountState.fromJson(
-          json['state'] as Map<String, dynamic>? ?? const <String, dynamic>{},
-        );
-      },
+    final json = await _request(
+      'GET',
+      '/account/state',
+      requiresAuth: true,
+      streamJsonResponse: true,
+    );
+    return RemoteAccountState.fromJson(
+      json['state'] as Map<String, dynamic>? ?? const <String, dynamic>{},
     );
   }
 
-  Future<RemoteAccountState> saveAccountState({
+  Future<void> saveAccountState({
     required List<Map<String, dynamic>> tasks,
     required List<Map<String, dynamic>> events,
   }) async {
-    final json = await _request(
+    await _request(
       'POST',
       '/account/state',
       requiresAuth: true,
       bodyJson: {'tasks': tasks, 'events': events},
+      discardResponseBody: true,
     );
-    final state = RemoteAccountState.fromJson(
-      json['state'] as Map<String, dynamic>? ?? const <String, dynamic>{},
-    );
-    final currentUserId = await loadCurrentUserId();
-    if (currentUserId != null && currentUserId.isNotEmpty) {
-      await _saveCacheRaw(
-        _accountStateCacheKey(currentUserId),
-        _encodeAccountState(state),
-      );
-    }
-    return state;
   }
 
   Future<List<RemoteTask>> fetchTasks(
@@ -1063,6 +1046,16 @@ class RemoteBackendService {
     await _request(
       'POST',
       '/tasks/delete',
+      requiresAuth: true,
+      bodyJson: {'taskId': taskId},
+    );
+    await _invalidateRemoteCacheAndMarkChanged();
+  }
+
+  Future<void> leaveTask({required String taskId}) async {
+    await _request(
+      'POST',
+      '/tasks/leave',
       requiresAuth: true,
       bodyJson: {'taskId': taskId},
     );
@@ -1282,9 +1275,7 @@ class RemoteBackendService {
           return error;
         }
       }
-    } catch (_) {
-      // Ignore non-JSON errors and fall back to raw response body.
-    }
+    } catch (_) {}
 
     return raw;
   }
@@ -1296,6 +1287,8 @@ class RemoteBackendService {
     Map<String, dynamic>? bodyJson,
     bool requiresAuth = false,
     String? optionalAccessToken,
+    bool streamJsonResponse = false,
+    bool discardResponseBody = false,
   }) async {
     final uri = _buildUri(path, queryParameters: queryParameters);
 
@@ -1328,21 +1321,40 @@ class RemoteBackendService {
 
       if (bodyJson != null) {
         request.headers.contentType = ContentType.json;
-        request.write(jsonEncode(bodyJson));
+        final jsonSink = JsonUtf8Encoder().startChunkedConversion(
+          _NonClosingHttpRequestSink(request),
+        );
+        jsonSink.add(bodyJson);
+        jsonSink.close();
       }
 
       final response = await request.close();
-      final raw = await response.transform(utf8.decoder).join();
-
       if (response.statusCode < 200 || response.statusCode >= 300) {
+        final raw = await response.transform(utf8.decoder).join();
         throw Exception(_extractErrorMessage(raw, response.statusCode));
       }
-
-      if (raw.trim().isEmpty) {
+      if (discardResponseBody) {
+        await response.drain<void>();
         return <String, dynamic>{};
       }
 
-      final decoded = jsonDecode(raw);
+      final dynamic decoded;
+      if (streamJsonResponse) {
+        final decodedValues = await response
+            .transform(utf8.decoder)
+            .transform(json.decoder)
+            .toList();
+        if (decodedValues.length != 1) {
+          throw Exception('Unexpected server response');
+        }
+        decoded = decodedValues.single;
+      } else {
+        final raw = await response.transform(utf8.decoder).join();
+        if (raw.trim().isEmpty) {
+          return <String, dynamic>{};
+        }
+        decoded = jsonDecode(raw);
+      }
       if (decoded is Map<String, dynamic>) {
         return decoded;
       }
@@ -1361,4 +1373,18 @@ class RemoteBackendService {
       );
     }
   }
+}
+
+class _NonClosingHttpRequestSink implements Sink<List<int>> {
+  const _NonClosingHttpRequestSink(this.request);
+
+  final HttpClientRequest request;
+
+  @override
+  void add(List<int> data) {
+    request.add(data);
+  }
+
+  @override
+  void close() {}
 }

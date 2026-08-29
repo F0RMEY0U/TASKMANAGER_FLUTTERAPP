@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
-import 'repeat_settings.dart';
+
+import '../repeat_settings.dart';
 
 class Event {
   String id;

@@ -5,16 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../classes/notif_strings.dart';
+import '../generated/l10n.dart';
 import '../notifications/notifications.dart';
 import '../services/remote_backend_service.dart';
 import '../services/shared_task_notification_service.dart';
 import '../widgets/notif_dialog.dart';
 
 class SharedTaskDetailsPage extends StatefulWidget {
-  const SharedTaskDetailsPage({
-    super.key,
-    required this.taskId,
-  });
+  const SharedTaskDetailsPage({super.key, required this.taskId});
 
   final String taskId;
 
@@ -73,14 +71,12 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
           _profilesById = const <String, RemoteProfile>{};
           _notificationSettings = const <String, String>{};
           _isLoading = false;
-          _error = 'Enable social features to open shared task details.';
+          _error = S.of(context).enableSocialFeaturesForSharedTaskDetails;
         });
         return;
       }
 
-      final profiles = await _service.fetchProfiles(
-        forceRefresh: forceRefresh,
-      );
+      final profiles = await _service.fetchProfiles(forceRefresh: forceRefresh);
       final friends = await _service.fetchFriends(
         currentProfile.id,
         forceRefresh: forceRefresh,
@@ -107,22 +103,17 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
         _currentProfile = currentProfile;
         _task = selectedTask;
         _friends = friends;
-        _profilesById = {
-          for (final profile in profiles) profile.id: profile,
-        };
+        _profilesById = {for (final profile in profiles) profile.id: profile};
         _notificationSettings = notificationSettings;
         _isLoading = false;
         _error = selectedTask == null
-            ? 'This shared task is no longer available for your profile.'
+            ? S.of(context).sharedTaskUnavailable
             : null;
       });
 
       unawaited(
         _notificationService
-            .syncTasks(
-              tasks: tasks,
-              strings: NotificationStrings.from(context),
-            )
+            .syncTasks(tasks: tasks, strings: NotificationStrings.from(context))
             .catchError((_) {}),
       );
     } catch (error) {
@@ -137,8 +128,8 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
   }
 
   Future<TimeOfDay?> _showSharedDeadlineTimePicker(
-      TimeOfDay initialTime,
-      ) async {
+    TimeOfDay initialTime,
+  ) async {
     var selectedHour = initialTime.hour.toString().padLeft(2, '0');
     var selectedMinute = initialTime.minute.toString().padLeft(2, '0');
 
@@ -208,7 +199,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                           const SizedBox(width: 16),
                           Expanded(
                             child: Text(
-                              'Select time',
+                              S.of(context).selectTime,
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -247,7 +238,9 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: primaryColor.withValues(alpha: 0.1),
+                                      color: primaryColor.withValues(
+                                        alpha: 0.1,
+                                      ),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -276,14 +269,13 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                             .padLeft(2, '0');
                                       });
                                     },
-                                    childDelegate:
-                                    ListWheelChildLoopingListDelegate(
+                                    childDelegate: ListWheelChildLoopingListDelegate(
                                       children: List.generate(24, (index) {
-                                        final hour = index
-                                            .toString()
-                                            .padLeft(2, '0');
-                                        final isSelected =
-                                            hour == selectedHour;
+                                        final hour = index.toString().padLeft(
+                                          2,
+                                          '0',
+                                        );
+                                        final isSelected = hour == selectedHour;
                                         return AnimatedContainer(
                                           duration: const Duration(
                                             milliseconds: 200,
@@ -292,17 +284,17 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                           child: Center(
                                             child: Container(
                                               padding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
-                                              ),
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                borderRadius:
-                                                BorderRadius.circular(
-                                                  8,
-                                                ),
-                                              )
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
                                                   : null,
                                               child: Text(
                                                 hour,
@@ -330,8 +322,8 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                       ':',
                                       style: theme.textTheme.headlineMedium
                                           ?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                   ),
                                 ),
@@ -351,12 +343,12 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                             .padLeft(2, '0');
                                       });
                                     },
-                                    childDelegate:
-                                    ListWheelChildLoopingListDelegate(
+                                    childDelegate: ListWheelChildLoopingListDelegate(
                                       children: List.generate(60, (index) {
-                                        final minute = index
-                                            .toString()
-                                            .padLeft(2, '0');
+                                        final minute = index.toString().padLeft(
+                                          2,
+                                          '0',
+                                        );
                                         final isSelected =
                                             minute == selectedMinute;
                                         return AnimatedContainer(
@@ -367,17 +359,17 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                           child: Center(
                                             child: Container(
                                               padding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
-                                              ),
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                borderRadius:
-                                                BorderRadius.circular(
-                                                  8,
-                                                ),
-                                              )
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
                                                   : null,
                                               child: Text(
                                                 minute,
@@ -422,12 +414,14 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 side: BorderSide(
-                                  color: theme.dividerColor.withValues(alpha: 0.3),
+                                  color: theme.dividerColor.withValues(
+                                    alpha: 0.3,
+                                  ),
                                 ),
                               ),
                             ),
                             child: Text(
-                              'Cancel',
+                              S.of(context).cancel,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
@@ -478,18 +472,18 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.check_rounded,
                                     size: 20,
                                     color: Colors.white,
                                   ),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    'Done',
-                                    style: TextStyle(
+                                    S.of(context).done,
+                                    style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
@@ -512,11 +506,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     );
   }
 
-
-  void _showMessage(
-    String message, {
-    bool isError = false,
-  }) {
+  void _showMessage(String message, {bool isError = false}) {
     if (!mounted) {
       return;
     }
@@ -541,11 +531,16 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
         task.ownerUserId == currentProfile.id;
   }
 
+  bool get _canLeaveTask {
+    final task = _task;
+    final currentProfile = _currentProfile;
+    return task != null &&
+        currentProfile != null &&
+        task.ownerUserId != currentProfile.id;
+  }
+
   bool _canEditTask(RemoteTask task) {
-    return _service.canEditTask(
-      task: task,
-      currentUserId: _currentProfile?.id,
-    );
+    return _service.canEditTask(task: task, currentUserId: _currentProfile?.id);
   }
 
   bool _canToggleTodo(RemoteTask task, RemoteTodo todo) {
@@ -558,9 +553,9 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
 
   String _nameForUser(String userId) {
     if (_currentProfile?.id == userId) {
-      return _currentProfile?.name ?? 'You';
+      return _currentProfile?.name ?? S.of(context).you;
     }
-    return _profilesById[userId]?.name ?? 'Unknown';
+    return _profilesById[userId]?.name ?? S.of(context).unknownUser;
   }
 
   int _completedTodoCount(RemoteTask task) {
@@ -577,12 +572,12 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
 
   String _statusLabel(RemoteTask task) {
     if (_service.isTaskCompleted(task)) {
-      return 'Completed';
+      return S.of(context).completed;
     }
     if (task.date.isBefore(DateTime.now())) {
-      return 'Overdue';
+      return S.of(context).overdue;
     }
-    return 'In progress';
+    return S.of(context).inProgress;
   }
 
   Color _tintedSurface(
@@ -679,20 +674,14 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
         .toUpperCase();
 
     if (provider != null) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundImage: provider,
-      );
+      return CircleAvatar(radius: radius, backgroundImage: provider);
     }
 
     return CircleAvatar(
       radius: radius,
       child: Text(
         initial,
-        style: TextStyle(
-          fontSize: radius * 0.7,
-          fontWeight: FontWeight.w800,
-        ),
+        style: TextStyle(fontSize: radius * 0.7, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -705,7 +694,10 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
   }
 
   ({int value, String type}) _parseNotificationSelection(String setting) {
-    final normalized = setting.replaceAll('.', '').replaceAll(RegExp(' +'), ' ').trim();
+    final normalized = setting
+        .replaceAll('.', '')
+        .replaceAll(RegExp(' +'), ' ')
+        .trim();
     final parts = normalized.split(' ');
     if (parts.length >= 3) {
       final value = int.tryParse(parts[1]);
@@ -763,8 +755,8 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
 
           _showMessage(
             nextSetting.isEmpty
-                ? 'Shared task notifications turned off.'
-                : 'Shared task notifications updated.',
+                ? S.of(context).sharedTaskNotificationsOff
+                : S.of(context).sharedTaskNotificationsUpdated,
           );
         } catch (error) {
           _showError(error);
@@ -775,11 +767,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
 
   Future<void> _toggleTodo(RemoteTask task, RemoteTodo todo, bool value) async {
     if (!_canToggleTodo(task, todo)) {
-      _showMessage(
-        'Only the owner, approved editors, or the assigned teammate can '
-        'update this todo.',
-        isError: true,
-      );
+      _showMessage(S.of(context).todoUpdatePermissionDenied, isError: true);
       return;
     }
 
@@ -797,10 +785,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
 
   Future<void> _reassignTodo(RemoteTask task, RemoteTodo todo) async {
     if (!_canEditTask(task)) {
-      _showMessage(
-        'Only the owner or approved editors can change this task.',
-        isError: true,
-      );
+      _showMessage(S.of(context).taskEditPermissionDenied, isError: true);
       return;
     }
 
@@ -811,42 +796,42 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
       ),
       builder: (context) {
         return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container (
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Reassign todo',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              ...task.participantIds.map(
-                (userId) => ListTile(
-                  leading: _buildAvatar(_profilesById[userId], radius: 16),
-                  title: Text(_nameForUser(userId)),
-                  trailing: todo.assignedUserId == userId
-                      ? const Icon(Icons.check_circle)
-                      : null,
-                  onTap: () => Navigator.of(context).pop(userId),
+                const SizedBox(height: 16),
+                Text(
+                  S.of(context).reassignTodo,
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-              ),
-              const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 12),
+                ...task.participantIds.map(
+                  (userId) => ListTile(
+                    leading: _buildAvatar(_profilesById[userId], radius: 16),
+                    title: Text(_nameForUser(userId)),
+                    trailing: todo.assignedUserId == userId
+                        ? const Icon(Icons.check_circle)
+                        : null,
+                    onTap: () => Navigator.of(context).pop(userId),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
-        ),
         );
       },
     );
@@ -868,16 +853,13 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
   }
 
   Future<void> _showEditAccessSheet(RemoteTask task) async {
+    final l10n = S.of(context);
     if (!_canManageParticipants) {
-      _showMessage(
-        'Only the task owner can manage editing access.',
-        isError: true,
-      );
+      _showMessage(l10n.manageEditAccessOwnerOnly, isError: true);
       return;
     }
 
-    final selectedEditors = task.editableUserIds.toSet()
-      ..add(task.ownerUserId);
+    final selectedEditors = task.editableUserIds.toSet()..add(task.ownerUserId);
 
     final savedEditors = await showModalBottomSheet<Set<String>>(
       context: context,
@@ -897,30 +879,27 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Editing access',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
+                      l10n.editingAccess,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Only the owner and approved editors can change the '
-                      'task, add todos, or reassign work. Assigned teammates '
-                      'can still complete their own todos.',
+                      l10n.editingAccessDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     ...task.participantIds.map((userId) {
@@ -928,9 +907,14 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                       return SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: selectedEditors.contains(userId),
-                        secondary: _buildAvatar(_profilesById[userId], radius: 16),
+                        secondary: _buildAvatar(
+                          _profilesById[userId],
+                          radius: 16,
+                        ),
                         title: Text(_nameForUser(userId)),
-                        subtitle: Text(isOwner ? 'Owner' : 'Can edit this task'),
+                        subtitle: Text(
+                          isOwner ? l10n.owner : l10n.canEditThisTask,
+                        ),
                         onChanged: isOwner
                             ? null
                             : (value) {
@@ -950,7 +934,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                       child: FilledButton(
                         onPressed: () =>
                             Navigator.of(sheetContext).pop(selectedEditors),
-                        child: const Text('Save access'),
+                        child: Text(l10n.saveAccess),
                       ),
                     ),
                   ],
@@ -974,23 +958,21 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
             .toList(),
       );
       await _loadData();
-      _showMessage('Editing access updated.');
+      _showMessage(l10n.editingAccessUpdated);
     } catch (error) {
       _showError(error);
     }
   }
 
   Future<void> _editParticipants(RemoteTask task) async {
+    final l10n = S.of(context);
     final currentProfile = _currentProfile;
     if (currentProfile == null) {
       return;
     }
 
     if (!_canManageParticipants) {
-      _showMessage(
-        'Only the task owner can edit participants.',
-        isError: true,
-      );
+      _showMessage(l10n.editParticipantsOwnerOnly, isError: true);
       return;
     }
 
@@ -1017,18 +999,18 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Center(
-                      child: Container (
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Task participants',
+                      l10n.taskParticipants,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 14),
@@ -1055,7 +1037,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                       width: double.infinity,
                       child: FilledButton(
                         onPressed: () => Navigator.of(context).pop(selected),
-                        child: const Text('Save participants'),
+                        child: Text(l10n.saveParticipants),
                       ),
                     ),
                   ],
@@ -1082,12 +1064,52 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     }
   }
 
+  Future<void> _leaveTask(RemoteTask task) async {
+    final l10n = S.of(context);
+    final shouldLeave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(l10n.leaveSharedTask),
+          content: Text(l10n.leaveSharedTaskConfirmation(task.title)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                l10n.leave,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLeave != true) {
+      return;
+    }
+
+    try {
+      await _service.leaveTask(taskId: task.id);
+      await _notificationService.removeTaskState(task.id);
+      if (!mounted) {
+        return;
+      }
+      _showMessage(l10n.sharedTaskLeft);
+      Navigator.of(context).pop();
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
   Future<void> _showEditTaskSheet(RemoteTask task) async {
+    final l10n = S.of(context);
     if (!_canEditTask(task)) {
-      _showMessage(
-        'Only the owner or approved editors can change this task.',
-        isError: true,
-      );
+      _showMessage(l10n.taskEditPermissionDenied, isError: true);
       return;
     }
 
@@ -1159,28 +1181,27 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                     children: [
                       Center(
                         child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[300],
-                          borderRadius: BorderRadius.circular(12),
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Edit shared task',
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                            ),
+                        l10n.editSharedTask,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 16),
                       TextField(
                         controller: titleController,
                         onChanged: (_) => setSheetState(() {}),
-                        decoration: const InputDecoration(
-                          labelText: 'Title',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: l10n.taskName,
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1188,10 +1209,10 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                         controller: notesController,
                         textInputAction: TextInputAction.done,
                         maxLines: 5,
-                        decoration: const InputDecoration(
-                          labelText: 'Description',
+                        decoration: InputDecoration(
+                          labelText: l10n.description,
                           alignLabelWithHint: true,
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -1238,12 +1259,12 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                     }
                                     navigator.pop();
                                     await _loadData();
-                                    _showMessage('Shared task updated.');
+                                    _showMessage(l10n.sharedTaskUpdated);
                                   } catch (error) {
                                     _showError(error);
                                   }
                                 },
-                          child: const Text('Save changes'),
+                          child: Text(l10n.saveChanges),
                         ),
                       ),
                     ],
@@ -1258,11 +1279,9 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
   }
 
   Future<void> _showAddTodoSheet(RemoteTask task) async {
+    final l10n = S.of(context);
     if (!_canEditTask(task)) {
-      _showMessage(
-        'Only the owner or approved editors can change this task.',
-        isError: true,
-      );
+      _showMessage(l10n.taskEditPermissionDenied, isError: true);
       return;
     }
 
@@ -1296,14 +1315,18 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                   boxShadow: [
                     BoxShadow(
                       color: theme.shadowColor.withValues(
-                        alpha: theme.brightness == Brightness.dark ? 0.22 : 0.07,
+                        alpha: theme.brightness == Brightness.dark
+                            ? 0.22
+                            : 0.07,
                       ),
                       blurRadius: 18,
                       offset: const Offset(0, 10),
                     ),
                   ],
                   border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.38),
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.38,
+                    ),
                   ),
                 ),
                 child: Column(
@@ -1318,8 +1341,9 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                             color: _tintedSurface(
                               theme,
                               tint: scheme.primary,
-                              tintOpacity:
-                                  theme.brightness == Brightness.dark ? 0.24 : 0.12,
+                              tintOpacity: theme.brightness == Brightness.dark
+                                  ? 0.24
+                                  : 0.12,
                             ),
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -1392,14 +1416,16 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                               _tintedSurface(
                                 theme,
                                 tint: scheme.primary,
-                                tintOpacity:
-                                    theme.brightness == Brightness.dark ? 0.22 : 0.12,
+                                tintOpacity: theme.brightness == Brightness.dark
+                                    ? 0.22
+                                    : 0.12,
                               ),
                               _tintedSurface(
                                 theme,
                                 tint: scheme.secondary,
-                                tintOpacity:
-                                    theme.brightness == Brightness.dark ? 0.18 : 0.08,
+                                tintOpacity: theme.brightness == Brightness.dark
+                                    ? 0.18
+                                    : 0.08,
                               ),
                             ],
                           ),
@@ -1415,8 +1441,9 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                   height: 56,
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.surface.withValues(
-                                      alpha:
-                                          theme.brightness == Brightness.dark ? 0.68 : 0.86,
+                                      alpha: theme.brightness == Brightness.dark
+                                          ? 0.68
+                                          : 0.86,
                                     ),
                                     borderRadius: BorderRadius.circular(18),
                                   ),
@@ -1429,22 +1456,24 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                 Expanded(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Add todo item',
-                                        style:
-                                            theme.textTheme.headlineSmall?.copyWith(
-                                          fontWeight: FontWeight.w900,
-                                        ),
+                                        l10n.addTodoItem,
+                                        style: theme.textTheme.headlineSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w900,
+                                            ),
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        'Create the next actionable step and assign it to a participant right away.',
-                                        style: theme.textTheme.bodyMedium?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                          height: 1.35,
-                                        ),
+                                        l10n.addTodoItemDescription,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: scheme.onSurfaceVariant,
+                                              height: 1.35,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -1457,23 +1486,23 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                       const SizedBox(height: 20),
                       buildSheetSection(
                         icon: Icons.edit_note_outlined,
-                        title: 'Todo content',
-                        subtitle: 'Write a short and clear task title.',
+                        title: l10n.todoContent,
+                        subtitle: l10n.todoContentDescription,
                         child: TextField(
                           controller: titleController,
                           onChanged: (_) => setSheetState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Todo title',
-                            hintText: 'Prepare QA checklist for release',
-                            border: OutlineInputBorder(),
+                          decoration: InputDecoration(
+                            labelText: l10n.todoTitle,
+                            hintText: l10n.todoTitleHintQa,
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       buildSheetSection(
                         icon: Icons.person_search_outlined,
-                        title: 'Assign to',
-                        subtitle: 'Pick who should own this todo inside the shared task.',
+                        title: l10n.assignTo,
+                        subtitle: l10n.assignTodoDescription,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1484,7 +1513,10 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                 final isSelected = userId == assignedUserId;
                                 return ChoiceChip(
                                   label: Text(_nameForUser(userId)),
-                                  avatar: _buildAvatar(_profilesById[userId], radius: 12),
+                                  avatar: _buildAvatar(
+                                    _profilesById[userId],
+                                    radius: 12,
+                                  ),
                                   selected: isSelected,
                                   showCheckmark: false,
                                   selectedColor: _tintedSurface(
@@ -1492,10 +1524,11 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                     tint: scheme.secondary,
                                     tintOpacity:
                                         theme.brightness == Brightness.dark
-                                            ? 0.24
-                                            : 0.12,
+                                        ? 0.24
+                                        : 0.12,
                                   ),
-                                  backgroundColor: theme.colorScheme
+                                  backgroundColor: theme
+                                      .colorScheme
                                       .surfaceContainerHighest
                                       .withValues(alpha: 0.24),
                                   labelStyle: TextStyle(
@@ -1526,17 +1559,26 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                               ),
                               child: Row(
                                 children: [
-                                  _buildAvatar(_profilesById[assignedUserId], radius: 13),
+                                  _buildAvatar(
+                                    _profilesById[assignedUserId],
+                                    radius: 13,
+                                  ),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Text(
                                       titleController.text.trim().isEmpty
-                                          ? 'This todo will be assigned to ${_nameForUser(assignedUserId)}.'
-                                          : '"${titleController.text.trim()}" will be assigned to ${_nameForUser(assignedUserId)}.',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                        height: 1.35,
-                                      ),
+                                          ? l10n.todoAssignedTo(
+                                              _nameForUser(assignedUserId),
+                                            )
+                                          : l10n.titledTodoAssignedTo(
+                                              titleController.text.trim(),
+                                              _nameForUser(assignedUserId),
+                                            ),
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                            height: 1.35,
+                                          ),
                                     ),
                                   ),
                                 ],
@@ -1564,13 +1606,13 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                                     }
                                     navigator.pop();
                                     await _loadData();
-                                    _showMessage('New todo added.');
+                                    _showMessage(l10n.newTodoAdded);
                                   } catch (error) {
                                     _showError(error);
                                   }
                                 },
                           icon: const Icon(Icons.add),
-                          label: const Text('Add todo'),
+                          label: Text(l10n.addTodoItem),
                         ),
                       ),
                     ],
@@ -1646,9 +1688,11 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      task.notes.isEmpty ? 'No notes yet' : task.notes,
+                      task.notes.isEmpty ? S.of(context).noNotes : task.notes,
                       style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.75,
+                        ),
                         height: 1.4,
                       ),
                     ),
@@ -1665,7 +1709,8 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                     CircularProgressIndicator(
                       value: ratio,
                       strokeWidth: 9,
-                      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
                       valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
                     ),
                     Center(
@@ -1695,7 +1740,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
               ),
               _buildStatChip(
                 icon: Icons.person_outline_rounded,
-                label: 'Owner: ${_nameForUser(task.ownerUserId)}',
+                label: S.of(context).ownerLabel(_nameForUser(task.ownerUserId)),
                 color: palette.accent,
                 backgroundColor: palette.chip,
               ),
@@ -1725,10 +1770,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
           const SizedBox(width: 8),
           Text(
             label,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w700, color: color),
           ),
         ],
       ),
@@ -1802,7 +1844,9 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.32),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.32,
+        ),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.28),
@@ -1848,7 +1892,9 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'Assigned to ${_nameForUser(todo.assignedUserId)}',
+                          S
+                              .of(context)
+                              .assignedTo(_nameForUser(todo.assignedUserId)),
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -1864,7 +1910,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
           ),
           const SizedBox(width: 10),
           IconButton.filledTonal(
-            tooltip: 'Reassign todo',
+            tooltip: S.of(context).reassignTodo,
             onPressed: canEditTask ? () => _reassignTodo(task, todo) : null,
             icon: const Icon(Icons.swap_horiz_rounded),
           ),
@@ -1884,11 +1930,12 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: Text(task?.title ?? 'Shared task'),
+        backgroundColor: Colors.transparent,
+        title: Text(task?.title ?? S.of(context).sharedTask),
         actions: [
           if (task != null)
             IconButton(
-              tooltip: 'Notification settings',
+              tooltip: S.of(context).notificationSettings,
               onPressed: () => _configureNotifications(task),
               icon: Icon(
                 _notificationSettingFor(task).isNotEmpty
@@ -1896,21 +1943,23 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                     : Icons.notifications_off_outlined,
               ),
             ),
-          if (task != null)
+          if (task != null && _canManageParticipants)
             IconButton(
-              tooltip: 'Manage participants',
-              onPressed: _canManageParticipants
-                  ? () => _editParticipants(task)
-                  : null,
+              tooltip: S.of(context).manageParticipants,
+              onPressed: () => _editParticipants(task),
               icon: const Icon(Icons.manage_accounts_outlined),
             ),
-          if (task != null)
+          if (task != null && _canManageParticipants)
             IconButton(
-              tooltip: 'Editing access',
-              onPressed: _canManageParticipants
-                  ? () => _showEditAccessSheet(task)
-                  : null,
+              tooltip: S.of(context).editingAccess,
+              onPressed: () => _showEditAccessSheet(task),
               icon: const Icon(Icons.admin_panel_settings_outlined),
+            ),
+          if (task != null && _canLeaveTask)
+            IconButton(
+              tooltip: S.of(context).leaveSharedTask,
+              onPressed: () => _leaveTask(task),
+              icon: Icon(Icons.logout_rounded, color: theme.colorScheme.error),
             ),
         ],
       ),
@@ -1932,68 +1981,62 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(_error!, textAlign: TextAlign.center),
+                ),
+              )
+            : task == null
+            ? const SizedBox.shrink()
+            : RefreshIndicator(
+                onRefresh: () => _loadData(forceRefresh: true),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    _buildHero(task),
+                    const SizedBox(height: 18),
+                    _buildSectionCard(
+                      title: S.of(context).notes,
+                      subtitle: task.notes.trim().isEmpty
+                          ? S.of(context).noAdditionalNotes
+                          : null,
+                      action: canEditTask
+                          ? TextButton.icon(
+                              onPressed: () => _showEditTaskSheet(task),
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              label: Text(S.of(context).edit),
+                            )
+                          : null,
                       child: Text(
-                        _error!,
-                        textAlign: TextAlign.center,
+                        task.notes.trim().isEmpty
+                            ? S.of(context).lightweightTaskHint
+                            : task.notes,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyLarge?.copyWith(height: 1.45),
                       ),
                     ),
-                  )
-                : task == null
-                    ? const SizedBox.shrink()
-                    : RefreshIndicator(
-                        onRefresh: () => _loadData(forceRefresh: true),
-                        child: ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                          children: [
-                            _buildHero(task),
-                            const SizedBox(height: 18),
-                            _buildSectionCard(
-                              title: 'Notes',
-                              subtitle: task.notes.trim().isEmpty
-                                  ? 'This task does not have additional notes yet.'
-                                  : null,
-                              action: canEditTask
-                                  ? TextButton.icon(
-                                      onPressed: () => _showEditTaskSheet(task),
-                                      icon: const Icon(Icons.edit_outlined, size: 18),
-                                      label: const Text('Edit'),
-                                    )
-                                  : null,
-                              child: Text(
-                                task.notes.trim().isEmpty
-                                    ? 'You can keep this one lightweight, or use shared todos below to coordinate the work.'
-                                    : task.notes,
-                                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                      height: 1.45,
-                                    ),
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            _buildSectionCard(
-                              title: 'Todo flow',
-                              subtitle:
-                                  'New items can be assigned to any '
-                                  'participant in the shared task, and '
-                                  'assignees can mark their own todos as done.',
-                              action: canEditTask
-                                  ? TextButton.icon(
-                                      onPressed: () => _showAddTodoSheet(task),
-                                      icon: const Icon(Icons.add, size: 18),
-                                      label: const Text('Add todo'),
-                                    )
-                                  : null,
-                              child: Column(
-                                children: task.todos
-                                    .map((todo) => _buildTodoCard(task, todo))
-                                    .toList(),
-                              ),
-                            ),
-                          ],
-                        ),
+                    const SizedBox(height: 18),
+                    _buildSectionCard(
+                      title: S.of(context).todoFlow,
+                      subtitle: S.of(context).todoFlowDescription,
+                      action: canEditTask
+                          ? TextButton.icon(
+                              onPressed: () => _showAddTodoSheet(task),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text(S.of(context).addTodoItem),
+                            )
+                          : null,
+                      child: Column(
+                        children: task.todos
+                            .map((todo) => _buildTodoCard(task, todo))
+                            .toList(),
                       ),
+                    ),
+                  ],
+                ),
+              ),
       ),
     );
   }

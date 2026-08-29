@@ -148,9 +148,6 @@ class FirebaseAuthService {
       password: password,
     );
 
-    // This operation only adds the email/password provider. Changing an
-    // existing password is a separate sensitive flow that requires
-    // re-authentication, so never fall back to updatePassword here.
     await user.linkWithCredential(credential);
   }
 
@@ -158,7 +155,6 @@ class FirebaseAuthService {
     try {
       await _googleSignIn.signOut();
     } catch (_) {
-      // Ignore provider-specific sign-out errors and always clear Firebase auth.
     }
     await _auth.signOut();
   }

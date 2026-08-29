@@ -13,7 +13,8 @@ class SharedTaskNotificationService {
       SharedTaskNotificationService._();
 
   static const String _settingsKey = 'shared_task_notification_settings';
-  static const String _trackedTaskIdsKey = 'shared_task_notification_tracked_ids';
+  static const String _trackedTaskIdsKey =
+      'shared_task_notification_tracked_ids';
   static const String _scheduledSignaturesKey =
       'shared_task_notification_signatures';
 
@@ -50,6 +51,32 @@ class SharedTaskNotificationService {
     await prefs.setString(_settingsKey, jsonEncode(settings));
   }
 
+  Future<void> removeTaskState(String taskId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final settings = _loadStringMap(prefs, _settingsKey)..remove(taskId);
+    final trackedTaskIds =
+        prefs.getStringList(_trackedTaskIdsKey)?.toSet() ?? <String>{};
+    trackedTaskIds.remove(taskId);
+    final signatures = _loadStringMap(prefs, _scheduledSignaturesKey)
+      ..remove(taskId);
+
+    await LocalNotifications.cancelNotifications(
+      _notificationKeyForTask(taskId),
+    );
+    await _saveStringMap(prefs, _settingsKey, settings);
+
+    if (trackedTaskIds.isEmpty) {
+      await prefs.remove(_trackedTaskIdsKey);
+    } else {
+      await prefs.setStringList(
+        _trackedTaskIdsKey,
+        trackedTaskIds.toList()..sort(),
+      );
+    }
+
+    await _saveStringMap(prefs, _scheduledSignaturesKey, signatures);
+  }
+
   Future<void> syncForCurrentProfile({
     required NotificationStrings strings,
   }) async {
@@ -70,8 +97,8 @@ class SharedTaskNotificationService {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final settings = _loadStringMap(prefs, _settingsKey);
-    final trackedTaskIds = prefs.getStringList(_trackedTaskIdsKey)?.toSet() ??
-        <String>{};
+    final trackedTaskIds =
+        prefs.getStringList(_trackedTaskIdsKey)?.toSet() ?? <String>{};
     final signatures = _loadStringMap(prefs, _scheduledSignaturesKey);
     final liveTaskIds = tasks.map((task) => task.id).toSet();
     final nextTrackedTaskIds = <String>{};
@@ -90,7 +117,9 @@ class SharedTaskNotificationService {
       final notificationSetting = resolveNotificationSetting(task.id, settings);
       final isCompleted = service.isTaskCompleted(task);
 
-      if (notificationSetting.isEmpty || isCompleted || !task.date.isAfter(now)) {
+      if (notificationSetting.isEmpty ||
+          isCompleted ||
+          !task.date.isAfter(now)) {
         await LocalNotifications.cancelNotifications(notificationKey);
         signatures.remove(task.id);
         continue;
@@ -129,7 +158,8 @@ class SharedTaskNotificationService {
 
   Future<void> cancelAllTracked() async {
     final prefs = await SharedPreferences.getInstance();
-    final trackedTaskIds = prefs.getStringList(_trackedTaskIdsKey) ?? const <String>[];
+    final trackedTaskIds =
+        prefs.getStringList(_trackedTaskIdsKey) ?? const <String>[];
     for (final taskId in trackedTaskIds) {
       await LocalNotifications.cancelNotifications(
         _notificationKeyForTask(taskId),
@@ -156,6 +186,18 @@ class SharedTaskNotificationService {
     } catch (_) {
       return <String, String>{};
     }
+  }
+
+  Future<void> _saveStringMap(
+    SharedPreferences prefs,
+    String key,
+    Map<String, String> values,
+  ) async {
+    if (values.isEmpty) {
+      await prefs.remove(key);
+      return;
+    }
+    await prefs.setString(key, jsonEncode(values));
   }
 
   String _notificationKeyForTask(String taskId) => 'shared_task_$taskId';

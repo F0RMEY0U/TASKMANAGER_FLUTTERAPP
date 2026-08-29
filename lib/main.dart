@@ -1,33 +1,36 @@
+import 'dart:async';
+import 'dart:ui';
+
+import 'package:abtmanager/notifications/notifications.dart';
+import 'package:abtmanager/services/theme_service.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:untitled1/services/theme_service.dart';
-import 'dart:async';
-import 'package:untitled1/notifications/notifications.dart';
-import 'classes/eventmanager.dart';
-import 'classes/taskmanager.dart';
+
+import 'classes/events/eventmanager.dart';
+import 'classes/notif_strings.dart';
+import 'classes/tasks/taskmanager.dart';
+import 'firebase_options.dart';
+import 'generated/l10n.dart';
 import 'pages/calendar.dart';
 import 'pages/events.dart';
 import 'pages/profile.dart';
 import 'pages/profile_setup.dart';
 import 'pages/tasks.dart';
-import 'classes/notif_strings.dart';
-import 'services/profile_service.dart';
 import 'services/account_sync_service.dart';
 import 'services/firebase_auth_service.dart';
+import 'services/local_image_cleanup_service.dart';
+import 'services/profile_service.dart';
 import 'services/remote_backend_service.dart';
 import 'services/shared_task_notification_service.dart';
 import 'theme/app_themes.dart';
 import 'theme/bloc/theme_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'generated/l10n.dart';
-import 'firebase_options.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'dart:ui';
 
 bool get _supportsMobileAds =>
     !kIsWeb &&
@@ -55,6 +58,16 @@ Future<void> main() async {
   }
   await TaskManager().init();
   await EventManager().init();
+  try {
+    await ProfileService.clearRedundantAvatarBase64();
+  } catch (error) {
+    debugPrint('Redundant avatar cleanup failed: $error');
+  }
+  try {
+    await RemoteBackendService.instance.clearObsoleteAccountStateCache();
+  } catch (error) {
+    debugPrint('Obsolete account cache cleanup failed: $error');
+  }
   try {
     await ThemeService.initialize();
   } catch (error) {
@@ -281,6 +294,8 @@ class _AppEntryPageState extends State<AppEntryPage> {
         _hasProfileName =
             FirebaseAuthService.instance.isSignedIn && hasLocalProfile;
       });
+    } finally {
+      unawaited(LocalImageCleanupService.cleanupOrphanedImages());
     }
   }
 

@@ -1,12 +1,14 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
-import 'dart:async';
-import '../classes/task.dart';
-import '../classes/todo.dart';
-import '../notifications/notifications.dart';
-import '../classes/repeat_settings.dart';
-import 'notif_strings.dart';
+
+import '../../notifications/notifications.dart';
+import '../notif_strings.dart';
+import '../repeat_settings.dart';
+import '../task.dart';
+import '../todo.dart';
 
 DateTime addDays(DateTime date, int days) {
   return DateTime(date.year, date.month, date.day + days);
@@ -38,18 +40,33 @@ class TaskManager {
   TaskManager._internal();
 
   final List<Task> _tasks = [];
-  static const String _storageKey = 'tasks';
-  late SharedPreferences _prefs;
+  static const String _storageKey = 'tasks_v2';
+  static const String _legacyStorageKey = 'tasks';
+  late final SharedPreferencesAsync _prefs;
   bool _isInitialized = false;
 
   Future<void> init() async {
     if (_isInitialized) {
       return;
     }
-    _prefs = await SharedPreferences.getInstance();
+    _prefs = SharedPreferencesAsync();
+    await _migrateLegacyStorage();
     _isInitialized = true;
     await loadTasks();
     _changeController.add(true);
+  }
+
+  Future<void> _migrateLegacyStorage() async {
+    final migratedTasks = await _prefs.getString(_storageKey);
+    final legacyPrefs = await SharedPreferences.getInstance();
+    final legacyTasks = legacyPrefs.getString(_legacyStorageKey);
+
+    if (migratedTasks == null && legacyTasks != null) {
+      await _prefs.setString(_storageKey, legacyTasks);
+    }
+    if (legacyTasks != null) {
+      await legacyPrefs.remove(_legacyStorageKey);
+    }
   }
 
   Future<void> _ensureInitialized() async {
@@ -61,7 +78,7 @@ class TaskManager {
 
   Future<void> loadTasks() async {
     await _ensureInitialized();
-    final String? tasksJson = _prefs.getString(_storageKey);
+    final String? tasksJson = await _prefs.getString(_storageKey);
     if (tasksJson != null) {
       final List<dynamic> decoded = jsonDecode(tasksJson);
       _tasks.clear();
@@ -75,7 +92,6 @@ class TaskManager {
       _tasks.map((task) => task.toJson()).toList(),
     );
     await _prefs.setString(_storageKey, encoded);
-    _changeController.add(true);
     notifyListeners();
   }
 
@@ -86,7 +102,6 @@ class TaskManager {
     }
     _tasks.clear();
     await _prefs.remove(_storageKey);
-    _changeController.add(true);
     notifyListeners();
   }
 
@@ -168,10 +183,7 @@ class TaskManager {
     return List.unmodifiable(_tasks);
   }
 
-  Future<void> replaceAllTasks(
-    BuildContext context,
-    List<Task> tasks,
-  ) async {
+  Future<void> replaceAllTasks(BuildContext context, List<Task> tasks) async {
     await _ensureInitialized();
     for (final task in _tasks) {
       await LocalNotifications.cancelNotifications(task.id);
@@ -267,16 +279,18 @@ class TaskManager {
         );
 
         int validOccurrencesCount = 0;
-        DateTime preSearchDate = DateUtils.dateOnly(task.date);
-        while (preSearchDate.isBefore(searchDate)) {
-          if (_isDateValidForRepeat(
-            preSearchDate,
-            task.date,
-            task.repeatSettings!,
-          )) {
-            validOccurrencesCount++;
+        if (task.repeatSettings!.endCondition == EndCondition.count) {
+          DateTime preSearchDate = DateUtils.dateOnly(task.date);
+          while (preSearchDate.isBefore(searchDate)) {
+            if (_isDateValidForRepeat(
+              preSearchDate,
+              task.date,
+              task.repeatSettings!,
+            )) {
+              validOccurrencesCount++;
+            }
+            preSearchDate = addDays(preSearchDate, 1);
           }
-          preSearchDate = addDays(preSearchDate, 1);
         }
 
         while (!upcomingFound &&
@@ -463,16 +477,18 @@ class TaskManager {
       );
 
       int validOccurrencesCount = 0;
-      DateTime preSearchDate = DateUtils.dateOnly(task.date);
-      while (preSearchDate.isBefore(searchDate)) {
-        if (_isDateValidForRepeat(
-          preSearchDate,
-          task.date,
-          task.repeatSettings!,
-        )) {
-          validOccurrencesCount++;
+      if (task.repeatSettings!.endCondition == EndCondition.count) {
+        DateTime preSearchDate = DateUtils.dateOnly(task.date);
+        while (preSearchDate.isBefore(searchDate)) {
+          if (_isDateValidForRepeat(
+            preSearchDate,
+            task.date,
+            task.repeatSettings!,
+          )) {
+            validOccurrencesCount++;
+          }
+          preSearchDate = addDays(preSearchDate, 1);
         }
-        preSearchDate = addDays(preSearchDate, 1);
       }
 
       while (!searchDate.isAfter(rangeEndDate)) {
@@ -652,6 +668,9 @@ class TaskManager {
             (d) => DateUtils.isSameDay(d, occurrenceDate),
           );
           task.completedOccurrenceMoments.remove(dateKey);
+          task.notificationOverrides.remove(dateKey);
+          task.colorOverrides.remove(dateKey);
+          task.backgroundImageOverrides.remove(dateKey);
 
           if (!task.skippedOccurrences.any(
             (d) => DateUtils.isSameDay(d, occurrenceDate),
@@ -816,16 +835,18 @@ class TaskManager {
     final lookAheadLimit = DateTime.now().add(const Duration(days: 365 * 5));
 
     int validOccurrencesCount = 0;
-    DateTime preSearchDate = DateUtils.dateOnly(baseTask.date);
-    while (preSearchDate.isBefore(searchDate)) {
-      if (_isDateValidForRepeat(
-        preSearchDate,
-        baseTask.date,
-        baseTask.repeatSettings!,
-      )) {
-        validOccurrencesCount++;
+    if (baseTask.repeatSettings!.endCondition == EndCondition.count) {
+      DateTime preSearchDate = DateUtils.dateOnly(baseTask.date);
+      while (preSearchDate.isBefore(searchDate)) {
+        if (_isDateValidForRepeat(
+          preSearchDate,
+          baseTask.date,
+          baseTask.repeatSettings!,
+        )) {
+          validOccurrencesCount++;
+        }
+        preSearchDate = addDays(preSearchDate, 1);
       }
-      preSearchDate = addDays(preSearchDate, 1);
     }
 
     while (searchDate.isBefore(lookAheadLimit)) {

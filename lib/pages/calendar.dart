@@ -1,20 +1,22 @@
-import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:ui';
+
 import 'package:flutter/cupertino.dart';
-import '../classes/event.dart';
+import 'package:flutter/material.dart';
+
+import '../classes/events/event.dart';
 import '../classes/events/eventcreate.dart';
+import '../classes/events/eventmanager.dart';
+import '../classes/notif_strings.dart';
 import '../classes/task.dart';
-import '../classes/taskmanager.dart';
-import '../classes/eventmanager.dart';
 import '../classes/tasks/taskcreate.dart';
+import '../classes/tasks/taskmanager.dart';
 import '../generated/l10n.dart';
 import '../services/remote_backend_service.dart';
+import '../widgets/event_card.dart';
+import '../widgets/task_card.dart';
 import 'events.dart';
 import 'shared_task_details_page.dart';
-import '../classes/notif_strings.dart';
-import '../widgets/task_card.dart';
-import '../widgets/event_card.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -83,8 +85,16 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   void _loadAndGroupDataForMonth(DateTime month) {
-    final allCalendarTasks = _taskManager.getAllTasksForCalendar();
-    final allCalendarEvents = _eventManager.getAllEvents();
+    final monthStart = DateTime(month.year, month.month);
+    final monthEnd = DateTime(
+      month.year,
+      month.month + 1,
+    ).subtract(const Duration(microseconds: 1));
+    final allCalendarTasks = _taskManager.getTasksInRange(monthStart, monthEnd);
+    final allCalendarEvents = _eventManager.getEventsInRange(
+      monthStart,
+      monthEnd,
+    );
 
     final newTasksByDay = <int, List<Task>>{};
     for (var task in allCalendarTasks) {
@@ -244,9 +254,9 @@ class _CalendarPageState extends State<CalendarPage> {
           selectedDate: _selectedDate,
           onEventCreated: (event) {
             _eventManager.addEvent(event, strings: notificationStrings);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(S.of(context).eventAdded)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(S.of(context).eventAdded)));
           },
         ),
       ),
@@ -260,8 +270,12 @@ class _CalendarPageState extends State<CalendarPage> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(S.of(context).calendar,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              S.of(context).calendar,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -351,7 +365,7 @@ class _CalendarPageState extends State<CalendarPage> {
           Row(
             children: List.generate(
               7,
-                  (i) => Expanded(
+              (i) => Expanded(
                 child: Center(
                   child: Text(
                     weekdays[i].substring(0, 1).toUpperCase(),
@@ -438,7 +452,9 @@ class _CalendarPageState extends State<CalendarPage> {
           sharedTasks: sharedTasks,
           onTap: () => setState(() => _selectedDate = date),
           onLongPress: () {
-            if (tasks.isNotEmpty || events.isNotEmpty || sharedTasks.isNotEmpty) {
+            if (tasks.isNotEmpty ||
+                events.isNotEmpty ||
+                sharedTasks.isNotEmpty) {
               _showDetailsOverlay(date);
             }
           },
@@ -481,10 +497,12 @@ class _CalendarPageState extends State<CalendarPage> {
     bool isPrimary = true,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
-    final bgColor =
-    isPrimary ? colorScheme.primary : colorScheme.secondaryContainer;
-    final fgColor =
-    isPrimary ? colorScheme.onPrimary : colorScheme.onSecondaryContainer;
+    final bgColor = isPrimary
+        ? colorScheme.primary
+        : colorScheme.secondaryContainer;
+    final fgColor = isPrimary
+        ? colorScheme.onPrimary
+        : colorScheme.onSecondaryContainer;
 
     return GestureDetector(
       onTap: onTap,
@@ -651,7 +669,9 @@ class _TaskItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final accent = task.color != null ? Color(task.color!) : colorScheme.primary;
+    final accent = task.color != null
+        ? Color(task.color!)
+        : colorScheme.primary;
 
     return _StripedChip(accent: accent, title: task.title);
   }
@@ -686,8 +706,9 @@ class _StripedChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor =
-    Theme.of(context).colorScheme.onSurface.withValues(alpha: .82);
+    final textColor = Theme.of(
+      context,
+    ).colorScheme.onSurface.withValues(alpha: .82);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
@@ -843,12 +864,13 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
       ],
     );
   }
+
   Widget _buildDateCard(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final weekdayShort =
-    _getWeekdayName(context, widget.date.weekday)
-        .substring(0, 3)
-        .toUpperCase();
+    final weekdayShort = _getWeekdayName(
+      context,
+      widget.date.weekday,
+    ).substring(0, 3).toUpperCase();
 
     return Container(
       width: 110,
@@ -900,6 +922,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
       ),
     );
   }
+
   Widget _buildListCard(BuildContext context, Size screenSize) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -934,10 +957,8 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
               ),
               const SizedBox(height: 10),
               ...widget.tasks.map(
-                    (task) => TaskCard(
-                  task: task,
-                  onTaskDeleted: widget.onTaskDeleted,
-                ),
+                (task) =>
+                    TaskCard(task: task, onTaskDeleted: widget.onTaskDeleted),
               ),
               const SizedBox(height: 16),
             ],
@@ -959,7 +980,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
               ),
               const SizedBox(height: 10),
               ...widget.events.map(
-                    (event) => EventCard(
+                (event) => EventCard(
                   event: event,
                   onEventDeleted: widget.onEventDeleted,
                   onTap: widget.onEventSelected == null

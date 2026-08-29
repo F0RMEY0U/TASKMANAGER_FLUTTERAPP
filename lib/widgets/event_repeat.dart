@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../classes/event.dart';
+
+import '../classes/events/event.dart';
 import '../classes/repeat_settings.dart';
 import '../generated/l10n.dart';
 

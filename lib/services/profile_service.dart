@@ -96,7 +96,9 @@ class ProfileService {
       await prefs.setString(_avatarPathKey, avatarPath.trim());
     }
 
-    if (avatarBase64 == null || avatarBase64.trim().isEmpty) {
+    if (avatarPath?.trim().isNotEmpty == true ||
+        avatarBase64 == null ||
+        avatarBase64.trim().isEmpty) {
       await prefs.remove(_avatarBase64Key);
     } else {
       await prefs.setString(_avatarBase64Key, avatarBase64.trim());
@@ -105,16 +107,27 @@ class ProfileService {
     await _markUpdated(prefs);
   }
 
-  static Future<void> clearProfile() async {
+  static Future<bool> clearRedundantAvatarBase64() async {
     final prefs = await SharedPreferences.getInstance();
-    final avatarPath = prefs.getString(_avatarPathKey);
-    if (avatarPath != null && avatarPath.trim().isNotEmpty) {
-      final file = File(avatarPath);
-      if (await file.exists()) {
-        await file.delete();
-      }
+    final avatarPath = prefs.getString(_avatarPathKey)?.trim() ?? '';
+    final avatarBase64 = prefs.getString(_avatarBase64Key)?.trim() ?? '';
+    if (avatarPath.isEmpty || avatarBase64.isEmpty) {
+      return false;
     }
 
+    try {
+      final avatarFile = File(avatarPath);
+      if (!await avatarFile.exists() || await avatarFile.length() == 0) {
+        return false;
+      }
+      return prefs.remove(_avatarBase64Key);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> clearProfile() async {
+    final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_nameKey);
     await prefs.remove(_avatarPathKey);
     await prefs.remove(_avatarBase64Key);

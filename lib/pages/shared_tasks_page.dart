@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../classes/notif_strings.dart';
 import '../generated/l10n.dart';
-import '../services/profile_service.dart';
 import '../services/image_utils.dart';
+import '../services/profile_service.dart';
 import '../services/remote_backend_service.dart';
 import '../services/shared_task_notification_service.dart';
 import 'shared_task_details_page.dart';
@@ -73,9 +75,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         return;
       }
 
-      final profiles = await _service.fetchProfiles(
-        forceRefresh: forceRefresh,
-      );
+      final profiles = await _service.fetchProfiles(forceRefresh: forceRefresh);
       final friends = await _service.fetchFriends(
         currentProfile.id,
         forceRefresh: forceRefresh,
@@ -94,18 +94,13 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         _currentProfile = currentProfile;
         _friends = friends;
         _tasks = tasks;
-        _profilesById = {
-          for (final profile in profiles) profile.id: profile,
-        };
+        _profilesById = {for (final profile in profiles) profile.id: profile};
         _isLoading = false;
       });
 
       unawaited(
         _notificationService
-            .syncTasks(
-              tasks: tasks,
-              strings: NotificationStrings.from(context),
-            )
+            .syncTasks(tasks: tasks, strings: NotificationStrings.from(context))
             .catchError((_) {}),
       );
     } catch (error) {
@@ -121,11 +116,12 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
   }
 
   Future<void> _connectLocalProfile() async {
+    final l10n = S.of(context);
     try {
       final profile = await ProfileService.loadProfile();
       final name = profile.name.trim();
       if (name.isEmpty) {
-        throw Exception('Set your local profile name first.');
+        throw Exception(l10n.setLocalProfileNameFirst);
       }
 
       await _service.createProfile(
@@ -141,9 +137,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
 
   String _nameForUser(String userId) {
     if (_currentProfile?.id == userId) {
-      return _currentProfile?.name ?? 'You';
+      return _currentProfile?.name ?? S.of(context).you;
     }
-    return _profilesById[userId]?.name ?? 'Unknown';
+    return _profilesById[userId]?.name ?? S.of(context).unknownUser;
   }
 
   Future<void> _openTaskDetails(RemoteTask task) async {
@@ -229,7 +225,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                           const SizedBox(width: 16),
                           Expanded(
                             child: Text(
-                              'Select time',
+                              S.of(context).selectTime,
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -268,7 +264,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: primaryColor.withValues(alpha: 0.1),
+                                      color: primaryColor.withValues(
+                                        alpha: 0.1,
+                                      ),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -297,51 +295,50 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                                             .padLeft(2, '0');
                                       });
                                     },
-                                    childDelegate:
-                                        ListWheelChildLoopingListDelegate(
-                                          children: List.generate(24, (index) {
-                                            final hour = index
-                                                .toString()
-                                                .padLeft(2, '0');
-                                            final isSelected =
-                                                hour == selectedHour;
-                                            return AnimatedContainer(
-                                              duration: const Duration(
-                                                milliseconds: 200,
-                                              ),
-                                              curve: Curves.easeOut,
-                                              child: Center(
-                                                child: Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 12,
-                                                        vertical: 8,
-                                                      ),
-                                                  decoration: isSelected
-                                                      ? BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                8,
-                                                              ),
-                                                        )
-                                                      : null,
-                                                  child: Text(
-                                                    hour,
-                                                    style: TextStyle(
-                                                      fontSize: isSelected
-                                                          ? 26
-                                                          : 22,
-                                                      fontWeight: isSelected
-                                                          ? FontWeight.w700
-                                                          : FontWeight.w500,
-                                                      letterSpacing: 0.5,
-                                                    ),
+                                    childDelegate: ListWheelChildLoopingListDelegate(
+                                      children: List.generate(24, (index) {
+                                        final hour = index.toString().padLeft(
+                                          2,
+                                          '0',
+                                        );
+                                        final isSelected = hour == selectedHour;
+                                        return AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 200,
+                                          ),
+                                          curve: Curves.easeOut,
+                                          child: Center(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
                                                   ),
+                                              decoration: isSelected
+                                                  ? BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
+                                                  : null,
+                                              child: Text(
+                                                hour,
+                                                style: TextStyle(
+                                                  fontSize: isSelected
+                                                      ? 26
+                                                      : 22,
+                                                  fontWeight: isSelected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  letterSpacing: 0.5,
                                                 ),
                                               ),
-                                            );
-                                          }),
-                                        ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
                                   ),
                                 ),
                                 SizedBox(
@@ -372,51 +369,51 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                                             .padLeft(2, '0');
                                       });
                                     },
-                                    childDelegate:
-                                        ListWheelChildLoopingListDelegate(
-                                          children: List.generate(60, (index) {
-                                            final minute = index
-                                                .toString()
-                                                .padLeft(2, '0');
-                                            final isSelected =
-                                                minute == selectedMinute;
-                                            return AnimatedContainer(
-                                              duration: const Duration(
-                                                milliseconds: 200,
-                                              ),
-                                              curve: Curves.easeOut,
-                                              child: Center(
-                                                child: Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 12,
-                                                        vertical: 8,
-                                                      ),
-                                                  decoration: isSelected
-                                                      ? BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                8,
-                                                              ),
-                                                        )
-                                                      : null,
-                                                  child: Text(
-                                                    minute,
-                                                    style: TextStyle(
-                                                      fontSize: isSelected
-                                                          ? 26
-                                                          : 22,
-                                                      fontWeight: isSelected
-                                                          ? FontWeight.w700
-                                                          : FontWeight.w500,
-                                                      letterSpacing: 0.5,
-                                                    ),
+                                    childDelegate: ListWheelChildLoopingListDelegate(
+                                      children: List.generate(60, (index) {
+                                        final minute = index.toString().padLeft(
+                                          2,
+                                          '0',
+                                        );
+                                        final isSelected =
+                                            minute == selectedMinute;
+                                        return AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 200,
+                                          ),
+                                          curve: Curves.easeOut,
+                                          child: Center(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
                                                   ),
+                                              decoration: isSelected
+                                                  ? BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
+                                                  : null,
+                                              child: Text(
+                                                minute,
+                                                style: TextStyle(
+                                                  fontSize: isSelected
+                                                      ? 26
+                                                      : 22,
+                                                  fontWeight: isSelected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  letterSpacing: 0.5,
                                                 ),
                                               ),
-                                            );
-                                          }),
-                                        ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -443,12 +440,14 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 side: BorderSide(
-                                  color: theme.dividerColor.withValues(alpha: 0.3),
+                                  color: theme.dividerColor.withValues(
+                                    alpha: 0.3,
+                                  ),
                                 ),
                               ),
                             ),
                             child: Text(
-                              'Cancel',
+                              S.of(context).cancel,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
@@ -499,18 +498,18 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.check_rounded,
                                     size: 20,
                                     color: Colors.white,
                                   ),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    'Done',
-                                    style: TextStyle(
+                                    S.of(context).done,
+                                    style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
@@ -584,7 +583,8 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                   ],
                   border: Border.all(
                     color: theme.colorScheme.outlineVariant.withValues(
-                        alpha: 0.38),
+                      alpha: 0.38,
+                    ),
                   ),
                 ),
                 child: Column(
@@ -599,8 +599,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                             color: _tintedSurface(
                               theme,
                               tint: scheme.primary,
-                              tintOpacity:
-                              theme.brightness == Brightness.dark ? 0.24 : 0.12,
+                              tintOpacity: theme.brightness == Brightness.dark
+                                  ? 0.24
+                                  : 0.12,
                             ),
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -686,234 +687,257 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
               ...selectedFriendProfiles,
             ];
             final canCreate =
-                titleController.text
-                    .trim()
-                    .isNotEmpty && drafts.isNotEmpty;
+                titleController.text.trim().isNotEmpty && drafts.isNotEmpty;
 
             return Container(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery
-                    .of(context)
-                    .size
-                    .height * 0.9,
+                maxHeight: MediaQuery.of(context).size.height * 0.9,
               ),
               child: SafeArea(
                 child: Column(
-                    children: [
-                Padding(
-                padding: const EdgeInsets.only(top: 20, bottom: 10),
-                child: Center(
-                  child: Container (
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(
-                      left: 20,
-                      right: 20,
-                      top: 0,
-                      bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 16),
-                        buildSection(
-                          icon: Icons.notes_rounded,
-                          title: 'Task basics',
-                          subtitle: 'Set the title and a short description for everyone.',
-                          child: Column(
-                            children: [
-                              TextField(
-                                controller: titleController,
-                                onChanged: (_) => setSheetState(() {}),
-                                decoration: const InputDecoration(
-                                  labelText: 'Title',
-                                  hintText: 'Plan launch checklist',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              TextField(
-                                controller: notesController,
-                                textInputAction: TextInputAction.done,
-                                maxLines: 4,
-                                decoration: const InputDecoration(
-                                  labelText: 'Description',
-                                  hintText: 'Add context, expected result, or notes for the team.',
-                                  alignLabelWithHint: true,
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ],
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 20, bottom: 10),
+                      child: Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        buildSection(
-                          icon: Icons.schedule_outlined,
-                          title: 'Deadline',
-                          subtitle: 'Pick when this shared task should happen.',
-                          child: Column(
-                            children: [
-                              Row(
+                      ),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          left: 20,
+                          right: 20,
+                          top: 0,
+                          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 16),
+                            buildSection(
+                              icon: Icons.notes_rounded,
+                              title: S.of(context).taskBasics,
+                              subtitle: S.of(context).taskBasicsDescription,
+                              child: Column(
                                 children: [
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      onPressed: pickDate,
-                                      icon: const Icon(
-                                          Icons.calendar_today_outlined),
-                                      label: Text(
-                                        '${selectedDate.day.toString().padLeft(
-                                            2, '0')}.${selectedDate.month
-                                            .toString().padLeft(
-                                            2, '0')}.${selectedDate.year}',
-                                      ),
+                                  TextField(
+                                    controller: titleController,
+                                    onChanged: (_) => setSheetState(() {}),
+                                    decoration: InputDecoration(
+                                      labelText: S.of(context).taskName,
+                                      hintText: S
+                                          .of(context)
+                                          .sharedTaskTitleHint,
+                                      border: const OutlineInputBorder(),
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      onPressed: pickTime,
-                                      icon: const Icon(Icons.schedule_outlined),
-                                      label: Text(
-                                        '${selectedDate.hour.toString().padLeft(
-                                            2, '0')}:${selectedDate.minute
-                                            .toString().padLeft(2, '0')}',
-                                      ),
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    controller: notesController,
+                                    textInputAction: TextInputAction.done,
+                                    maxLines: 4,
+                                    decoration: InputDecoration(
+                                      labelText: S.of(context).description,
+                                      hintText: S
+                                          .of(context)
+                                          .sharedTaskDescriptionHint,
+                                      alignLabelWithHint: true,
+                                      border: const OutlineInputBorder(),
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme
-                                      .surfaceContainerHighest
-                                      .withValues(alpha: 0.34),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.access_time_rounded,
-                                      color: scheme.primary,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        'Scheduled for ${_formatDateTime(
-                                            selectedDate)}',
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        buildSection(
-                          icon: Icons.groups_2_outlined,
-                          title: 'Participants',
-                          subtitle:
-                          'Invite teammates now. Edit access can be granted later by the owner.',
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
+                            ),
+                            const SizedBox(height: 16),
+                            buildSection(
+                              icon: Icons.schedule_outlined,
+                              title: S.of(context).deadlineTitle,
+                              subtitle: S
+                                  .of(context)
+                                  .sharedTaskDeadlineDescription,
+                              child: Column(
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _tintedSurface(
-                                        theme,
-                                        tint: scheme.primary,
-                                        tintOpacity: theme.brightness ==
-                                            Brightness.dark
-                                            ? 0.24
-                                            : 0.1,
-                                      ),
-                                      borderRadius: BorderRadius.circular(18),
-                                      border: Border.all(
-                                        color: scheme.primary.withValues(
-                                            alpha: 0.18),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        _buildAvatar(
-                                            currentProfile, radius: 13),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          '${currentProfile.name} (owner)',
-                                          style: TextStyle(
-                                            color: scheme.primary,
-                                            fontWeight: FontWeight.w800,
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: pickDate,
+                                          icon: const Icon(
+                                            Icons.calendar_today_outlined,
+                                          ),
+                                          label: Text(
+                                            '${selectedDate.day.toString().padLeft(2, '0')}.${selectedDate.month.toString().padLeft(2, '0')}.${selectedDate.year}',
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: pickTime,
+                                          icon: const Icon(
+                                            Icons.schedule_outlined,
+                                          ),
+                                          label: Text(
+                                            '${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: theme
+                                          .colorScheme
+                                          .surfaceContainerHighest
+                                          .withValues(alpha: 0.34),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      children: [
                                         Icon(
-                                          Icons.lock_outline_rounded,
-                                          size: 16,
+                                          Icons.access_time_rounded,
                                           color: scheme.primary,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            S
+                                                .of(context)
+                                                .scheduledForDate(
+                                                  _formatDateTime(selectedDate),
+                                                ),
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  ..._friends.map(
-                                        (friend) =>
-                                        FilterChip(
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            buildSection(
+                              icon: Icons.groups_2_outlined,
+                              title: S.of(context).participants,
+                              subtitle: S
+                                  .of(context)
+                                  .sharedTaskParticipantsDescription,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 10,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: _tintedSurface(
+                                            theme,
+                                            tint: scheme.primary,
+                                            tintOpacity:
+                                                theme.brightness ==
+                                                    Brightness.dark
+                                                ? 0.24
+                                                : 0.1,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
+                                          border: Border.all(
+                                            color: scheme.primary.withValues(
+                                              alpha: 0.18,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _buildAvatar(
+                                              currentProfile,
+                                              radius: 13,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              S
+                                                  .of(context)
+                                                  .nameOwner(
+                                                    currentProfile.name,
+                                                  ),
+                                              style: TextStyle(
+                                                color: scheme.primary,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Icon(
+                                              Icons.lock_outline_rounded,
+                                              size: 16,
+                                              color: scheme.primary,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      ..._friends.map(
+                                        (friend) => FilterChip(
                                           selected: selectedParticipants
                                               .contains(friend.id),
                                           showCheckmark: false,
                                           avatar: _buildAvatar(
-                                              friend, radius: 12),
+                                            friend,
+                                            radius: 12,
+                                          ),
                                           label: Text(friend.name),
                                           selectedColor: _tintedSurface(
                                             theme,
                                             tint: scheme.secondary,
                                             tintOpacity:
-                                            theme.brightness == Brightness.dark
+                                                theme.brightness ==
+                                                    Brightness.dark
                                                 ? 0.24
                                                 : 0.12,
                                           ),
-                                          backgroundColor: theme.colorScheme
+                                          backgroundColor: theme
+                                              .colorScheme
                                               .surfaceContainerHighest
                                               .withValues(alpha: 0.22),
                                           labelStyle: TextStyle(
                                             fontWeight: FontWeight.w700,
-                                            color: selectedParticipants
-                                                .contains(friend.id)
+                                            color:
+                                                selectedParticipants.contains(
+                                                  friend.id,
+                                                )
                                                 ? scheme.secondary
                                                 : scheme.onSurface,
                                           ),
                                           shape: RoundedRectangleBorder(
                                             borderRadius: BorderRadius.circular(
-                                                18),
+                                              18,
+                                            ),
                                             side: BorderSide(
-                                              color: selectedParticipants
-                                                  .contains(friend.id)
+                                              color:
+                                                  selectedParticipants.contains(
+                                                    friend.id,
+                                                  )
                                                   ? scheme.secondary.withValues(
-                                                  alpha: 0.18)
+                                                      alpha: 0.18,
+                                                    )
                                                   : scheme.outlineVariant,
                                             ),
                                           ),
@@ -921,24 +945,29 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                                             setSheetState(() {
                                               if (value) {
                                                 selectedParticipants.add(
-                                                    friend.id);
+                                                  friend.id,
+                                                );
                                               } else {
                                                 selectedParticipants.remove(
-                                                    friend.id);
+                                                  friend.id,
+                                                );
                                                 if (draftAssignedUserId ==
                                                     friend.id) {
                                                   draftAssignedUserId =
                                                       currentProfile.id;
                                                 }
-                                                for (var i = 0; i <
-                                                    drafts.length; i++) {
+                                                for (
+                                                  var i = 0;
+                                                  i < drafts.length;
+                                                  i++
+                                                ) {
                                                   final draft = drafts[i];
                                                   if (draft.assignedUserId ==
                                                       friend.id) {
                                                     drafts[i] = RemoteTodoDraft(
                                                       title: draft.title,
-                                                      assignedUserId: currentProfile
-                                                          .id,
+                                                      assignedUserId:
+                                                          currentProfile.id,
                                                     );
                                                   }
                                                 }
@@ -946,365 +975,394 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                                             });
                                           },
                                         ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: _tintedSurface(
-                                    theme,
-                                    tint: scheme.primary,
-                                    tintOpacity:
-                                    theme.brightness == Brightness.dark
-                                        ? 0.16
-                                        : 0.06,
-                                  ),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      Icons.admin_panel_settings_outlined,
-                                      color: scheme.primary,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        'By default only the owner can edit the task. After creation, the owner can grant edit access to selected participants from the task details page.',
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                          height: 1.35,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        buildSection(
-                          icon: Icons.checklist_rtl_rounded,
-                          title: 'Initial todo flow',
-                          subtitle: 'Seed the task with the first items your team should do.',
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TextField(
-                                controller: todoController,
-                                onChanged: (_) => setSheetState(() {}),
-                                decoration: const InputDecoration(
-                                  labelText: 'Todo title',
-                                  hintText: 'Prepare first mockup review',
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                'Assign this new todo to',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                children: assigneeProfiles.map((profile) {
-                                  final isSelected = draftAssignedUserId ==
-                                      profile.id;
-                                  return ChoiceChip(
-                                    selected: isSelected,
-                                    showCheckmark: false,
-                                    avatar: _buildAvatar(profile, radius: 12),
-                                    label: Text(profile.name),
-                                    selectedColor: _tintedSurface(
-                                      theme,
-                                      tint: scheme.secondary,
-                                      tintOpacity:
-                                      theme.brightness == Brightness.dark
-                                          ? 0.24
-                                          : 0.12,
-                                    ),
-                                    backgroundColor: theme.colorScheme
-                                        .surfaceContainerHighest
-                                        .withValues(alpha: 0.24),
-                                    labelStyle: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: isSelected
-                                          ? scheme.secondary
-                                          : scheme.onSurface,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                    onSelected: (_) {
-                                      setSheetState(() {
-                                        draftAssignedUserId = profile.id;
-                                      });
-                                    },
-                                  );
-                                }).toList(),
-                              ),
-                              const SizedBox(height: 14),
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme
-                                      .surfaceContainerHighest
-                                      .withValues(alpha: 0.28),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        todoController.text
-                                            .trim()
-                                            .isEmpty
-                                            ? 'Write the first todo and pick who should own it.'
-                                            : 'This todo will be assigned to ${_nameForUser(
-                                            draftAssignedUserId)}.',
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    FilledButton.icon(
-                                      onPressed: todoController.text
-                                          .trim()
-                                          .isEmpty
-                                          ? null
-                                          : () {
-                                        final value = todoController.text
-                                            .trim();
-                                        if (value.isEmpty) {
-                                          return;
-                                        }
-                                        setSheetState(() {
-                                          drafts.add(
-                                            RemoteTodoDraft(
-                                              title: value,
-                                              assignedUserId: draftAssignedUserId,
-                                            ),
-                                          );
-                                          todoController.clear();
-                                        });
-                                      },
-                                      icon: const Icon(Icons.add),
-                                      label: const Text('Add'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              if (drafts.isEmpty)
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(18),
-                                  decoration: BoxDecoration(
-                                    color: _tintedSurface(
-                                      theme,
-                                      tint: scheme.tertiary,
-                                      tintOpacity:
-                                      theme.brightness == Brightness.dark
-                                          ? 0.16
-                                          : 0.06,
-                                    ),
-                                    borderRadius: BorderRadius.circular(22),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Icon(
-                                        Icons
-                                            .playlist_add_check_circle_outlined,
-                                        color: scheme.tertiary,
-                                        size: 28,
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        'Add at least one todo before creating the shared task.',
-                                        textAlign: TextAlign.center,
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
                                       ),
                                     ],
                                   ),
-                                )
-                              else
-                                ...drafts
-                                    .asMap()
-                                    .entries
-                                    .map(
-                                      (entry) {
-                                    final index = entry.key;
-                                    final draft = entry.value;
-                                    return Container(
-                                      margin: EdgeInsets.only(
-                                        bottom: index == drafts.length - 1
-                                            ? 0
-                                            : 12,
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: _tintedSurface(
+                                        theme,
+                                        tint: scheme.primary,
+                                        tintOpacity:
+                                            theme.brightness == Brightness.dark
+                                            ? 0.16
+                                            : 0.06,
                                       ),
-                                      padding: const EdgeInsets.all(14),
-                                      decoration: BoxDecoration(
-                                        color: theme.colorScheme
-                                            .surfaceContainerHighest
-                                            .withValues(alpha: 0.22),
-                                        borderRadius: BorderRadius.circular(22),
-                                        border: Border.all(
-                                          color: scheme.outlineVariant
-                                              .withValues(alpha: 0.28),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          Icons.admin_panel_settings_outlined,
+                                          color: scheme.primary,
                                         ),
-                                      ),
-                                      child: Row(
-                                        crossAxisAlignment: CrossAxisAlignment
-                                            .start,
-                                        children: [
-                                          Container(
-                                            width: 40,
-                                            height: 40,
-                                            decoration: BoxDecoration(
-                                              color: _tintedSurface(
-                                                theme,
-                                                tint: scheme.primary,
-                                                tintOpacity: theme.brightness ==
-                                                    Brightness.dark
-                                                    ? 0.18
-                                                    : 0.08,
-                                              ),
-                                              borderRadius: BorderRadius
-                                                  .circular(14),
-                                            ),
-                                            child: Icon(
-                                              Icons
-                                                  .subdirectory_arrow_right_rounded,
-                                              color: scheme.primary,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment
-                                                  .start,
-                                              children: [
-                                                Text(
-                                                  draft.title,
-                                                  style: theme.textTheme
-                                                      .titleSmall?.copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            S
+                                                .of(context)
+                                                .ownerEditDefaultDescription,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                  height: 1.35,
                                                 ),
-                                                const SizedBox(height: 6),
-                                                Row(
-                                                  children: [
-                                                    _buildAvatar(
-                                                      _profilesById[draft
-                                                          .assignedUserId] ??
-                                                          (draft
-                                                              .assignedUserId ==
-                                                              currentProfile.id
-                                                              ? currentProfile
-                                                              : null),
-                                                      radius: 11,
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(
-                                                      'Assigned to ${_nameForUser(
-                                                          draft
-                                                              .assignedUserId)}',
-                                                      style: theme.textTheme
-                                                          .bodySmall
-                                                          ?.copyWith(
-                                                        color: scheme
-                                                            .onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            buildSection(
+                              icon: Icons.checklist_rtl_rounded,
+                              title: S.of(context).initialTodoFlow,
+                              subtitle: S
+                                  .of(context)
+                                  .initialTodoFlowDescription,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  TextField(
+                                    controller: todoController,
+                                    onChanged: (_) => setSheetState(() {}),
+                                    decoration: InputDecoration(
+                                      labelText: S.of(context).todoTitle,
+                                      hintText: S.of(context).firstTodoHint,
+                                      border: const OutlineInputBorder(),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    S.of(context).assignNewTodoTo,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    children: assigneeProfiles.map((profile) {
+                                      final isSelected =
+                                          draftAssignedUserId == profile.id;
+                                      return ChoiceChip(
+                                        selected: isSelected,
+                                        showCheckmark: false,
+                                        avatar: _buildAvatar(
+                                          profile,
+                                          radius: 12,
+                                        ),
+                                        label: Text(profile.name),
+                                        selectedColor: _tintedSurface(
+                                          theme,
+                                          tint: scheme.secondary,
+                                          tintOpacity:
+                                              theme.brightness ==
+                                                  Brightness.dark
+                                              ? 0.24
+                                              : 0.12,
+                                        ),
+                                        backgroundColor: theme
+                                            .colorScheme
+                                            .surfaceContainerHighest
+                                            .withValues(alpha: 0.24),
+                                        labelStyle: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: isSelected
+                                              ? scheme.secondary
+                                              : scheme.onSurface,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
+                                        ),
+                                        onSelected: (_) {
+                                          setSheetState(() {
+                                            draftAssignedUserId = profile.id;
+                                          });
+                                        },
+                                      );
+                                    }).toList(),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: theme
+                                          .colorScheme
+                                          .surfaceContainerHighest
+                                          .withValues(alpha: 0.28),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            todoController.text.trim().isEmpty
+                                                ? S.of(context).firstTodoPrompt
+                                                : S
+                                                      .of(context)
+                                                      .todoAssignedTo(
+                                                        _nameForUser(
+                                                          draftAssignedUserId,
+                                                        ),
                                                       ),
-                                                    ),
-                                                  ],
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  color:
+                                                      scheme.onSurfaceVariant,
                                                 ),
-                                              ],
-                                            ),
                                           ),
-                                          IconButton(
-                                            onPressed: () {
-                                              setSheetState(() {
-                                                drafts.removeAt(index);
-                                              });
-                                            },
-                                            icon: const Icon(
-                                                Icons.close_rounded),
-                                            tooltip: 'Remove todo',
+                                        ),
+                                        const SizedBox(width: 12),
+                                        FilledButton.icon(
+                                          onPressed:
+                                              todoController.text.trim().isEmpty
+                                              ? null
+                                              : () {
+                                                  final value = todoController
+                                                      .text
+                                                      .trim();
+                                                  if (value.isEmpty) {
+                                                    return;
+                                                  }
+                                                  setSheetState(() {
+                                                    drafts.add(
+                                                      RemoteTodoDraft(
+                                                        title: value,
+                                                        assignedUserId:
+                                                            draftAssignedUserId,
+                                                      ),
+                                                    );
+                                                    todoController.clear();
+                                                  });
+                                                },
+                                          icon: const Icon(Icons.add),
+                                          label: Text(S.of(context).addTodo),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  if (drafts.isEmpty)
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(18),
+                                      decoration: BoxDecoration(
+                                        color: _tintedSurface(
+                                          theme,
+                                          tint: scheme.tertiary,
+                                          tintOpacity:
+                                              theme.brightness ==
+                                                  Brightness.dark
+                                              ? 0.16
+                                              : 0.06,
+                                        ),
+                                        borderRadius: BorderRadius.circular(22),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          Icon(
+                                            Icons
+                                                .playlist_add_check_circle_outlined,
+                                            color: scheme.tertiary,
+                                            size: 28,
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            S
+                                                .of(context)
+                                                .addAtLeastOneSharedTodo,
+                                            textAlign: TextAlign.center,
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                ),
                                           ),
                                         ],
                                       ),
-                                    );
-                                  },
-                                ),
-                            ],
-                          ),
+                                    )
+                                  else
+                                    ...drafts.asMap().entries.map((entry) {
+                                      final index = entry.key;
+                                      final draft = entry.value;
+                                      return Container(
+                                        margin: EdgeInsets.only(
+                                          bottom: index == drafts.length - 1
+                                              ? 0
+                                              : 12,
+                                        ),
+                                        padding: const EdgeInsets.all(14),
+                                        decoration: BoxDecoration(
+                                          color: theme
+                                              .colorScheme
+                                              .surfaceContainerHighest
+                                              .withValues(alpha: 0.22),
+                                          borderRadius: BorderRadius.circular(
+                                            22,
+                                          ),
+                                          border: Border.all(
+                                            color: scheme.outlineVariant
+                                                .withValues(alpha: 0.28),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Container(
+                                              width: 40,
+                                              height: 40,
+                                              decoration: BoxDecoration(
+                                                color: _tintedSurface(
+                                                  theme,
+                                                  tint: scheme.primary,
+                                                  tintOpacity:
+                                                      theme.brightness ==
+                                                          Brightness.dark
+                                                      ? 0.18
+                                                      : 0.08,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                              ),
+                                              child: Icon(
+                                                Icons
+                                                    .subdirectory_arrow_right_rounded,
+                                                color: scheme.primary,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    draft.title,
+                                                    style: theme
+                                                        .textTheme
+                                                        .titleSmall
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(height: 6),
+                                                  Row(
+                                                    children: [
+                                                      _buildAvatar(
+                                                        _profilesById[draft
+                                                                .assignedUserId] ??
+                                                            (draft.assignedUserId ==
+                                                                    currentProfile
+                                                                        .id
+                                                                ? currentProfile
+                                                                : null),
+                                                        radius: 11,
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        S
+                                                            .of(context)
+                                                            .assignedTo(
+                                                              _nameForUser(
+                                                                draft
+                                                                    .assignedUserId,
+                                                              ),
+                                                            ),
+                                                        style: theme
+                                                            .textTheme
+                                                            .bodySmall
+                                                            ?.copyWith(
+                                                              color: scheme
+                                                                  .onSurfaceVariant,
+                                                            ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            IconButton(
+                                              onPressed: () {
+                                                setSheetState(() {
+                                                  drafts.removeAt(index);
+                                                });
+                                              },
+                                              icon: const Icon(
+                                                Icons.close_rounded,
+                                              ),
+                                              tooltip: S.of(context).removeTodo,
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: !canCreate
+                                    ? null
+                                    : () async {
+                                        final navigator = Navigator.of(context);
+                                        try {
+                                          await _service.createTask(
+                                            title: titleController.text,
+                                            notes: notesController.text,
+                                            date: selectedDate,
+                                            ownerUserId: currentProfile.id,
+                                            participantIds: selectedParticipants
+                                                .toList(),
+                                            todos: drafts,
+                                          );
+                                          if (!mounted) {
+                                            return;
+                                          }
+                                          navigator.pop();
+                                          await _loadData();
+                                        } catch (error) {
+                                          _showError(error);
+                                        }
+                                      },
+                                icon: const Icon(Icons.rocket_launch_outlined),
+                                label: Text(S.of(context).createSharedTask),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: !canCreate
-                                ? null
-                                : () async {
-                              final navigator = Navigator.of(context);
-                              try {
-                                await _service.createTask(
-                                  title: titleController.text,
-                                  notes: notesController.text,
-                                  date: selectedDate,
-                                  ownerUserId: currentProfile.id,
-                                  participantIds: selectedParticipants.toList(),
-                                  todos: drafts,
-                                );
-                                if (!mounted) {
-                                  return;
-                                }
-                                navigator.pop();
-                                await _loadData();
-                              } catch (error) {
-                                _showError(error);
-                              }
-                            },
-                            icon: const Icon(Icons.rocket_launch_outlined),
-                            label: const Text('Create shared task'),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ]),
-            ));
-          }
-          );
+              ),
+            );
           },
-          );
-        }
-
-  void _showError(Object error) {
-    _showMessage(
-      '$error',
-      isError: true,
+        );
+      },
     );
   }
 
-  void _showMessage(
-    String message, {
-    bool isError = false,
-  }) {
+  void _showError(Object error) {
+    _showMessage('$error', isError: true);
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
     if (!mounted) {
       return;
     }
@@ -1330,10 +1388,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
   }
 
   bool _canEditTask(RemoteTask task) {
-    return _service.canEditTask(
-      task: task,
-      currentUserId: _currentProfile?.id,
-    );
+    return _service.canEditTask(task: task, currentUserId: _currentProfile?.id);
   }
 
   bool _isOwner(RemoteTask task) {
@@ -1342,12 +1397,10 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
 
   Future<void> _handleTaskLongPress(RemoteTask task) async {
     HapticFeedback.mediumImpact();
+    final l10n = S.of(context);
 
     if (!_isOwner(task)) {
-      _showMessage(
-        'Only the owner can delete this shared task.',
-        isError: true,
-      );
+      await _leaveTask(task);
       return;
     }
 
@@ -1355,18 +1408,18 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
       context: context,
       builder: (dialogContext) {
         return CupertinoAlertDialog(
-          title: const Text('Delete shared task'),
-          content: Text(
-            'Delete "${task.title}" for all participants? This action cannot be undone.',
-          ),
+          title: Text(l10n.deleteSharedTask),
+          content: Text(l10n.deleteSharedTaskConfirmation(task.title)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete', style: TextStyle(color: Colors.red)
+              child: Text(
+                l10n.delete,
+                style: const TextStyle(color: Colors.red),
               ),
             ),
           ],
@@ -1380,7 +1433,45 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
 
     try {
       await _service.deleteTask(taskId: task.id);
-      _showMessage('Shared task deleted.');
+      _showMessage(l10n.sharedTaskDeleted);
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  Future<void> _leaveTask(RemoteTask task) async {
+    final l10n = S.of(context);
+    final shouldLeave = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return CupertinoAlertDialog(
+          title: Text(l10n.leaveSharedTask),
+          content: Text(l10n.leaveSharedTaskConfirmation(task.title)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                l10n.leave,
+                style: const TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLeave != true) {
+      return;
+    }
+
+    try {
+      await _service.leaveTask(taskId: task.id);
+      await _notificationService.removeTaskState(task.id);
+      _showMessage(l10n.sharedTaskLeft);
     } catch (error) {
       _showError(error);
     }
@@ -1404,20 +1495,14 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         .toUpperCase();
 
     if (provider != null) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundImage: provider,
-      );
+      return CircleAvatar(radius: radius, backgroundImage: provider);
     }
 
     return CircleAvatar(
       radius: radius,
       child: Text(
         initial,
-        style: TextStyle(
-          fontSize: radius * 0.72,
-          fontWeight: FontWeight.w800,
-        ),
+        style: TextStyle(fontSize: radius * 0.72, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -1509,7 +1594,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
 
   Widget _buildOverviewCard() {
     final theme = Theme.of(context);
-    final activeTasks = _tasks.where((task) => !_service.isTaskCompleted(task)).length;
+    final activeTasks = _tasks
+        .where((task) => !_service.isTaskCompleted(task))
+        .length;
 
     return Container(
       padding: const EdgeInsets.all(22),
@@ -1552,7 +1639,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                     Text(
                       S.of(context).sharedWorkspaceSub,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.72,
+                        ),
                       ),
                     ),
                   ],
@@ -1599,17 +1688,11 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
           children: [
             TextSpan(
               text: '$value ',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
             ),
             TextSpan(
               text: label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -1623,7 +1706,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.34),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.34,
+        ),
         borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
@@ -1643,14 +1728,14 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
           ),
           const SizedBox(height: 18),
           Text(
-            'No shared tasks yet',
+            S.of(context).noSharedTasksYet,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w900,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Create the first collaborative task and assign todos to your friends from the workspace buttons above.',
+            S.of(context).noSharedTasksDescription,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -1666,8 +1751,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final completedTodos = _completedTodoCount(task);
-    final completionRatio =
-        task.todos.isEmpty ? 0.0 : completedTodos / task.todos.length;
+    final completionRatio = task.todos.isEmpty
+        ? 0.0
+        : completedTodos / task.todos.length;
 
     return Material(
       color: Colors.transparent,
@@ -1710,7 +1796,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          task.notes.isEmpty ? S.of(context).noNotes : task.notes,
+                          task.notes.isEmpty
+                              ? S.of(context).noNotes
+                              : task.notes,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             height: 1.35,
@@ -1732,8 +1820,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                           color: _tintedSurface(
                             theme,
                             tint: scheme.secondary,
-                            tintOpacity:
-                                theme.brightness == Brightness.dark ? 0.22 : 0.1,
+                            tintOpacity: theme.brightness == Brightness.dark
+                                ? 0.22
+                                : 0.1,
                           ),
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -1758,7 +1847,9 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                   _buildTaskRoleChip(task),
                   _buildTaskMetaChip(
                     icon: Icons.person_outline_rounded,
-                    label: S.of(context).ownerLabel(_nameForUser(task.ownerUserId)),
+                    label: S
+                        .of(context)
+                        .ownerLabel(_nameForUser(task.ownerUserId)),
                     backgroundColor: theme.colorScheme.surfaceContainerHighest
                         .withValues(alpha: 0.26),
                     foregroundColor: scheme.onSurfaceVariant,
@@ -1773,12 +1864,13 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                       value: completionRatio,
                       minHeight: 10,
                       borderRadius: BorderRadius.circular(999),
-                      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    '$completedTodos/${task.todos.length} done',
+                    S.of(context).todosDone(completedTodos, task.todos.length),
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -1798,12 +1890,17 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
       appBar: AppBar(
         centerTitle: true,
         elevation: 0,
+        backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(S.of(context).sharedTasks,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              S.of(context).sharedTasks,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -1828,7 +1925,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                     const Icon(Icons.groups_2_outlined, size: 54),
                     const SizedBox(height: 16),
                     Text(
-                      'This local profile is not connected to social features yet.',
+                      S.of(context).socialFeaturesProfileDisconnectedTitle,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
@@ -1836,7 +1933,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Connect it once to create shared tasks, add friends, and sync collaboration between devices.',
+                      S.of(context).socialFeaturesSharedTasksDescription,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1847,7 +1944,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
                     FilledButton.icon(
                       onPressed: _connectLocalProfile,
                       icon: const Icon(Icons.cloud_done_outlined),
-                      label: const Text('Enable social features'),
+                      label: Text(S.of(context).enableSocialFeatures),
                     ),
                   ],
                 ),
@@ -1857,10 +1954,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                ),
+                child: Text(_error!, textAlign: TextAlign.center),
               ),
             )
           : RefreshIndicator(
@@ -1876,10 +1970,11 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
               ),
             ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed:
-            _isLoading || _currentProfile == null ? null : _showCreateTaskSheet,
+        onPressed: _isLoading || _currentProfile == null
+            ? null
+            : _showCreateTaskSheet,
         icon: const Icon(Icons.add_task_rounded),
-        label: const Text('New shared task'),
+        label: Text(S.of(context).newSharedTask),
       ),
     );
   }

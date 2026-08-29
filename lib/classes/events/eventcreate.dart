@@ -1,15 +1,16 @@
 import 'dart:async';
+
+import 'package:abtmanager/classes/events/event.dart';
+import 'package:abtmanager/classes/repeat_settings.dart';
+import 'package:abtmanager/generated/l10n.dart';
+import 'package:abtmanager/services/image_utils.dart';
+import 'package:abtmanager/widgets/color_picker.dart';
+import 'package:abtmanager/widgets/event_repeat.dart';
+import 'package:abtmanager/widgets/notif_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:untitled1/classes/event.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:untitled1/generated/l10n.dart';
-import 'package:untitled1/services/image_utils.dart';
-import 'package:untitled1/widgets/notif_dialog.dart';
-import 'package:untitled1/classes/repeat_settings.dart';
-import 'package:untitled1/widgets/event_repeat.dart';
-import 'package:untitled1/widgets/color_picker.dart';
 
 class CreateEventPage extends StatefulWidget {
   final DateTime selectedDate;
@@ -220,7 +221,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
                 width: 340,
                 decoration: BoxDecoration(
                   color:
-                  Theme.of(context).dialogTheme.backgroundColor ??
+                      Theme.of(context).dialogTheme.backgroundColor ??
                       Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
@@ -377,17 +378,17 @@ class _CreateEventPageState extends State<CreateEventPage> {
                                           child: Center(
                                             child: Container(
                                               padding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
-                                              ),
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                borderRadius:
-                                                BorderRadius.circular(
-                                                  8,
-                                                ),
-                                              )
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
                                                   : null,
                                               child: Text(
                                                 hour,
@@ -463,17 +464,17 @@ class _CreateEventPageState extends State<CreateEventPage> {
                                           child: Center(
                                             child: Container(
                                               padding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 8,
-                                              ),
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: isSelected
                                                   ? BoxDecoration(
-                                                borderRadius:
-                                                BorderRadius.circular(
-                                                  8,
-                                                ),
-                                              )
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    )
                                                   : null,
                                               child: Text(
                                                 minute,
@@ -812,17 +813,17 @@ class _CreateEventPageState extends State<CreateEventPage> {
                 ),
                 subtitle: _backgroundImagePath != null
                     ? Text(
-                  _backgroundImagePath!.split('/').last,
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                )
+                        _backgroundImagePath!.split('/').last,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      )
                     : null,
                 trailing: _backgroundImagePath != null
                     ? IconButton(
-                  icon: const Icon(Icons.clear, color: Colors.red),
-                  onPressed: () =>
-                      setState(() => _backgroundImagePath = null),
-                )
+                        icon: const Icon(Icons.clear, color: Colors.red),
+                        onPressed: () =>
+                            setState(() => _backgroundImagePath = null),
+                      )
                     : null,
                 onTap: _pickImage,
               ),
@@ -979,13 +980,13 @@ class _CreateEventPageState extends State<CreateEventPage> {
                         shape: BoxShape.circle,
                         border: isSelected
                             ? Border.all(
-                          color:
-                          Theme.of(context).brightness ==
-                              Brightness.dark
-                              ? Colors.white
-                              : Colors.black,
-                          width: 2,
-                        )
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black,
+                                width: 2,
+                              )
                             : null,
                       ),
                       child: AnimatedScale(
@@ -993,10 +994,10 @@ class _CreateEventPageState extends State<CreateEventPage> {
                         duration: const Duration(milliseconds: 200),
                         child: isSelected
                             ? const Icon(
-                          Icons.check,
-                          color: Colors.white,
-                          size: 20,
-                        )
+                                Icons.check,
+                                color: Colors.white,
+                                size: 20,
+                              )
                             : null,
                       ),
                     ),

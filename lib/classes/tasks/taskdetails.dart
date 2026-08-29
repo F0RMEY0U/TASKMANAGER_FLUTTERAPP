@@ -1,19 +1,20 @@
+import 'dart:async';
+
+import 'package:abtmanager/classes/repeat_settings.dart';
+import 'package:abtmanager/classes/task.dart';
+import 'package:abtmanager/classes/tasks/taskmanager.dart';
+import 'package:abtmanager/classes/todo.dart';
+import 'package:abtmanager/generated/l10n.dart';
+import 'package:abtmanager/pages/tasks.dart';
+import 'package:abtmanager/widgets/design_dialog.dart';
+import 'package:abtmanager/widgets/notif_dialog.dart';
+import 'package:abtmanager/widgets/repeat_dialog.dart';
+import 'package:abtmanager/widgets/reward_screen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:untitled1/pages/tasks.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:async';
-import 'package:untitled1/classes/todo.dart';
-import 'package:untitled1/classes/task.dart';
-import 'package:untitled1/classes/taskmanager.dart';
-import 'package:untitled1/classes/repeat_settings.dart';
-import 'package:untitled1/generated/l10n.dart';
-import 'package:untitled1/widgets/design_dialog.dart';
-import 'package:untitled1/widgets/repeat_dialog.dart';
-import 'package:untitled1/widgets/notif_dialog.dart';
 import 'package:marquee/marquee.dart';
-import 'package:untitled1/widgets/reward_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TaskDetailsPage extends StatefulWidget {
   final Task task;
@@ -94,7 +95,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
             _colorOptions = List.from(_defaultColors);
           }
           if (!_colorOptions.any(
-                (c) => c.toARGB32() == _selectedColor.toARGB32(),
+            (c) => c.toARGB32() == _selectedColor.toARGB32(),
           )) {
             _colorOptions.insert(0, _selectedColor);
             if (_colorOptions.length > _defaultColors.length) {
@@ -119,8 +120,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
           .map((c) => c.toARGB32().toString())
           .toList();
       await prefs.setStringList(_colorPaletteKey, colorStrings);
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   Widget _buildSectionTitle(String title) {
@@ -169,19 +169,19 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
         _isShowingSnackBar = true;
         ScaffoldMessenger.of(context)
             .showSnackBar(
-          SnackBar(
-            content: Text(S.of(context).cannotDeleteLastTodo),
-            duration: Duration(seconds: 2),
-          ),
-        )
+              SnackBar(
+                content: Text(S.of(context).cannotDeleteLastTodo),
+                duration: Duration(seconds: 2),
+              ),
+            )
             .closed
             .then((_) {
-          if (mounted) {
-            setState(() {
-              _isShowingSnackBar = false;
+              if (mounted) {
+                setState(() {
+                  _isShowingSnackBar = false;
+                });
+              }
             });
-          }
-        });
       }
       return;
     }
@@ -391,15 +391,15 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
               IconButton(
                 icon: Icon(
                   widget.task.getNotificationSettingForDate(widget.task.date) !=
-                      null
+                          null
                       ? Icons.notifications_active_outlined
                       : Icons.notifications_off_outlined,
                   size: 22,
                   color:
-                  widget.task.getNotificationSettingForDate(
-                    widget.task.date,
-                  ) !=
-                      null
+                      widget.task.getNotificationSettingForDate(
+                            widget.task.date,
+                          ) !=
+                          null
                       ? Theme.of(context).colorScheme.primary
                       : Colors.grey,
                 ),
@@ -505,7 +505,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                                 curve: Curves.easeInOut,
                                 height: 8,
                                 width:
-                                constraints.maxWidth *
+                                    constraints.maxWidth *
                                     (totalTodos > 0
                                         ? completedTodos / totalTodos
                                         : 0),
@@ -577,52 +577,52 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
             const SizedBox(height: 8),
             widget.editMode
                 ? Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: TextField(
-                  controller: _notesController,
-                  autofocus: false,
-                  textInputAction: TextInputAction.done,
-                  keyboardType: TextInputType.text,
-                  onSubmitted: (_) {
-                    FocusScope.of(context).unfocus();
-                  },
-                  decoration: InputDecoration(
-                    hintText: S.of(context).addNotesPlaceholder,
-                    border: InputBorder.none,
-                  ),
-                  maxLines: 4,
-                ),
-              ),
-            )
+                    elevation: 2,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: TextField(
+                        controller: _notesController,
+                        autofocus: false,
+                        textInputAction: TextInputAction.done,
+                        keyboardType: TextInputType.text,
+                        onSubmitted: (_) {
+                          FocusScope.of(context).unfocus();
+                        },
+                        decoration: InputDecoration(
+                          hintText: S.of(context).addNotesPlaceholder,
+                          border: InputBorder.none,
+                        ),
+                        maxLines: 4,
+                      ),
+                    ),
+                  )
                 : Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: TextField(
-                  controller: _notesController,
-                  readOnly: true,
-                  decoration: InputDecoration(
-                    hintText: S.of(context).noNotes,
-                    border: InputBorder.none,
+                    elevation: 2,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: TextField(
+                        controller: _notesController,
+                        readOnly: true,
+                        decoration: InputDecoration(
+                          hintText: S.of(context).noNotes,
+                          border: InputBorder.none,
+                        ),
+                        maxLines: 4,
+                      ),
+                    ),
                   ),
-                  maxLines: 4,
-                ),
-              ),
-            ),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -712,80 +712,80 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                               : null,
                           color: widget.task.isCompleted
                               ? Theme.of(
-                            context,
-                          ).textTheme.bodySmall?.color?.withAlpha(180)
+                                  context,
+                                ).textTheme.bodySmall?.color?.withAlpha(180)
                               : null,
                         ),
                       ),
                       onLongPress: widget.editMode
                           ? () {
-                        final TextEditingController editController =
-                        TextEditingController(text: todo.title);
-                        showCupertinoDialog(
-                          context: context,
-                          builder: (context) => CupertinoAlertDialog(
-                            title: Text(S.of(context).editTask),
-                            content: SizedBox(
-                              width: 360,
-                              height: 60,
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 16.0),
-                                child: CupertinoTextField(
-                                  controller: editController,
-                                  placeholder: S
-                                      .of(context)
-                                      .editTaskPlaceholder,
-                                  autofocus: true,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color:
-                                    CupertinoDynamicColor.withBrightness(
-                                      color: Colors.black,
-                                      darkColor: Colors.white,
+                              final TextEditingController editController =
+                                  TextEditingController(text: todo.title);
+                              showCupertinoDialog(
+                                context: context,
+                                builder: (context) => CupertinoAlertDialog(
+                                  title: Text(S.of(context).editTask),
+                                  content: SizedBox(
+                                    width: 360,
+                                    height: 60,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 16.0),
+                                      child: CupertinoTextField(
+                                        controller: editController,
+                                        placeholder: S
+                                            .of(context)
+                                            .editTaskPlaceholder,
+                                        autofocus: true,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          color:
+                                              CupertinoDynamicColor.withBrightness(
+                                                color: Colors.black,
+                                                darkColor: Colors.white,
+                                              ),
+                                        ),
+                                      ),
                                     ),
                                   ),
+                                  actions: <CupertinoDialogAction>[
+                                    CupertinoDialogAction(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: Text(S.of(context).cancel),
+                                    ),
+                                    CupertinoDialogAction(
+                                      onPressed: () {
+                                        if (editController.text.isNotEmpty) {
+                                          setState(() {
+                                            todo.title = editController.text;
+                                          });
+                                          TaskManager().saveTasks();
+                                          Navigator.pop(context);
+                                        }
+                                      },
+                                      child: Text(S.of(context).save),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ),
-                            actions: <CupertinoDialogAction>[
-                              CupertinoDialogAction(
-                                onPressed: () => Navigator.pop(context),
-                                child: Text(S.of(context).cancel),
-                              ),
-                              CupertinoDialogAction(
-                                onPressed: () {
-                                  if (editController.text.isNotEmpty) {
-                                    setState(() {
-                                      todo.title = editController.text;
-                                    });
-                                    TaskManager().saveTasks();
-                                    Navigator.pop(context);
-                                  }
-                                },
-                                child: Text(S.of(context).save),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
+                              );
+                            }
                           : null,
                       trailing: widget.editMode
                           ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.delete),
-                            onPressed: () => _removeTodo(todo),
-                          ),
-                          ReorderableDragStartListener(
-                            index: index,
-                            child: const Padding(
-                              padding: EdgeInsets.only(left: 4),
-                              child: Icon(Icons.drag_handle),
-                            ),
-                          ),
-                        ],
-                      )
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.delete),
+                                  onPressed: () => _removeTodo(todo),
+                                ),
+                                ReorderableDragStartListener(
+                                  index: index,
+                                  child: const Padding(
+                                    padding: EdgeInsets.only(left: 4),
+                                    child: Icon(Icons.drag_handle),
+                                  ),
+                                ),
+                              ],
+                            )
                           : null,
                     ),
                   );
@@ -797,50 +797,41 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
       ),
       bottomNavigationBar: widget.editMode
           ? _buildModernButton(
-        context: context,
-        label: S.of(context).save,
-        icon: Icons.check_circle_outline,
-        onPressed: () async {
-          final updates = <String, dynamic>{
-            'notes': _notesController.text,
-            'repeatSettings': _repeatSettings,
-            'color': _noColorSelected
-                ? null
-                : _selectedColor.toARGB32(),
-            'backgroundImagePath': _backgroundImagePath,
-          };
+              context: context,
+              label: S.of(context).save,
+              icon: Icons.check_circle_outline,
+              onPressed: () async {
+                final updates = <String, dynamic>{
+                  'notes': _notesController.text,
+                  'repeatSettings': _repeatSettings,
+                  'color': _noColorSelected ? null : _selectedColor.toARGB32(),
+                  'backgroundImagePath': _backgroundImagePath,
+                };
 
-          await TaskManager().updateTaskDetails(
-            widget.task.id,
-            updates,
-          );
+                await TaskManager().updateTaskDetails(widget.task.id, updates);
 
-          if (!mounted) return;
-          Navigator.of(context).pop();
-        },
-      )
+                if (!mounted) return;
+                Navigator.of(context).pop();
+              },
+            )
           : widget.task.allTodosCompleted && !widget.task.isCompleted
           ? _buildModernButton(
-        context: context,
-        label: S.of(context).markAsCompleted,
-        icon: Icons.star_border_rounded,
-        color: Colors.green.shade600, // A celebratory color
-        onPressed: () {
-          TaskManager().markTaskCompleted(
-            context,
-            widget.task.id,
-            true,
-          );
-          if (!mounted) return;
-          Navigator.pop(context, true);
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) =>
-                  RewardScreen(taskTitle: widget.task.title),
-            ),
-          );
-        },
-      )
+              context: context,
+              label: S.of(context).markAsCompleted,
+              icon: Icons.star_border_rounded,
+              color: Colors.green.shade600, // A celebratory color
+              onPressed: () {
+                TaskManager().markTaskCompleted(context, widget.task.id, true);
+                if (!mounted) return;
+                Navigator.pop(context, true);
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        RewardScreen(taskTitle: widget.task.title),
+                  ),
+                );
+              },
+            )
           : null,
     );
   }

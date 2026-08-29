@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import '../classes/taskmanager.dart';
+
+import '../classes/tasks/taskmanager.dart';
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
 import '../services/profile_service.dart';
@@ -17,7 +19,7 @@ class _PT {
   static const double heroRadius = 28;
 
   static const Color completedColor = Color(0xFF1D9E75);
-  static const Color activeColor    = Color(0xFF7F77DD);
+  static const Color activeColor = Color(0xFF7F77DD);
   static const Color efficiencyColor = Color(0xFFBA7517);
 }
 
@@ -31,7 +33,6 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final RemoteBackendService _remoteService = RemoteBackendService.instance;
   static const Color _profileAccent = Color(0xFF7C62C7);
-  // Sentinel: ARGB=0 означает «без цвета», не зависит от текущей темы.
   static const Color _noColor = Color(0x00000000);
   static const List<Color> _profileStylePalette = <Color>[
     Colors.blue,
@@ -124,17 +125,16 @@ class _ProfilePageState extends State<ProfilePage> {
     final s = S.of(context);
 
     return switch (weekday) {
-      DateTime.monday    => s.monday,
-      DateTime.tuesday   => s.tuesday,
+      DateTime.monday => s.monday,
+      DateTime.tuesday => s.tuesday,
       DateTime.wednesday => s.wednesday,
-      DateTime.thursday  => s.thursday,
-      DateTime.friday    => s.friday,
-      DateTime.saturday  => s.saturday,
-      DateTime.sunday    => s.sunday,
+      DateTime.thursday => s.thursday,
+      DateTime.friday => s.friday,
+      DateTime.saturday => s.saturday,
+      DateTime.sunday => s.sunday,
       _ => '',
     };
   }
-
 
   Future<void> _loadRemoteTasks() async {
     setState(() {
@@ -180,9 +180,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _openFriendsPage() async {
     await Navigator.of(
       context,
-    ).push(
-      MaterialPageRoute(builder: (context) => const FriendsPage()),
-    );
+    ).push(MaterialPageRoute(builder: (context) => const FriendsPage()));
     if (mounted) {
       _loadRemoteSocialData();
       _loadRemoteTasks();
@@ -222,15 +220,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   icon: Icons.palette_outlined,
                   iconColor: _PT.completedColor,
                   title: S.of(context).profileStyle,
-                  onTap: () => _closeSheetAndRun(
-                      sheetContext, _showProfileStylePicker),
+                  onTap: () =>
+                      _closeSheetAndRun(sheetContext, _showProfileStylePicker),
                 ),
                 _ProfileActionTile(
                   icon: Icons.image_outlined,
                   iconColor: _PT.efficiencyColor,
                   title: S.of(context).changeAvatar,
-                  onTap: () =>
-                      _closeSheetAndRun(sheetContext, _changeAvatar),
+                  onTap: () => _closeSheetAndRun(sheetContext, _changeAvatar),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -242,9 +239,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _closeSheetAndRun(
-      BuildContext sheetContext,
-      Future<void> Function() action,
-      ) async {
+    BuildContext sheetContext,
+    Future<void> Function() action,
+  ) async {
     Navigator.of(sheetContext).pop();
     await Future<void>.delayed(const Duration(milliseconds: 120));
     if (mounted) await action();
@@ -396,7 +393,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         Expanded(
                           child: ElevatedButton(
                             onPressed: canSave
-                                ? () => Navigator.of(dialogContext).pop(draftName)
+                                ? () =>
+                                      Navigator.of(dialogContext).pop(draftName)
                                 : null,
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -435,7 +433,8 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _showProfileStylePicker() async {
     final theme = Theme.of(context);
     final currentColor = _profile?.backgroundColor;
-    final currentIsNoColor = currentColor == null || currentColor.toARGB32() == 0;
+    final currentIsNoColor =
+        currentColor == null || currentColor.toARGB32() == 0;
     var lastSavedArgb = currentIsNoColor ? 0 : currentColor.toARGB32();
 
     showDesignPanel(
@@ -450,8 +449,9 @@ class _ProfilePageState extends State<ProfilePage> {
       allowNoColor: true,
       onPaletteChanged: (_) {},
       onSettingsChanged: (settings) async {
-        final nextColor =
-        settings.noColorSelected ? _noColor : settings.selectedColor;
+        final nextColor = settings.noColorSelected
+            ? _noColor
+            : settings.selectedColor;
         final nextArgb = nextColor.toARGB32();
 
         if (nextArgb == lastSavedArgb) return;
@@ -512,12 +512,12 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   ({
-  int completed,
-  int active,
-  int overdue,
-  int total,
-  int efficiency,
-  List<int> weekdayValues,
+    int completed,
+    int active,
+    int overdue,
+    int total,
+    int efficiency,
+    List<int> weekdayValues,
   })
   _buildAnalyticsSnapshot() {
     final localStats = TaskManager().getAllTimeAnalytics();
@@ -528,15 +528,16 @@ class _ProfilePageState extends State<ProfilePage> {
     final total = completed + active + overdue;
 
     return (
-    completed: completed,
-    active: active,
-    overdue: overdue,
-    total: total,
-    efficiency: total == 0 ? 0 : ((completed / total) * 100).round(),
-    weekdayValues: List<int>.generate(
-      7,
-          (index) => localStats.weekdayValues[index] + remoteStats.weekdayValues[index],
-    ),
+      completed: completed,
+      active: active,
+      overdue: overdue,
+      total: total,
+      efficiency: total == 0 ? 0 : ((completed / total) * 100).round(),
+      weekdayValues: List<int>.generate(
+        7,
+        (index) =>
+            localStats.weekdayValues[index] + remoteStats.weekdayValues[index],
+      ),
     );
   }
 
@@ -554,8 +555,12 @@ class _ProfilePageState extends State<ProfilePage> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(texts.profile,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              texts.profile,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 4),
             Container(
               width: 100,
@@ -646,8 +651,8 @@ class _ProfilePageState extends State<ProfilePage> {
     final primaryTextColor = isNoColor
         ? cs.onSurface
         : (ThemeData.estimateBrightnessForColor(savedColor) == Brightness.dark
-        ? Colors.white
-        : const Color(0xFF2D2430));
+              ? Colors.white
+              : const Color(0xFF2D2430));
 
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
@@ -660,16 +665,16 @@ class _ProfilePageState extends State<ProfilePage> {
         gradient: isNoColor
             ? null
             : LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            savedColor,
-            Color.alphaBlend(
-              Colors.white.withValues(alpha: 0.65),
-              savedColor,
-            ),
-          ],
-        ),
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  savedColor,
+                  Color.alphaBlend(
+                    Colors.white.withValues(alpha: 0.65),
+                    savedColor,
+                  ),
+                ],
+              ),
         boxShadow: [
           if (!isNoColor)
             BoxShadow(
@@ -696,10 +701,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     decoration: BoxDecoration(
                       color: _PT.accent,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: theme.cardColor,
-                        width: 2,
-                      ),
+                      border: Border.all(color: theme.cardColor, width: 2),
                       boxShadow: [
                         BoxShadow(
                           color: _PT.accent.withValues(alpha: 0.35),
@@ -708,8 +710,11 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.edit_outlined,
-                        size: 16, color: Colors.white),
+                    child: const Icon(
+                      Icons.edit_outlined,
+                      size: 16,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
@@ -736,8 +741,8 @@ class _ProfilePageState extends State<ProfilePage> {
     final stats = _buildAnalyticsSnapshot();
     final showsConnectionHint =
         _remoteCurrentProfile == null &&
-            _analyticsError == null &&
-            stats.total == 0;
+        _analyticsError == null &&
+        stats.total == 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -778,79 +783,79 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           child: _isAnalyticsLoading
               ? const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: CircularProgressIndicator(),
-            ),
-          )
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
               : Column(
-            children: [
-              if (showsConnectionHint) ...[
-                Text(
-                  S.of(context).sharedTaskAppear,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
+                  children: [
+                    if (showsConnectionHint) ...[
+                      Text(
+                        S.of(context).sharedTaskAppear,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    if (_analyticsError != null) ...[
+                      Text(
+                        _analyticsError!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: cs.error,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 24,
+                      runSpacing: 20,
+                      children: [
+                        _buildStatItem(
+                          S.of(context).completed,
+                          "${stats.completed}",
+                          Icons.check_circle_outline_rounded,
+                        ),
+                        _buildStatItem(
+                          S.of(context).activeLabel,
+                          "${stats.active}",
+                          Icons.timelapse_rounded,
+                        ),
+                        _buildStatItem(
+                          S.of(context).overdue,
+                          "${stats.overdue}",
+                          Icons.error_outline_rounded,
+                        ),
+                        _buildStatItem(
+                          S.of(context).efficiency,
+                          "${stats.efficiency}%",
+                          Icons.bolt_rounded,
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Divider(height: 1),
+                    ),
+                    Text(
+                      S
+                          .of(context)
+                          .reportHeadline(stats.completed, stats.total),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 18),
-              ],
-              if (_analyticsError != null) ...[
-                Text(
-                  _analyticsError!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: cs.error,
-                  ),
-                ),
-                const SizedBox(height: 18),
-              ],
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 24,
-                runSpacing: 20,
-                children: [
-                  _buildStatItem(
-                    S.of(context).completed,
-                    "${stats.completed}",
-                    Icons.check_circle_outline_rounded,
-                  ),
-                  _buildStatItem(
-                    S.of(context).activeLabel,
-                    "${stats.active}",
-                    Icons.timelapse_rounded,
-                  ),
-                  _buildStatItem(
-                    S.of(context).overdue,
-                    "${stats.overdue}",
-                    Icons.error_outline_rounded,
-                  ),
-                  _buildStatItem(
-                    S.of(context).efficiency,
-                    "${stats.efficiency}%",
-                    Icons.bolt_rounded,
-                  ),
-                ],
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Divider(height: 1),
-              ),
-              Text(
-                S.of(context).reportHeadline(stats.completed, stats.total),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
         ),
         const SizedBox(height: 16),
         if (!_isAnalyticsLoading)
-          _buildCompletedTasksChart(
-            weekdayValues: stats.weekdayValues,
-          ),
+          _buildCompletedTasksChart(weekdayValues: stats.weekdayValues),
       ],
     );
   }
@@ -858,16 +863,14 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildCompletedTasksChart({required List<int> weekdayValues}) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final maxCompleted = weekdayValues.fold<int>(
-        0, (m, v) => math.max(m, v));
+    final maxCompleted = weekdayValues.fold<int>(0, (m, v) => math.max(m, v));
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       decoration: BoxDecoration(
         color: theme.cardColor,
         borderRadius: BorderRadius.circular(_PT.cardRadius),
-        border: Border.all(
-            color: cs.outlineVariant.withValues(alpha: 0.35)),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -913,8 +916,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       label: weekdayShortLabel(i + 1),
                       value: weekdayValues[i],
                       maxValue: maxCompleted,
-                      isHighlighted:
-                      i + 1 == DateTime.now().weekday,
+                      isHighlighted: i + 1 == DateTime.now().weekday,
                     ),
                   ),
               ],
@@ -976,16 +978,16 @@ class _ProfilePageState extends State<ProfilePage> {
                     end: Alignment.topCenter,
                     colors: isHighlighted
                         ? [
-                      _PT.accent,
-                      Color.alphaBlend(
-                        Colors.white.withValues(alpha: 0.2),
-                        _PT.accent,
-                      ),
-                    ]
+                            _PT.accent,
+                            Color.alphaBlend(
+                              Colors.white.withValues(alpha: 0.2),
+                              _PT.accent,
+                            ),
+                          ]
                         : [
-                      _PT.accent.withValues(alpha: 0.22),
-                      _PT.accent.withValues(alpha: 0.40),
-                    ],
+                            _PT.accent.withValues(alpha: 0.22),
+                            _PT.accent.withValues(alpha: 0.40),
+                          ],
                   ),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
@@ -1010,8 +1012,7 @@ class _ProfilePageState extends State<ProfilePage> {
             label,
             textAlign: TextAlign.center,
             style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight:
-              isHighlighted ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: isHighlighted ? FontWeight.w700 : FontWeight.w500,
               color: isHighlighted ? cs.onSurface : cs.onSurfaceVariant,
             ),
           ),
@@ -1044,11 +1045,13 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildAvatar(Color textColor) {
     final avatarPath = _profile?.avatarPath;
-    final hasAvatar = avatarPath != null &&
+    final hasAvatar =
+        avatarPath != null &&
         avatarPath.isNotEmpty &&
         File(avatarPath).existsSync();
-    final displayInitial =
-    _displayName.isNotEmpty ? _displayName[0].toUpperCase() : 'P';
+    final displayInitial = _displayName.isNotEmpty
+        ? _displayName[0].toUpperCase()
+        : 'P';
 
     return Container(
       width: 100,
@@ -1071,8 +1074,7 @@ class _ProfilePageState extends State<ProfilePage> {
       child: ClipOval(
         child: hasAvatar
             ? Image.file(File(avatarPath), fit: BoxFit.cover)
-            : _AvatarFallback(
-            initial: displayInitial, textColor: textColor),
+            : _AvatarFallback(initial: displayInitial, textColor: textColor),
       ),
     );
   }
@@ -1118,8 +1120,11 @@ class _ProfileActionTile extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            Icon(Icons.chevron_right_rounded,
-                color: theme.colorScheme.onSurfaceVariant, size: 20),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: theme.colorScheme.onSurfaceVariant,
+              size: 20,
+            ),
           ],
         ),
       ),
@@ -1128,8 +1133,7 @@ class _ProfileActionTile extends StatelessWidget {
 }
 
 class _AvatarFallback extends StatelessWidget {
-  const _AvatarFallback(
-      {required this.initial, required this.textColor});
+  const _AvatarFallback({required this.initial, required this.textColor});
   final String initial;
   final Color textColor;
 

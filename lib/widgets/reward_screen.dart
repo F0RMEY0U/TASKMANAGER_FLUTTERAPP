@@ -1,7 +1,9 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:confetti/confetti.dart';
+
 import 'package:audioplayers/audioplayers.dart';
+import 'package:confetti/confetti.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../generated/l10n.dart';
 
@@ -11,7 +13,7 @@ class RewardScreen extends StatefulWidget {
   const RewardScreen({super.key, required this.taskTitle});
 
   @override
-  _RewardScreenState createState() => _RewardScreenState();
+  State<RewardScreen> createState() => _RewardScreenState();
 }
 
 class _RewardScreenState extends State<RewardScreen> {
@@ -48,12 +50,12 @@ class _RewardScreenState extends State<RewardScreen> {
     try {
       await _audioPlayer.play(AssetSource("audio/uraah.mp3"));
       await _audioPlayer.setVolume(0.5);
-
     } catch (e) {
-      print("Ошибка воспроизведения аудио: $e");
+      if (kDebugMode) {
+        print("Ошибка воспроизведения аудио: $e");
+      }
     }
   }
-
 
   @override
   void dispose() {
@@ -69,6 +71,7 @@ class _RewardScreenState extends State<RewardScreen> {
     final textColor = theme.brightness == Brightness.dark
         ? Colors.white
         : Colors.black87;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AnimatedOpacity(
       opacity: _isVisible ? 1.0 : 0.0,
@@ -103,7 +106,9 @@ class _RewardScreenState extends State<RewardScreen> {
                     width: 250,
                     height: 250,
                     child: Image.asset(
-                      'assets/models/congrats.gif',
+                      isDark
+                          ? 'assets/animations/congrats_dark.gif'
+                          : 'assets/animations/congrats_light.gif',
                       gaplessPlayback: true,
                     ),
                   ),

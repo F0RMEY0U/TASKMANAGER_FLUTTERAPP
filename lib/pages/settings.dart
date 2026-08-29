@@ -6,17 +6,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../classes/eventmanager.dart';
-import '../classes/taskmanager.dart';
+
+import '../classes/events/eventmanager.dart';
+import '../classes/tasks/taskmanager.dart';
+import '../generated/l10n.dart';
 import '../main.dart';
 import '../notifications/notifications.dart';
 import '../services/account_sync_service.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/image_utils.dart';
+import '../services/local_image_cleanup_service.dart';
 import '../services/profile_service.dart';
 import '../services/remote_backend_service.dart';
 import '../theme/bloc/theme_bloc.dart';
-import '../generated/l10n.dart';
 import '../widgets/lang_picker.dart';
 
 class _ST {
@@ -153,6 +155,20 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _launchPatreon() async {
     final Uri url = Uri.parse('https://www.patreon.com/ABTManager');
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      debugPrint('Could not launch $url');
+    }
+  }
+
+  Future<void> _launchPrivacy() async {
+    final Uri url = Uri.parse('https://taskmanger.digital/privacy');
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      debugPrint('Could not launch $url');
+    }
+  }
+
+  Future<void> _launchTerms() async {
+    final Uri url = Uri.parse('https://taskmanger.digital/terms');
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
       debugPrint('Could not launch $url');
     }
@@ -756,7 +772,6 @@ class _SettingsPageState extends State<SettingsPage> {
     ).showSnackBar(SnackBar(content: Text(S.of(context).idCopied)));
   }
 
-
   Future<void> _showSetPasswordDialog() async {
     if (_isSettingPassword) {
       return;
@@ -782,13 +797,9 @@ class _SettingsPageState extends State<SettingsPage> {
       setState(() {
         _canSetPassword = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            S.of(context).addPass,
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(S.of(context).addPass)));
     } on FirebaseAuthException catch (error) {
       if (!mounted) {
         return;
@@ -997,6 +1008,9 @@ class _SettingsPageState extends State<SettingsPage> {
       await EventManager().clearAllEvents();
       await LocalNotifications.clearAllNotifications();
       await ProfileService.clearProfile();
+      await LocalImageCleanupService.cleanupOrphanedImages(
+        minimumAge: Duration.zero,
+      );
       ImageUtils.clearImageCache();
 
       if (!mounted) {
@@ -1106,6 +1120,8 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         centerTitle: true,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: Colors.transparent,
       ),
       body: Stack(
         children: [
@@ -1203,6 +1219,28 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: _ST.sectionGap),
+                  _SectionHeader(
+                    icon: Icons.library_books_rounded,
+                    label: S.of(context).legal,
+                    color: primary,
+                  ),
+                  const SizedBox(height: 10),
+                  _SettingsTile(
+                    icon: Icons.privacy_tip,
+                    iconColor: primary,
+                    title: S.of(context).privacy,
+                    trailing: Icon(Icons.chevron_right_rounded, color: primary),
+                    onTap: _launchPrivacy,
+                  ),
+                  _Divider(),
+                  _SettingsTile(
+                    icon: Icons.verified_user,
+                    iconColor: primary,
+                    title: S.of(context).terms,
+                    trailing: Icon(Icons.chevron_right_rounded, color: primary),
+                    onTap: _launchTerms,
                   ),
                   if (widget.showAccountSection) ...[
                     const SizedBox(height: _ST.sectionGap),
@@ -1550,13 +1588,17 @@ class _SetPasswordDialogState extends State<_SetPasswordDialog> {
                 decoration: InputDecoration(
                   labelText: S.of(context).password,
                   filled: true,
-                  fillColor: scheme.surfaceContainerHighest.withValues(alpha: .4),
+                  fillColor: scheme.surfaceContainerHighest.withValues(
+                    alpha: .4,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
                   ),
                   suffixIcon: IconButton(
-                    tooltip: _obscurePassword ? S.of(context).show : S.of(context).hide,
+                    tooltip: _obscurePassword
+                        ? S.of(context).show
+                        : S.of(context).hide,
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
                     icon: Icon(
@@ -1611,12 +1653,16 @@ class _SetPasswordDialogState extends State<_SetPasswordDialog> {
                 decoration: InputDecoration(
                   labelText: S.of(context).confirmPassword,
                   filled: true,
-                  fillColor: scheme.surfaceContainerHighest.withValues(alpha: .4),
+                  fillColor: scheme.surfaceContainerHighest.withValues(
+                    alpha: .4,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
                   ),
-                  errorText: confirmMismatch ? S.of(context).notMatchPass : null,
+                  errorText: confirmMismatch
+                      ? S.of(context).notMatchPass
+                      : null,
                 ),
               ),
               const SizedBox(height: 28),
@@ -1629,8 +1675,9 @@ class _SetPasswordDialogState extends State<_SetPasswordDialog> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  onPressed:
-                  canSubmit ? () => _trySubmit(canSubmit, password) : null,
+                  onPressed: canSubmit
+                      ? () => _trySubmit(canSubmit, password)
+                      : null,
                   child: Text(
                     S.of(context).save,
                     style: const TextStyle(fontWeight: FontWeight.w600),

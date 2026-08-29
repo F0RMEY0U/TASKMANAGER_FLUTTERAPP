@@ -2136,6 +2136,861 @@ class S {
       args: [],
     );
   }
+
+  /// `Request from {profileName} declined.`
+  String friendRequestDeclined(Object profileName) {
+    return Intl.message(
+      'Request from $profileName declined.',
+      name: 'friendRequestDeclined',
+      desc: '',
+      args: [profileName],
+    );
+  }
+
+  /// `Friend request to {profileName} cancelled.`
+  String friendRequestCancelled(Object profileName) {
+    return Intl.message(
+      'Friend request to $profileName cancelled.',
+      name: 'friendRequestCancelled',
+      desc: '',
+      args: [profileName],
+    );
+  }
+
+  /// `{profileName} removed from friends.`
+  String friendRemoved(Object profileName) {
+    return Intl.message(
+      '$profileName removed from friends.',
+      name: 'friendRemoved',
+      desc: '',
+      args: [profileName],
+    );
+  }
+
+  /// `Decline`
+  String get decline {
+    return Intl.message('Decline', name: 'decline', desc: '', args: []);
+  }
+
+  /// `Accept`
+  String get accept {
+    return Intl.message('Accept', name: 'accept', desc: '', args: []);
+  }
+
+  /// `Add friend`
+  String get addFriend {
+    return Intl.message('Add friend', name: 'addFriend', desc: '', args: []);
+  }
+
+  /// `Social features are not enabled yet.`
+  String get socialFeaturesDisabledTitle {
+    return Intl.message(
+      'Social features are not enabled yet.',
+      name: 'socialFeaturesDisabledTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable them once to add friends, receive requests, and collaborate on shared tasks.`
+  String get socialFeaturesFriendsDescription {
+    return Intl.message(
+      'Enable them once to add friends, receive requests, and collaborate on shared tasks.',
+      name: 'socialFeaturesFriendsDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable social features`
+  String get enableSocialFeatures {
+    return Intl.message(
+      'Enable social features',
+      name: 'enableSocialFeatures',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Incoming requests`
+  String get incomingRequests {
+    return Intl.message(
+      'Incoming requests',
+      name: 'incomingRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Outgoing requests`
+  String get outgoingRequests {
+    return Intl.message(
+      'Outgoing requests',
+      name: 'outgoingRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Friend request sent to {profileName}.`
+  String friendRequestSent(Object profileName) {
+    return Intl.message(
+      'Friend request sent to $profileName.',
+      name: 'friendRequestSent',
+      desc: '',
+      args: [profileName],
+    );
+  }
+
+  /// `Add friends`
+  String get addFriends {
+    return Intl.message('Add friends', name: 'addFriends', desc: '', args: []);
+  }
+
+  /// `Refresh`
+  String get refresh {
+    return Intl.message('Refresh', name: 'refresh', desc: '', args: []);
+  }
+
+  /// `Full name or profile ID`
+  String get searchProfileHint {
+    return Intl.message(
+      'Full name or profile ID',
+      name: 'searchProfileHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Profiles appear only after you enter a full name or exact profile ID.`
+  String get searchProfileDescription {
+    return Intl.message(
+      'Profiles appear only after you enter a full name or exact profile ID.',
+      name: 'searchProfileDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable social features first to search for friends.`
+  String get enableSocialFeaturesToSearch {
+    return Intl.message(
+      'Enable social features first to search for friends.',
+      name: 'enableSocialFeaturesToSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No available profiles to add right now.`
+  String get noAvailableProfiles {
+    return Intl.message(
+      'No available profiles to add right now.',
+      name: 'noAvailableProfiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No profiles found for your query.`
+  String get noProfilesFound {
+    return Intl.message(
+      'No profiles found for your query.',
+      name: 'noProfilesFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Request`
+  String get request {
+    return Intl.message('Request', name: 'request', desc: '', args: []);
+  }
+
+  /// `Set your local profile name first.`
+  String get setLocalProfileNameFirst {
+    return Intl.message(
+      'Set your local profile name first.',
+      name: 'setLocalProfileNameFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You`
+  String get you {
+    return Intl.message('You', name: 'you', desc: '', args: []);
+  }
+
+  /// `Task basics`
+  String get taskBasics {
+    return Intl.message('Task basics', name: 'taskBasics', desc: '', args: []);
+  }
+
+  /// `Set the title and a short description for everyone.`
+  String get taskBasicsDescription {
+    return Intl.message(
+      'Set the title and a short description for everyone.',
+      name: 'taskBasicsDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Plan launch checklist`
+  String get sharedTaskTitleHint {
+    return Intl.message(
+      'Plan launch checklist',
+      name: 'sharedTaskTitleHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add context, expected result, or notes for the team.`
+  String get sharedTaskDescriptionHint {
+    return Intl.message(
+      'Add context, expected result, or notes for the team.',
+      name: 'sharedTaskDescriptionHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deadline`
+  String get deadlineTitle {
+    return Intl.message('Deadline', name: 'deadlineTitle', desc: '', args: []);
+  }
+
+  /// `Pick when this shared task should happen.`
+  String get sharedTaskDeadlineDescription {
+    return Intl.message(
+      'Pick when this shared task should happen.',
+      name: 'sharedTaskDeadlineDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scheduled for {date}`
+  String scheduledForDate(Object date) {
+    return Intl.message(
+      'Scheduled for $date',
+      name: 'scheduledForDate',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `Participants`
+  String get participants {
+    return Intl.message(
+      'Participants',
+      name: 'participants',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Invite teammates now. Edit access can be granted later by the owner.`
+  String get sharedTaskParticipantsDescription {
+    return Intl.message(
+      'Invite teammates now. Edit access can be granted later by the owner.',
+      name: 'sharedTaskParticipantsDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{profileName} (owner)`
+  String nameOwner(Object profileName) {
+    return Intl.message(
+      '$profileName (owner)',
+      name: 'nameOwner',
+      desc: '',
+      args: [profileName],
+    );
+  }
+
+  /// `By default only the owner can edit the task. After creation, the owner can grant edit access to selected participants from the task details page.`
+  String get ownerEditDefaultDescription {
+    return Intl.message(
+      'By default only the owner can edit the task. After creation, the owner can grant edit access to selected participants from the task details page.',
+      name: 'ownerEditDefaultDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Initial todo flow`
+  String get initialTodoFlow {
+    return Intl.message(
+      'Initial todo flow',
+      name: 'initialTodoFlow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Seed the task with the first items your team should do.`
+  String get initialTodoFlowDescription {
+    return Intl.message(
+      'Seed the task with the first items your team should do.',
+      name: 'initialTodoFlowDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Todo title`
+  String get todoTitle {
+    return Intl.message('Todo title', name: 'todoTitle', desc: '', args: []);
+  }
+
+  /// `Prepare first mockup review`
+  String get firstTodoHint {
+    return Intl.message(
+      'Prepare first mockup review',
+      name: 'firstTodoHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Assign this new todo to`
+  String get assignNewTodoTo {
+    return Intl.message(
+      'Assign this new todo to',
+      name: 'assignNewTodoTo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Write the first todo and pick who should own it.`
+  String get firstTodoPrompt {
+    return Intl.message(
+      'Write the first todo and pick who should own it.',
+      name: 'firstTodoPrompt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This todo will be assigned to {name}.`
+  String todoAssignedTo(Object name) {
+    return Intl.message(
+      'This todo will be assigned to $name.',
+      name: 'todoAssignedTo',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Add at least one todo before creating the shared task.`
+  String get addAtLeastOneSharedTodo {
+    return Intl.message(
+      'Add at least one todo before creating the shared task.',
+      name: 'addAtLeastOneSharedTodo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Assigned to {name}`
+  String assignedTo(Object name) {
+    return Intl.message(
+      'Assigned to $name',
+      name: 'assignedTo',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Remove todo`
+  String get removeTodo {
+    return Intl.message('Remove todo', name: 'removeTodo', desc: '', args: []);
+  }
+
+  /// `Create shared task`
+  String get createSharedTask {
+    return Intl.message(
+      'Create shared task',
+      name: 'createSharedTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the owner can delete this shared task.`
+  String get onlyOwnerCanDeleteSharedTask {
+    return Intl.message(
+      'Only the owner can delete this shared task.',
+      name: 'onlyOwnerCanDeleteSharedTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete shared task`
+  String get deleteSharedTask {
+    return Intl.message(
+      'Delete shared task',
+      name: 'deleteSharedTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete "{title}" for all participants? This action cannot be undone.`
+  String deleteSharedTaskConfirmation(Object title) {
+    return Intl.message(
+      'Delete "$title" for all participants? This action cannot be undone.',
+      name: 'deleteSharedTaskConfirmation',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Shared task deleted.`
+  String get sharedTaskDeleted {
+    return Intl.message(
+      'Shared task deleted.',
+      name: 'sharedTaskDeleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No shared tasks yet`
+  String get noSharedTasksYet {
+    return Intl.message(
+      'No shared tasks yet',
+      name: 'noSharedTasksYet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create the first collaborative task and assign todos to your friends from the workspace buttons above.`
+  String get noSharedTasksDescription {
+    return Intl.message(
+      'Create the first collaborative task and assign todos to your friends from the workspace buttons above.',
+      name: 'noSharedTasksDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{completed}/{total} done`
+  String todosDone(Object completed, Object total) {
+    return Intl.message(
+      '$completed/$total done',
+      name: 'todosDone',
+      desc: '',
+      args: [completed, total],
+    );
+  }
+
+  /// `This local profile is not connected to social features yet.`
+  String get socialFeaturesProfileDisconnectedTitle {
+    return Intl.message(
+      'This local profile is not connected to social features yet.',
+      name: 'socialFeaturesProfileDisconnectedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect it once to create shared tasks, add friends, and sync collaboration between devices.`
+  String get socialFeaturesSharedTasksDescription {
+    return Intl.message(
+      'Connect it once to create shared tasks, add friends, and sync collaboration between devices.',
+      name: 'socialFeaturesSharedTasksDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New shared task`
+  String get newSharedTask {
+    return Intl.message(
+      'New shared task',
+      name: 'newSharedTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable social features to open shared task details.`
+  String get enableSocialFeaturesForSharedTaskDetails {
+    return Intl.message(
+      'Enable social features to open shared task details.',
+      name: 'enableSocialFeaturesForSharedTaskDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This shared task is no longer available for your profile.`
+  String get sharedTaskUnavailable {
+    return Intl.message(
+      'This shared task is no longer available for your profile.',
+      name: 'sharedTaskUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shared task notifications turned off.`
+  String get sharedTaskNotificationsOff {
+    return Intl.message(
+      'Shared task notifications turned off.',
+      name: 'sharedTaskNotificationsOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shared task notifications updated.`
+  String get sharedTaskNotificationsUpdated {
+    return Intl.message(
+      'Shared task notifications updated.',
+      name: 'sharedTaskNotificationsUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the owner, approved editors, or the assigned teammate can update this todo.`
+  String get todoUpdatePermissionDenied {
+    return Intl.message(
+      'Only the owner, approved editors, or the assigned teammate can update this todo.',
+      name: 'todoUpdatePermissionDenied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the owner or approved editors can change this task.`
+  String get taskEditPermissionDenied {
+    return Intl.message(
+      'Only the owner or approved editors can change this task.',
+      name: 'taskEditPermissionDenied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reassign todo`
+  String get reassignTodo {
+    return Intl.message(
+      'Reassign todo',
+      name: 'reassignTodo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the task owner can manage editing access.`
+  String get manageEditAccessOwnerOnly {
+    return Intl.message(
+      'Only the task owner can manage editing access.',
+      name: 'manageEditAccessOwnerOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Editing access`
+  String get editingAccess {
+    return Intl.message(
+      'Editing access',
+      name: 'editingAccess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the owner and approved editors can change the task, add todos, or reassign work. Assigned teammates can still complete their own todos.`
+  String get editingAccessDescription {
+    return Intl.message(
+      'Only the owner and approved editors can change the task, add todos, or reassign work. Assigned teammates can still complete their own todos.',
+      name: 'editingAccessDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Can edit this task`
+  String get canEditThisTask {
+    return Intl.message(
+      'Can edit this task',
+      name: 'canEditThisTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save access`
+  String get saveAccess {
+    return Intl.message('Save access', name: 'saveAccess', desc: '', args: []);
+  }
+
+  /// `Editing access updated.`
+  String get editingAccessUpdated {
+    return Intl.message(
+      'Editing access updated.',
+      name: 'editingAccessUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the task owner can edit participants.`
+  String get editParticipantsOwnerOnly {
+    return Intl.message(
+      'Only the task owner can edit participants.',
+      name: 'editParticipantsOwnerOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Task participants`
+  String get taskParticipants {
+    return Intl.message(
+      'Task participants',
+      name: 'taskParticipants',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save participants`
+  String get saveParticipants {
+    return Intl.message(
+      'Save participants',
+      name: 'saveParticipants',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit shared task`
+  String get editSharedTask {
+    return Intl.message(
+      'Edit shared task',
+      name: 'editSharedTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shared task updated.`
+  String get sharedTaskUpdated {
+    return Intl.message(
+      'Shared task updated.',
+      name: 'sharedTaskUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save changes`
+  String get saveChanges {
+    return Intl.message(
+      'Save changes',
+      name: 'saveChanges',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add todo item`
+  String get addTodoItem {
+    return Intl.message(
+      'Add todo item',
+      name: 'addTodoItem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create the next actionable step and assign it to a participant right away.`
+  String get addTodoItemDescription {
+    return Intl.message(
+      'Create the next actionable step and assign it to a participant right away.',
+      name: 'addTodoItemDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Todo content`
+  String get todoContent {
+    return Intl.message(
+      'Todo content',
+      name: 'todoContent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Write a short and clear task title.`
+  String get todoContentDescription {
+    return Intl.message(
+      'Write a short and clear task title.',
+      name: 'todoContentDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prepare QA checklist for release`
+  String get todoTitleHintQa {
+    return Intl.message(
+      'Prepare QA checklist for release',
+      name: 'todoTitleHintQa',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Assign to`
+  String get assignTo {
+    return Intl.message('Assign to', name: 'assignTo', desc: '', args: []);
+  }
+
+  /// `Pick who should own this todo inside the shared task.`
+  String get assignTodoDescription {
+    return Intl.message(
+      'Pick who should own this todo inside the shared task.',
+      name: 'assignTodoDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `"{title}" will be assigned to {name}.`
+  String titledTodoAssignedTo(Object title, Object name) {
+    return Intl.message(
+      '"$title" will be assigned to $name.',
+      name: 'titledTodoAssignedTo',
+      desc: '',
+      args: [title, name],
+    );
+  }
+
+  /// `New todo added.`
+  String get newTodoAdded {
+    return Intl.message(
+      'New todo added.',
+      name: 'newTodoAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shared task`
+  String get sharedTask {
+    return Intl.message('Shared task', name: 'sharedTask', desc: '', args: []);
+  }
+
+  /// `Manage participants`
+  String get manageParticipants {
+    return Intl.message(
+      'Manage participants',
+      name: 'manageParticipants',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This task does not have additional notes yet.`
+  String get noAdditionalNotes {
+    return Intl.message(
+      'This task does not have additional notes yet.',
+      name: 'noAdditionalNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You can keep this one lightweight, or use shared todos below to coordinate the work.`
+  String get lightweightTaskHint {
+    return Intl.message(
+      'You can keep this one lightweight, or use shared todos below to coordinate the work.',
+      name: 'lightweightTaskHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Todo flow`
+  String get todoFlow {
+    return Intl.message('Todo flow', name: 'todoFlow', desc: '', args: []);
+  }
+
+  /// `New items can be assigned to any participant in the shared task, and assignees can mark their own todos as done.`
+  String get todoFlowDescription {
+    return Intl.message(
+      'New items can be assigned to any participant in the shared task, and assignees can mark their own todos as done.',
+      name: 'todoFlowDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave shared task`
+  String get leaveSharedTask {
+    return Intl.message(
+      'Leave shared task',
+      name: 'leaveSharedTask',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave "{title}"? Any todos assigned to you will be reassigned to the task owner.`
+  String leaveSharedTaskConfirmation(Object title) {
+    return Intl.message(
+      'Leave "$title"? Any todos assigned to you will be reassigned to the task owner.',
+      name: 'leaveSharedTaskConfirmation',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Leave`
+  String get leave {
+    return Intl.message('Leave', name: 'leave', desc: '', args: []);
+  }
+
+  /// `You left the shared task.`
+  String get sharedTaskLeft {
+    return Intl.message(
+      'You left the shared task.',
+      name: 'sharedTaskLeft',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy`
+  String get privacy {
+    return Intl.message('Privacy', name: 'privacy', desc: '', args: []);
+  }
+
+  /// `Terms of use`
+  String get terms {
+    return Intl.message('Terms of use', name: 'terms', desc: '', args: []);
+  }
+
+  /// `Legal`
+  String get legal {
+    return Intl.message('Legal', name: 'legal', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -63,13 +63,13 @@ class DefaultFirebaseOptions {
     projectId: 'taskmanager-d2328',
     storageBucket: 'taskmanager-d2328.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCf5KemJO3fr9pckgsRecyBDkW9sYKs_aU',
     appId: '1:560597650977:ios:545838fb5919e42b821d60',
     messagingSenderId: '560597650977',
     projectId: 'taskmanager-d2328',
     storageBucket: 'taskmanager-d2328.firebasestorage.app',
+    androidClientId: '560597650977-053hsfjdgqerp3m7hockblqa0ier7l4f.apps.googleusercontent.com',
     iosClientId: '560597650977-7a42j7kahl7aam4aoo9vt40gfjmgt2h0.apps.googleusercontent.com',
     iosBundleId: 'com.example.untitled1',
   );
