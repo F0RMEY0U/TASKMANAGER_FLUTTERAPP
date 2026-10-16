@@ -867,10 +867,7 @@ class _DayDetailsOverlayState extends State<_DayDetailsOverlay>
 
   Widget _buildDateCard(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final weekdayShort = _getWeekdayName(
-      context,
-      widget.date.weekday,
-    ).substring(0, 3).toUpperCase();
+    final weekdayShort = _getWeekdayName(context, widget.date.weekday).toUpperCase();
 
     return Container(
       width: 110,
