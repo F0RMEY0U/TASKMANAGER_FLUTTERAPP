@@ -435,7 +435,15 @@ class _CalendarPageState extends State<CalendarPage> {
       itemBuilder: (context, index) {
         final dayOffset = index - firstWeekday;
         if (dayOffset < 0 || dayOffset >= daysInMonth) {
-          return const SizedBox.shrink();
+          // День соседнего месяца: DateTime сам переносит дату в нужный месяц.
+          final date = DateTime(year, month.month, dayOffset + 1);
+          return _OutsideDayCell(
+            date: date,
+            onTap: () {
+              setState(() => _selectedDate = date);
+              _changeMonth(dayOffset < 0 ? -1 : 1);
+            },
+          );
         }
 
         final date = DateTime(year, month.month, dayOffset + 1);
@@ -577,6 +585,43 @@ class _NavButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+/// День прошлого или следующего месяца в сетке: только приглушённое число.
+class _OutsideDayCell extends StatelessWidget {
+  final DateTime date;
+  final VoidCallback onTap;
+
+  const _OutsideDayCell({required this.date, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          SizedBox(
+            width: 28,
+            height: 28,
+            child: Center(
+              child: Text(
+                '${date.day}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: .45),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

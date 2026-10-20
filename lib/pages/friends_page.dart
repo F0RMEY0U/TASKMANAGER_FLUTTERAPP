@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
@@ -225,7 +226,8 @@ class _FriendsPageState extends State<FriendsPage> {
     }
   }
 
-  Widget _buildAvatar(RemoteProfile profile, {double radius = 22}) {
+  Widget _buildAvatar(RemoteProfile profile, {double size = 44}) {
+    final radius = size / 2;
     final provider = _avatarProvider(profile.avatarBase64);
     if (provider != null) {
       return CircleAvatar(radius: radius, backgroundImage: provider);
@@ -233,64 +235,216 @@ class _FriendsPageState extends State<FriendsPage> {
 
     return CircleAvatar(
       radius: radius,
-      child: Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase()),
+      child: Text(
+        profile.name.isEmpty ? '?' : profile.name[0].toUpperCase(),
+        style: TextStyle(fontWeight: FontWeight.w900, fontSize: radius * 0.75),
+      ),
     );
   }
 
-  Widget _buildFriendTile(RemoteProfile profile) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
+  TextStyle _ui(double size, FontWeight weight, Color color) {
+    return GoogleFonts.manrope(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+    );
+  }
+
+  Widget _sectionHeader(String title, _FriendsPalette p, {Widget? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+      child: Row(
+        children: [
+          Text(
+            title.toUpperCase(),
+            style: _ui(
+              12,
+              FontWeight.w800,
+              p.muted,
+            ).copyWith(letterSpacing: 1.2),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing],
+        ],
+      ),
+    );
+  }
+
+  /// Белая карточка со строками, разделёнными тонкими линиями.
+  Widget _groupCard(_FriendsPalette p, List<Widget> rows) {
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: p.divider),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFriendTile(RemoteProfile profile, _FriendsPalette p) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         onTap: () => _openRemoteProfile(profile),
-        leading: _buildAvatar(profile),
-        title: Text(profile.name),
-        trailing: Wrap(
-          spacing: 6,
-          children: [
-            TextButton(
-              onPressed: () => _removeFriend(profile),
-              child: Text(S.of(context).remove),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+          child: Row(
+            children: [
+              _buildAvatar(profile),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  profile.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _ui(15, FontWeight.w700, p.ink),
+                ),
+              ),
+              IconButton(
+                tooltip: S.of(context).remove,
+                onPressed: () => _removeFriend(profile),
+                color: p.danger,
+                icon: const Icon(Icons.person_remove_outlined, size: 20),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildRequestTile(RemoteFriendRequest request) {
-    return Card(
+  Widget _buildRequestTile(RemoteFriendRequest request, _FriendsPalette p) {
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: p.isDark ? 0.2 : 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _openRemoteProfile(request.profile),
+            child: Row(
+              children: [
+                _buildAvatar(request.profile, size: 48),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    request.profile.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _ui(16, FontWeight.w800, p.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _pillButton(
+                  label: S.of(context).decline,
+                  background: p.secondary,
+                  foreground: p.onSecondary,
+                  onTap: () => _declineRequest(request),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _pillButton(
+                  label: S.of(context).accept,
+                  icon: Icons.check_rounded,
+                  background: p.action,
+                  foreground: p.onAction,
+                  onTap: () => _acceptRequest(request),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOutgoingTile(RemoteFriendRequest request, _FriendsPalette p) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         onTap: () => _openRemoteProfile(request.profile),
-        leading: _buildAvatar(request.profile),
-        title: Text(request.profile.name),
-        trailing: Wrap(
-          spacing: 6,
-          children: [
-            TextButton(
-              onPressed: () => _declineRequest(request),
-              child: Text(S.of(context).decline),
-            ),
-            FilledButton.tonal(
-              onPressed: () => _acceptRequest(request),
-              child: Text(S.of(context).accept),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+          child: Row(
+            children: [
+              Opacity(opacity: 0.7, child: _buildAvatar(request.profile)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  request.profile.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _ui(15, FontWeight.w700, p.muted),
+                ),
+              ),
+              _pillButton(
+                label: S.of(context).cancel,
+                background: p.secondary,
+                foreground: p.onSecondary,
+                height: 36,
+                onTap: () => _cancelRequest(request),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildOutgoingTile(RemoteFriendRequest request) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        onTap: () => _openRemoteProfile(request.profile),
-        leading: _buildAvatar(request.profile),
-        title: Text(request.profile.name),
-        trailing: TextButton(
-          onPressed: () => _cancelRequest(request),
-          child: Text(S.of(context).cancel),
+  Widget _pillButton({
+    required String label,
+    required Color background,
+    required Color foreground,
+    required VoidCallback onTap,
+    IconData? icon,
+    double height = 44,
+  }) {
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(height == 44 ? 14 : 999),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: foreground),
+                const SizedBox(width: 6),
+              ],
+              Text(label, style: _ui(14, FontWeight.w800, foreground)),
+            ],
+          ),
         ),
       ),
     );
@@ -299,6 +453,7 @@ class _FriendsPageState extends State<FriendsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = _FriendsPalette.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -385,6 +540,44 @@ class _FriendsPageState extends State<FriendsPage> {
                       ),
                     ),
                   ],
+                  if (_incomingRequests.isNotEmpty) ...[
+                    _sectionHeader(
+                      S.of(context).incomingRequests,
+                      palette,
+                      trailing: Container(
+                        constraints: const BoxConstraints(minWidth: 22),
+                        height: 22,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFD27A),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${_incomingRequests.length}',
+                          style: _ui(
+                            12,
+                            FontWeight.w800,
+                            const Color(0xFF3A2400),
+                          ),
+                        ),
+                      ),
+                    ),
+                    ..._incomingRequests.map(
+                      (request) => _buildRequestTile(request, palette),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  _sectionHeader(
+                    S.of(context).friends,
+                    palette,
+                    trailing: _friends.isEmpty
+                        ? null
+                        : Text(
+                            '${_friends.length}',
+                            style: _ui(12, FontWeight.w800, palette.muted),
+                          ),
+                  ),
                   if (_friends.isEmpty)
                     Container(
                       padding: const EdgeInsets.all(22),
@@ -401,34 +594,80 @@ class _FriendsPageState extends State<FriendsPage> {
                       ),
                     )
                   else
-                    ..._friends.map(_buildFriendTile),
-                  const SizedBox(height: 12),
-                  if (_incomingRequests.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    Text(
-                      S.of(context).incomingRequests,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ..._incomingRequests.map(_buildRequestTile),
-                  ],
+                    _groupCard(palette, [
+                      for (final profile in _friends)
+                        _buildFriendTile(profile, palette),
+                    ]),
                   if (_outgoingRequests.isNotEmpty) ...[
                     const SizedBox(height: 24),
-                    Text(
-                      S.of(context).outgoingRequests,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ..._outgoingRequests.map(_buildOutgoingTile),
+                    _sectionHeader(S.of(context).outgoingRequests, palette),
+                    _groupCard(palette, [
+                      for (final request in _outgoingRequests)
+                        _buildOutgoingTile(request, palette),
+                    ]),
                   ],
                   const SizedBox(height: 24),
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Цвета списка друзей и запросов для светлой и тёмной темы.
+class _FriendsPalette {
+  const _FriendsPalette({
+    required this.isDark,
+    required this.surface,
+    required this.ink,
+    required this.muted,
+    required this.divider,
+    required this.danger,
+    required this.secondary,
+    required this.onSecondary,
+    required this.action,
+    required this.onAction,
+  });
+
+  final bool isDark;
+  final Color surface;
+  final Color ink;
+  final Color muted;
+  final Color divider;
+  final Color danger;
+  final Color secondary;
+  final Color onSecondary;
+  final Color action;
+  final Color onAction;
+
+  factory _FriendsPalette.of(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (theme.brightness == Brightness.dark) {
+      return _FriendsPalette(
+        isDark: true,
+        surface: scheme.surfaceContainerHigh,
+        ink: scheme.onSurface,
+        muted: scheme.onSurfaceVariant,
+        divider: scheme.outlineVariant.withValues(alpha: 0.4),
+        danger: const Color(0xFFFF8A80),
+        secondary: scheme.surfaceContainerHighest,
+        onSecondary: scheme.onSurface,
+        action: scheme.inverseSurface,
+        onAction: scheme.onInverseSurface,
+      );
+    }
+    return const _FriendsPalette(
+      isDark: false,
+      surface: Colors.white,
+      ink: Color(0xFF221C17),
+      muted: Color(0xFF6F6357),
+      divider: Color(0xFFF1EBE3),
+      danger: Color(0xFFA33A2F),
+      secondary: Color(0xFFEFE8DF),
+      onSecondary: Color(0xFF4D4135),
+      action: Color(0xFF221C17),
+      onAction: Colors.white,
     );
   }
 }

@@ -316,7 +316,7 @@
   "you": "Вы",
   "taskBasics": "Основные сведения",
   "taskBasicsDescription": "Укажите название и краткое описание для всех участников.",
-  "sharedTaskTitleHint": "Подготовить план запуска",
+  "sharedTaskTitleHint": "Введите название",
   "sharedTaskDescriptionHint": "Добавьте контекст, ожидаемый результат или заметки для команды.",
   "deadlineTitle": "Срок",
   "sharedTaskDeadlineDescription": "Выберите дату и время выполнения общей задачи.",

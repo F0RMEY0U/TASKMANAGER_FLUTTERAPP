@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:abtmanager/widgets/date_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../classes/notif_strings.dart';
 import '../generated/l10n.dart';
@@ -250,7 +252,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                             ),
                           ),
                           SizedBox(
-                            height: 320,
+                            height: 240,
                             child: Row(
                               children: [
                                 Expanded(
@@ -578,82 +580,6 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
       return S.of(context).overdue;
     }
     return S.of(context).inProgress;
-  }
-
-  Color _tintedSurface(
-    ThemeData theme, {
-    required Color tint,
-    required double tintOpacity,
-    double surfaceOpacity = 1,
-  }) {
-    final base = theme.colorScheme.surface.withValues(alpha: surfaceOpacity);
-    return Color.alphaBlend(tint.withValues(alpha: tintOpacity), base);
-  }
-
-  ({Color start, Color end, Color accent, Color chip}) _statusPalette(
-    ThemeData theme,
-    RemoteTask task,
-  ) {
-    final scheme = theme.colorScheme;
-    if (_service.isTaskCompleted(task)) {
-      return (
-        start: _tintedSurface(
-          theme,
-          tint: scheme.secondary,
-          tintOpacity: theme.brightness == Brightness.dark ? 0.22 : 0.12,
-        ),
-        end: _tintedSurface(
-          theme,
-          tint: scheme.primary,
-          tintOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.06,
-          surfaceOpacity: theme.brightness == Brightness.dark ? 0.96 : 1,
-        ),
-        accent: scheme.secondary,
-        chip: _tintedSurface(
-          theme,
-          tint: scheme.secondary,
-          tintOpacity: theme.brightness == Brightness.dark ? 0.18 : 0.1,
-        ),
-      );
-    }
-    if (task.date.isBefore(DateTime.now())) {
-      return (
-        start: _tintedSurface(
-          theme,
-          tint: scheme.error,
-          tintOpacity: theme.brightness == Brightness.dark ? 0.24 : 0.12,
-        ),
-        end: _tintedSurface(
-          theme,
-          tint: scheme.primary,
-          tintOpacity: theme.brightness == Brightness.dark ? 0.1 : 0.04,
-        ),
-        accent: scheme.error,
-        chip: _tintedSurface(
-          theme,
-          tint: scheme.error,
-          tintOpacity: theme.brightness == Brightness.dark ? 0.18 : 0.1,
-        ),
-      );
-    }
-    return (
-      start: _tintedSurface(
-        theme,
-        tint: theme.primaryColor,
-        tintOpacity: theme.brightness == Brightness.dark ? 0.22 : 0.12,
-      ),
-      end: _tintedSurface(
-        theme,
-        tint: scheme.secondary,
-        tintOpacity: theme.brightness == Brightness.dark ? 0.12 : 0.05,
-      ),
-      accent: theme.primaryColor,
-      chip: _tintedSurface(
-        theme,
-        tint: theme.primaryColor,
-        tintOpacity: theme.brightness == Brightness.dark ? 0.16 : 0.08,
-      ),
-    );
   }
 
   ImageProvider? _avatarProvider(String? avatarBase64) {
@@ -1106,6 +1032,263 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     }
   }
 
+  // ---------- Оформление ----------
+
+  static const Color _heroInk = Color(0xFF221C17);
+
+  TextStyle _ui(
+    double size,
+    FontWeight weight,
+    Color color, {
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+  }) {
+    return GoogleFonts.manrope(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+      decoration: decoration,
+      decorationColor: color,
+    );
+  }
+
+  TextStyle _display(double size, FontWeight weight, Color color) {
+    return GoogleFonts.unbounded(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+    );
+  }
+
+  /// Цвета шапки по статусу: в процессе — синий, выполнено — зелёный,
+  /// просрочено — красный.
+  ({Color hero, Color chipBg, Color chipFg, Color ring}) _statusLook(
+    RemoteTask task,
+    _SharedPalette p,
+  ) {
+    if (_service.isTaskCompleted(task)) {
+      return (
+        hero: const Color(0xFF2F6136),
+        chipBg: Colors.white,
+        chipFg: const Color(0xFF24502C),
+        ring: p.isDark ? const Color(0xFF7BC88A) : const Color(0xFF2F7A45),
+      );
+    }
+    if (task.date.isBefore(DateTime.now())) {
+      return (
+        hero: const Color(0xFF8A1E18),
+        chipBg: Colors.white,
+        chipFg: const Color(0xFF8A1E18),
+        ring: p.isDark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E),
+      );
+    }
+    return (
+      hero: const Color(0xFF2B44A8),
+      chipBg: const Color(0xFFFFD27A),
+      chipFg: const Color(0xFF3A2400),
+      ring: p.isDark ? const Color(0xFF9EB3F5) : const Color(0xFF2B44A8),
+    );
+  }
+
+  Widget _heroButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    Color background = const Color(0x24FFFFFF),
+    Color foreground = Colors.white,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: background,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(icon, size: 20, color: foreground),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text, _SharedPalette p) {
+    return Text(
+      text.toUpperCase(),
+      style: _ui(12, FontWeight.w800, p.muted, letterSpacing: 1.3),
+    );
+  }
+
+  Widget _pillButton({
+    required String label,
+    required IconData icon,
+    required Color background,
+    required Color foreground,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(999),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: foreground),
+              const SizedBox(width: 6),
+              Text(label, style: _ui(13, FontWeight.w800, foreground)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Большая кнопка внизу шторок (неактивна, пока поле пустое).
+  Widget _sheetActionButton({
+    required String label,
+    required IconData icon,
+    required _SharedPalette p,
+    required VoidCallback? onPressed,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 58,
+      child: ElevatedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 20),
+        label: Text(label),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: p.action,
+          foregroundColor: p.onAction,
+          disabledBackgroundColor: p.track,
+          disabledForegroundColor: p.muted,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          textStyle: GoogleFonts.manrope(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration(
+    _SharedPalette p, {
+    String? hint,
+    required Color focusColor,
+  }) {
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: width),
+    );
+
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: _ui(15, FontWeight.w600, p.muted),
+      filled: true,
+      fillColor: p.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      enabledBorder: border(p.surface, 0),
+      border: border(p.surface, 0),
+      focusedBorder: border(focusColor, 2),
+    );
+  }
+
+  Widget _sheetFrame({
+    required BuildContext context,
+    required _SharedPalette p,
+    required List<Widget> children,
+  }) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 10,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.dashed,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sheetHeader({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required Color accent,
+    required _SharedPalette p,
+  }) {
+    return Row(
+      crossAxisAlignment: subtitle == null
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: accent,
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Icon(icon, color: Colors.white, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: _ui(20, FontWeight.w800, p.ink)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: _ui(13, FontWeight.w600, p.muted, height: 1.45),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _showEditTaskSheet(RemoteTask task) async {
     final l10n = S.of(context);
     if (!_canEditTask(task)) {
@@ -1120,15 +1303,18 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: _SharedPalette.of(context).background,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
+            final p = _SharedPalette.of(context);
+            final accent = _statusLook(task, p).hero;
+
             Future<void> pickDate() async {
-              final picked = await showDatePicker(
+              final picked = await showStyledDatePicker(
                 context: context,
                 initialDate: selectedDate,
                 firstDate: DateTime.now().subtract(const Duration(days: 365)),
@@ -1166,111 +1352,120 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
               });
             }
 
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  top: 20,
-                  bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.editSharedTask,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: titleController,
-                        onChanged: (_) => setSheetState(() {}),
-                        decoration: InputDecoration(
-                          labelText: l10n.taskName,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: notesController,
-                        textInputAction: TextInputAction.done,
-                        maxLines: 5,
-                        decoration: InputDecoration(
-                          labelText: l10n.description,
-                          alignLabelWithHint: true,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
+            Widget dateButton(IconData icon, String label, VoidCallback onTap) {
+              return Material(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap,
+                  child: SizedBox(
+                    height: 56,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
                         children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: pickDate,
-                              icon: const Icon(Icons.calendar_today_outlined),
-                              label: Text(
-                                '${selectedDate.day}.${selectedDate.month}.${selectedDate.year}',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: pickTime,
-                              icon: const Icon(Icons.schedule_outlined),
-                              label: Text(
-                                '${selectedDate.hour.toString().padLeft(2, '0')}:${selectedDate.minute.toString().padLeft(2, '0')}',
-                              ),
+                          Icon(icon, size: 20, color: accent),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _display(15, FontWeight.w500, p.ink),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: titleController.text.trim().isEmpty
-                              ? null
-                              : () async {
-                                  final navigator = Navigator.of(sheetContext);
-                                  try {
-                                    await _service.updateTask(
-                                      taskId: task.id,
-                                      title: titleController.text,
-                                      notes: notesController.text,
-                                      date: selectedDate,
-                                    );
-                                    if (!mounted) {
-                                      return;
-                                    }
-                                    navigator.pop();
-                                    await _loadData();
-                                    _showMessage(l10n.sharedTaskUpdated);
-                                  } catch (error) {
-                                    _showError(error);
-                                  }
-                                },
-                          child: Text(l10n.saveChanges),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              );
+            }
+
+            return _sheetFrame(
+              context: context,
+              p: p,
+              children: [
+                _sheetHeader(
+                  icon: Icons.edit_outlined,
+                  title: l10n.editSharedTask,
+                  accent: accent,
+                  p: p,
+                ),
+                const SizedBox(height: 18),
+                _sectionLabel(l10n.taskName, p),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: titleController,
+                  onChanged: (_) => setSheetState(() {}),
+                  style: _ui(16, FontWeight.w800, p.ink),
+                  decoration: _fieldDecoration(p, focusColor: accent),
+                ),
+                const SizedBox(height: 14),
+                _sectionLabel(l10n.description, p),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: notesController,
+                  textInputAction: TextInputAction.done,
+                  minLines: 3,
+                  maxLines: 5,
+                  style: _ui(15, FontWeight.w500, p.ink, height: 1.5),
+                  decoration: _fieldDecoration(p, focusColor: accent),
+                ),
+                const SizedBox(height: 14),
+                _sectionLabel(l10n.deadlineTitle, p),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: dateButton(
+                        Icons.calendar_today_outlined,
+                        '${selectedDate.day.toString().padLeft(2, '0')}.'
+                        '${selectedDate.month.toString().padLeft(2, '0')}.'
+                        '${selectedDate.year}',
+                        pickDate,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: dateButton(
+                        Icons.schedule_outlined,
+                        '${selectedDate.hour.toString().padLeft(2, '0')}:'
+                        '${selectedDate.minute.toString().padLeft(2, '0')}',
+                        pickTime,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                _sheetActionButton(
+                  label: l10n.saveChanges,
+                  icon: Icons.check_rounded,
+                  p: p,
+                  onPressed: titleController.text.trim().isEmpty
+                      ? null
+                      : () async {
+                          final navigator = Navigator.of(sheetContext);
+                          try {
+                            await _service.updateTask(
+                              taskId: task.id,
+                              title: titleController.text,
+                              notes: notesController.text,
+                              date: selectedDate,
+                            );
+                            if (!mounted) {
+                              return;
+                            }
+                            navigator.pop();
+                            await _loadData();
+                            _showMessage(l10n.sharedTaskUpdated);
+                          } catch (error) {
+                            _showError(error);
+                          }
+                        },
+                ),
+              ],
             );
           },
         );
@@ -1291,334 +1486,149 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: _SharedPalette.of(context).background,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            final theme = Theme.of(context);
-            final scheme = theme.colorScheme;
+            final p = _SharedPalette.of(context);
+            final accent = _statusLook(task, p).hero;
+            final title = titleController.text.trim();
 
-            Widget buildSheetSection({
-              required IconData icon,
-              required String title,
-              String? subtitle,
-              required Widget child,
-            }) {
-              return Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: theme.shadowColor.withValues(
-                        alpha: theme.brightness == Brightness.dark
-                            ? 0.22
-                            : 0.07,
-                      ),
-                      blurRadius: 18,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(
-                      alpha: 0.38,
-                    ),
+            return _sheetFrame(
+              context: context,
+              p: p,
+              children: [
+                _sheetHeader(
+                  icon: Icons.playlist_add_check_rounded,
+                  title: l10n.addTodoItem,
+                  subtitle: l10n.addTodoItemDescription,
+                  accent: accent,
+                  p: p,
+                ),
+                const SizedBox(height: 18),
+                _sectionLabel(l10n.todoContent, p),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: titleController,
+                  onChanged: (_) => setSheetState(() {}),
+                  style: _ui(16, FontWeight.w700, p.ink),
+                  decoration: _fieldDecoration(
+                    p,
+                    hint: l10n.todoTitleHintQa,
+                    focusColor: accent,
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: _tintedSurface(
-                              theme,
-                              tint: scheme.primary,
-                              tintOpacity: theme.brightness == Brightness.dark
-                                  ? 0.24
-                                  : 0.12,
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(icon, color: scheme.primary),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              if (subtitle != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  subtitle,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    child,
-                  ],
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    l10n.todoContentDescription,
+                    style: _ui(12, FontWeight.w600, p.muted),
+                  ),
                 ),
-              );
-            }
-
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  top: 20,
-                  bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+                const SizedBox(height: 16),
+                _sectionLabel(l10n.assignTo, p),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.assignTodoDescription,
+                  style: _ui(12, FontWeight.w600, p.muted),
                 ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(22),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(32),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              _tintedSurface(
-                                theme,
-                                tint: scheme.primary,
-                                tintOpacity: theme.brightness == Brightness.dark
-                                    ? 0.22
-                                    : 0.12,
-                              ),
-                              _tintedSurface(
-                                theme,
-                                tint: scheme.secondary,
-                                tintOpacity: theme.brightness == Brightness.dark
-                                    ? 0.18
-                                    : 0.08,
-                              ),
-                            ],
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: task.participantIds.map((userId) {
+                    final isSelected = userId == assignedUserId;
+                    return Semantics(
+                      selected: isSelected,
+                      button: true,
+                      child: Material(
+                        color: isSelected ? p.action : p.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () =>
+                              setSheetState(() => assignedUserId = userId),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Container(
-                                  width: 56,
-                                  height: 56,
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.surface.withValues(
-                                      alpha: theme.brightness == Brightness.dark
-                                          ? 0.68
-                                          : 0.86,
-                                    ),
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                  child: Icon(
-                                    Icons.playlist_add_check_circle_outlined,
-                                    color: scheme.primary,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        l10n.addTodoItem,
-                                        style: theme.textTheme.headlineSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        l10n.addTodoItemDescription,
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color: scheme.onSurfaceVariant,
-                                              height: 1.35,
-                                            ),
-                                      ),
-                                    ],
+                                _buildAvatar(_profilesById[userId], radius: 17),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _nameForUser(userId),
+                                  style: _ui(
+                                    14,
+                                    FontWeight.w800,
+                                    isSelected ? p.onAction : p.ink,
                                   ),
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      buildSheetSection(
-                        icon: Icons.edit_note_outlined,
-                        title: l10n.todoContent,
-                        subtitle: l10n.todoContentDescription,
-                        child: TextField(
-                          controller: titleController,
-                          onChanged: (_) => setSheetState(() {}),
-                          decoration: InputDecoration(
-                            labelText: l10n.todoTitle,
-                            hintText: l10n.todoTitleHintQa,
-                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      buildSheetSection(
-                        icon: Icons.person_search_outlined,
-                        title: l10n.assignTo,
-                        subtitle: l10n.assignTodoDescription,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: task.participantIds.map((userId) {
-                                final isSelected = userId == assignedUserId;
-                                return ChoiceChip(
-                                  label: Text(_nameForUser(userId)),
-                                  avatar: _buildAvatar(
-                                    _profilesById[userId],
-                                    radius: 12,
-                                  ),
-                                  selected: isSelected,
-                                  showCheckmark: false,
-                                  selectedColor: _tintedSurface(
-                                    theme,
-                                    tint: scheme.secondary,
-                                    tintOpacity:
-                                        theme.brightness == Brightness.dark
-                                        ? 0.24
-                                        : 0.12,
-                                  ),
-                                  backgroundColor: theme
-                                      .colorScheme
-                                      .surfaceContainerHighest
-                                      .withValues(alpha: 0.24),
-                                  labelStyle: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: isSelected
-                                        ? scheme.secondary
-                                        : scheme.onSurface,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                  onSelected: (_) {
-                                    setSheetState(() {
-                                      assignedUserId = userId;
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                            const SizedBox(height: 14),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHighest
-                                    .withValues(alpha: 0.28),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                children: [
-                                  _buildAvatar(
-                                    _profilesById[assignedUserId],
-                                    radius: 13,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      titleController.text.trim().isEmpty
-                                          ? l10n.todoAssignedTo(
-                                              _nameForUser(assignedUserId),
-                                            )
-                                          : l10n.titledTodoAssignedTo(
-                                              titleController.text.trim(),
-                                              _nameForUser(assignedUserId),
-                                            ),
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            color: scheme.onSurfaceVariant,
-                                            height: 1.35,
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: titleController.text.trim().isEmpty
-                              ? null
-                              : () async {
-                                  final navigator = Navigator.of(sheetContext);
-                                  try {
-                                    await _service.addTodo(
-                                      taskId: task.id,
-                                      title: titleController.text,
-                                      assignedUserId: assignedUserId,
-                                    );
-                                    if (!mounted) {
-                                      return;
-                                    }
-                                    navigator.pop();
-                                    await _loadData();
-                                    _showMessage(l10n.newTodoAdded);
-                                  } catch (error) {
-                                    _showError(error);
-                                  }
-                                },
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.addTodoItem),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildAvatar(_profilesById[assignedUserId], radius: 17),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          title.isEmpty
+                              ? l10n.todoAssignedTo(
+                                  _nameForUser(assignedUserId),
+                                )
+                              : l10n.titledTodoAssignedTo(
+                                  title,
+                                  _nameForUser(assignedUserId),
+                                ),
+                          style: _ui(13, FontWeight.w600, p.ink, height: 1.45),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
+                const SizedBox(height: 20),
+                _sheetActionButton(
+                  label: l10n.addTodoItem,
+                  icon: Icons.add_rounded,
+                  p: p,
+                  onPressed: title.isEmpty
+                      ? null
+                      : () async {
+                          final navigator = Navigator.of(sheetContext);
+                          try {
+                            await _service.addTodo(
+                              taskId: task.id,
+                              title: titleController.text,
+                              assignedUserId: assignedUserId,
+                            );
+                            if (!mounted) {
+                              return;
+                            }
+                            navigator.pop();
+                            await _loadData();
+                            _showMessage(l10n.newTodoAdded);
+                          } catch (error) {
+                            _showError(error);
+                          }
+                        },
+                ),
+              ],
             );
           },
         );
@@ -1626,280 +1636,301 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     );
   }
 
-  Widget _buildHero(RemoteTask task) {
-    final theme = Theme.of(context);
-    final completedTodos = _completedTodoCount(task);
-    final ratio = task.todos.isEmpty ? 0.0 : completedTodos / task.todos.length;
-    final palette = _statusPalette(theme, task);
+  Widget _buildHero(RemoteTask task, _SharedPalette p) {
+    final look = _statusLook(task, p);
 
     return Container(
-      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(32),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [palette.start, palette.end],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.shadowColor.withValues(
-              alpha: theme.brightness == Brightness.dark ? 0.28 : 0.12,
-            ),
-            blurRadius: 24,
-            offset: const Offset(0, 14),
-          ),
-        ],
+        color: look.hero,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
       ),
+      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top, 8, 64),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.chip,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        _statusLabel(task),
-                        style: TextStyle(
-                          color: palette.accent,
-                          fontWeight: FontWeight.w800,
+          SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                Tooltip(
+                  message: MaterialLocalizations.of(context).backButtonTooltip,
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: const SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 18,
+                          color: Colors.white,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      task.title,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        height: 1.05,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      task.notes.isEmpty ? S.of(context).noNotes : task.notes,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.75,
-                        ),
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              SizedBox(
-                width: 84,
-                height: 84,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CircularProgressIndicator(
-                      value: ratio,
-                      strokeWidth: 9,
-                      backgroundColor:
-                          theme.colorScheme.surfaceContainerHighest,
-                      valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
-                    ),
-                    Center(
-                      child: Text(
-                        '${(ratio * 100).round()}%',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          color: palette.accent,
-                        ),
-                      ),
-                    ),
-                  ],
+                const Spacer(),
+                _heroButton(
+                  icon: _notificationSettingFor(task).isNotEmpty
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_off_outlined,
+                  tooltip: S.of(context).notificationSettings,
+                  onPressed: () => _configureNotifications(task),
                 ),
-              ),
-            ],
+                if (_canManageParticipants)
+                  _heroButton(
+                    icon: Icons.manage_accounts_outlined,
+                    tooltip: S.of(context).manageParticipants,
+                    onPressed: () => _editParticipants(task),
+                  ),
+                if (_canManageParticipants)
+                  _heroButton(
+                    icon: Icons.admin_panel_settings_outlined,
+                    tooltip: S.of(context).editingAccess,
+                    onPressed: () => _showEditAccessSheet(task),
+                  ),
+                if (_canLeaveTask)
+                  _heroButton(
+                    icon: Icons.logout_rounded,
+                    tooltip: S.of(context).leaveSharedTask,
+                    background: Colors.white,
+                    foreground: const Color(0xFFB3261E),
+                    onPressed: () => _leaveTask(task),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _buildStatChip(
-                icon: Icons.schedule_outlined,
-                label: _formatDateTime(task.date),
-                color: palette.accent,
-                backgroundColor: palette.chip,
-              ),
-              _buildStatChip(
-                icon: Icons.person_outline_rounded,
-                label: S.of(context).ownerLabel(_nameForUser(task.ownerUserId)),
-                color: palette.accent,
-                backgroundColor: palette.chip,
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: look.chipBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    _statusLabel(task).replaceAll(':', '').trim(),
+                    style: _ui(12, FontWeight.w800, look.chipFg),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  task.title,
+                  style: _ui(
+                    26,
+                    FontWeight.w800,
+                    Colors.white,
+                    height: 1.2,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                if (task.notes.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    task.notes,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: _ui(
+                      15,
+                      FontWeight.w500,
+                      Colors.white.withValues(alpha: 0.8),
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStatChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required Color backgroundColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+  Widget _buildProgressCard(RemoteTask task, _SharedPalette p) {
+    final look = _statusLook(task, p);
+    final completedTodos = _completedTodoCount(task);
+    final total = task.todos.length;
+    final ratio = total == 0 ? 0.0 : completedTodos / total;
+
+    Widget infoRow(IconData icon, String text) {
+      return Row(
         children: [
-          Icon(icon, size: 18, color: color),
+          Icon(icon, size: 16, color: p.muted),
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(fontWeight: FontWeight.w700, color: color),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _ui(14, FontWeight.w700, p.ink),
+            ),
           ),
         ],
-      ),
-    );
-  }
+      );
+    }
 
-  Widget _buildSectionCard({
-    required String title,
-    String? subtitle,
-    Widget? action,
-    required Widget child,
-  }) {
-    final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(28),
+        color: p.surface,
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: theme.shadowColor.withValues(
-              alpha: theme.brightness == Brightness.dark ? 0.24 : 0.08,
-            ),
-            blurRadius: 20,
+            color: Colors.black.withValues(alpha: p.isDark ? 0.3 : 0.12),
+            blurRadius: 32,
             offset: const Offset(0, 12),
           ),
         ],
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                infoRow(Icons.schedule_outlined, _formatDateTime(task.date)),
+                const SizedBox(height: 8),
+                infoRow(
+                  Icons.person_outline_rounded,
+                  S.of(context).ownerLabel(_nameForUser(task.ownerUserId)),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  S.of(context).todosDone(completedTodos, total),
+                  style: _ui(13, FontWeight.w700, p.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          SizedBox(
+            width: 76,
+            height: 76,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: ratio),
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) => CircularProgressIndicator(
+                    value: value,
+                    strokeWidth: 8,
+                    strokeCap: StrokeCap.round,
+                    backgroundColor: p.track,
+                    valueColor: AlwaysStoppedAnimation<Color>(look.ring),
                   ),
                 ),
-              ),
-              if (action != null) action,
-            ],
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+                Center(
+                  child: Text(
+                    '${(ratio * 100).round()}%',
+                    style: _display(16, FontWeight.w700, look.ring),
+                  ),
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: 16),
-          child,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTodoCard(RemoteTask task, RemoteTodo todo) {
-    final theme = Theme.of(context);
+  Widget _buildTodoCard(RemoteTask task, RemoteTodo todo, _SharedPalette p) {
+    final look = _statusLook(task, p);
     final assignedProfile = _profilesById[todo.assignedUserId];
     final canEditTask = _canEditTask(task);
     final canToggleTodo = _canToggleTodo(task, todo);
+    final done = todo.isCompleted;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(
-          alpha: 0.32,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.28),
-        ),
+        color: done ? p.mutedSurface : p.surface,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Checkbox(
-            value: todo.isCompleted,
-            onChanged: canToggleTodo
-                ? (value) => _toggleTodo(task, todo, value ?? false)
-                : null,
+          Semantics(
+            checked: done,
+            enabled: canToggleTodo,
+            child: InkResponse(
+              onTap: canToggleTodo
+                  ? () => _toggleTodo(task, todo, !todo.isCompleted)
+                  : null,
+              radius: 24,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: Opacity(
+                    opacity: canToggleTodo ? 1 : 0.55,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: done ? look.ring : Colors.transparent,
+                        border: done
+                            ? null
+                            : Border.all(color: p.circleBorder, width: 2),
+                      ),
+                      child: done
+                          ? Icon(
+                              Icons.check_rounded,
+                              size: 16,
+                              color: p.isDark ? _heroInk : Colors.white,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(width: 4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   todo.title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    decoration: todo.isCompleted
-                        ? TextDecoration.lineThrough
-                        : null,
+                  style: _ui(
+                    15,
+                    FontWeight.w800,
+                    done ? p.doneText : p.ink,
+                    decoration: done ? TextDecoration.lineThrough : null,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(3, 3, 10, 3),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    color: p.chip,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _buildAvatar(assignedProfile, radius: 12),
-                      const SizedBox(width: 8),
+                      _buildAvatar(assignedProfile, radius: 10),
+                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           S
                               .of(context)
                               .assignedTo(_nameForUser(todo.assignedUserId)),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          style: _ui(12, FontWeight.w700, p.muted),
                         ),
                       ),
                     ],
@@ -1908,11 +1939,26 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          IconButton.filledTonal(
-            tooltip: S.of(context).reassignTodo,
-            onPressed: canEditTask ? () => _reassignTodo(task, todo) : null,
-            icon: const Icon(Icons.swap_horiz_rounded),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: S.of(context).reassignTodo,
+            child: Material(
+              color: p.chip,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: canEditTask ? () => _reassignTodo(task, todo) : null,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.swap_horiz_rounded,
+                    size: 20,
+                    color: canEditTask ? p.ink : p.muted.withValues(alpha: 0.5),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -1922,63 +1968,18 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final task = _task;
-    final theme = Theme.of(context);
-    final canEditTask = task == null ? false : _canEditTask(task);
+    final p = _SharedPalette.of(context);
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: Colors.transparent,
-        title: Text(task?.title ?? S.of(context).sharedTask),
-        actions: [
-          if (task != null)
-            IconButton(
-              tooltip: S.of(context).notificationSettings,
-              onPressed: () => _configureNotifications(task),
-              icon: Icon(
-                _notificationSettingFor(task).isNotEmpty
-                    ? Icons.notifications_active_outlined
-                    : Icons.notifications_off_outlined,
-              ),
-            ),
-          if (task != null && _canManageParticipants)
-            IconButton(
-              tooltip: S.of(context).manageParticipants,
-              onPressed: () => _editParticipants(task),
-              icon: const Icon(Icons.manage_accounts_outlined),
-            ),
-          if (task != null && _canManageParticipants)
-            IconButton(
-              tooltip: S.of(context).editingAccess,
-              onPressed: () => _showEditAccessSheet(task),
-              icon: const Icon(Icons.admin_panel_settings_outlined),
-            ),
-          if (task != null && _canLeaveTask)
-            IconButton(
-              tooltip: S.of(context).leaveSharedTask,
-              onPressed: () => _leaveTask(task),
-              icon: Icon(Icons.logout_rounded, color: theme.colorScheme.error),
-            ),
-        ],
-      ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              theme.scaffoldBackgroundColor,
-              _tintedSurface(
-                theme,
-                tint: theme.primaryColor,
-                tintOpacity: theme.brightness == Brightness.dark ? 0.08 : 0.03,
-              ),
-            ],
-          ),
+    if (_isLoading || _error != null || task == null) {
+      return Scaffold(
+        backgroundColor: p.background,
+        appBar: AppBar(
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: Colors.transparent,
+          title: Text(S.of(context).sharedTask),
         ),
-        child: _isLoading
+        body: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
             ? Center(
@@ -1987,57 +1988,188 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                   child: Text(_error!, textAlign: TextAlign.center),
                 ),
               )
-            : task == null
-            ? const SizedBox.shrink()
-            : RefreshIndicator(
-                onRefresh: () => _loadData(forceRefresh: true),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                  children: [
-                    _buildHero(task),
-                    const SizedBox(height: 18),
-                    _buildSectionCard(
-                      title: S.of(context).notes,
-                      subtitle: task.notes.trim().isEmpty
-                          ? S.of(context).noAdditionalNotes
-                          : null,
-                      action: canEditTask
-                          ? TextButton.icon(
-                              onPressed: () => _showEditTaskSheet(task),
-                              icon: const Icon(Icons.edit_outlined, size: 18),
-                              label: Text(S.of(context).edit),
-                            )
-                          : null,
-                      child: Text(
-                        task.notes.trim().isEmpty
-                            ? S.of(context).lightweightTaskHint
-                            : task.notes,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyLarge?.copyWith(height: 1.45),
+            : const SizedBox.shrink(),
+      );
+    }
+
+    final canEditTask = _canEditTask(task);
+    final hasNotes = task.notes.trim().isNotEmpty;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: p.background,
+        body: RefreshIndicator(
+          onRefresh: () => _loadData(forceRefresh: true),
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              _buildHero(task, p),
+              // Карточка прогресса и всё ниже сдвинуты вверх, чтобы карточка
+              // наполовину заходила на шапку.
+              Transform.translate(
+                offset: const Offset(0, -40),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildProgressCard(task, p),
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _sectionLabel(S.of(context).notes, p),
+                          ),
+                          if (canEditTask)
+                            _pillButton(
+                              label: S.of(context).edit,
+                              icon: Icons.edit_outlined,
+                              background: p.chip,
+                              foreground: p.ink,
+                              onTap: () => _showEditTaskSheet(task),
+                            ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    _buildSectionCard(
-                      title: S.of(context).todoFlow,
-                      subtitle: S.of(context).todoFlowDescription,
-                      action: canEditTask
-                          ? TextButton.icon(
-                              onPressed: () => _showAddTodoSheet(task),
-                              icon: const Icon(Icons.add, size: 18),
-                              label: Text(S.of(context).addTodoItem),
-                            )
-                          : null,
-                      child: Column(
-                        children: task.todos
-                            .map((todo) => _buildTodoCard(task, todo))
-                            .toList(),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: p.surface,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: hasNotes
+                            ? Text(
+                                task.notes,
+                                style: _ui(
+                                  15,
+                                  FontWeight.w500,
+                                  p.ink,
+                                  height: 1.55,
+                                ),
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    S.of(context).noAdditionalNotes,
+                                    style: _ui(14, FontWeight.w700, p.ink),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    S.of(context).lightweightTaskHint,
+                                    style: _ui(
+                                      13,
+                                      FontWeight.w500,
+                                      p.muted,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _sectionLabel(S.of(context).todoFlow, p),
+                          ),
+                          if (canEditTask)
+                            _pillButton(
+                              label: S.of(context).addTodoItem,
+                              icon: Icons.add_rounded,
+                              background: p.action,
+                              foreground: p.onAction,
+                              onTap: () => _showAddTodoSheet(task),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        S.of(context).todoFlowDescription,
+                        style: _ui(13, FontWeight.w500, p.muted, height: 1.5),
+                      ),
+                      const SizedBox(height: 12),
+                      for (final todo in task.todos)
+                        _buildTodoCard(task, todo, p),
+                    ],
+                  ),
                 ),
               ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+/// Цвета страницы общей задачи для светлой и тёмной темы.
+class _SharedPalette {
+  const _SharedPalette({
+    required this.isDark,
+    required this.background,
+    required this.surface,
+    required this.mutedSurface,
+    required this.chip,
+    required this.track,
+    required this.ink,
+    required this.muted,
+    required this.doneText,
+    required this.circleBorder,
+    required this.dashed,
+    required this.action,
+    required this.onAction,
+  });
+
+  final bool isDark;
+  final Color background;
+  final Color surface;
+  final Color mutedSurface;
+  final Color chip;
+  final Color track;
+  final Color ink;
+  final Color muted;
+  final Color doneText;
+  final Color circleBorder;
+  final Color dashed;
+  final Color action;
+  final Color onAction;
+
+  factory _SharedPalette.of(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (theme.brightness == Brightness.dark) {
+      return _SharedPalette(
+        isDark: true,
+        background: theme.scaffoldBackgroundColor,
+        surface: scheme.surfaceContainerHigh,
+        mutedSurface: scheme.surfaceContainer,
+        chip: scheme.surfaceContainerHighest,
+        track: scheme.surfaceContainerHighest,
+        ink: scheme.onSurface,
+        muted: scheme.onSurfaceVariant,
+        doneText: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+        circleBorder: scheme.outline,
+        dashed: scheme.outlineVariant,
+        action: scheme.inverseSurface,
+        onAction: scheme.onInverseSurface,
+      );
+    }
+    return _SharedPalette(
+      isDark: false,
+      background: theme.scaffoldBackgroundColor,
+      surface: Colors.white,
+      mutedSurface: const Color(0xFFF1EBE3),
+      chip: const Color(0xFFEFE8DF),
+      track: const Color(0xFFE9E1D6),
+      ink: const Color(0xFF221C17),
+      muted: const Color(0xFF6F6357),
+      doneText: const Color(0xFF7A6E62),
+      circleBorder: const Color(0xFFC2B5A6),
+      dashed: const Color(0xFFD6CCC0),
+      action: const Color(0xFF221C17),
+      onAction: Colors.white,
     );
   }
 }

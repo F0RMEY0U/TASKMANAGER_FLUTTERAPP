@@ -7,8 +7,10 @@ import 'package:abtmanager/services/image_utils.dart';
 import 'package:abtmanager/widgets/color_picker.dart';
 import 'package:abtmanager/widgets/event_repeat.dart';
 import 'package:abtmanager/widgets/notif_dialog.dart';
+import 'package:abtmanager/widgets/date_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,7 +45,6 @@ class _CreateEventPageState extends State<CreateEventPage> {
   int _nextReplacementIndex = 0;
   String? _backgroundImagePath;
 
-  late final DateFormat _dateFormatter = DateFormat.yMMMMEEEEd(locale);
   late final DateFormat _timeFormatter = DateFormat.Hm(locale);
 
   static const String _colorPaletteKey = 'event_slot_palette';
@@ -176,7 +177,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
   }
 
   void _pickDate() async {
-    final DateTime? picked = await showDatePicker(
+    final DateTime? picked = await showStyledDatePicker(
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime.now(),
@@ -670,183 +671,566 @@ class _CreateEventPageState extends State<CreateEventPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_colorOptions.isEmpty) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+  // ---------- Оформление ----------
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(S.of(context).addEvent),
-        elevation: 0,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        actions: [
-          IconButton(
-            tooltip: S.of(context).repeatSettings,
-            onPressed: _showRepeatSettingsDialog,
-            icon: Icon(
-              Icons.repeat,
-              color: _repeatSettings.repeatType != RepeatType.none
-                  ? Theme.of(context).colorScheme.primary
-                  : Colors.grey,
-            ),
-          ),
-          IconButton(
-            tooltip: S.of(context).notificationSettings,
-            onPressed: _showNotificationPicker,
-            icon: Icon(
-              _enableNotifications
-                  ? Icons.notifications_active_outlined
-                  : Icons.notifications_off_outlined,
-            ),
-            color: _enableNotifications
-                ? Theme.of(context).colorScheme.primary
-                : Colors.grey,
-          ),
-        ],
+  static const Color _heroInk = Color(0xFF221C17);
+
+  /// Цвет шапки: глубокий оттенок выбранного цвета события, чтобы белый текст читался.
+  Color _heroColor() {
+    final hsl = HSLColor.fromColor(_selectedColor);
+    return hsl
+        .withSaturation(hsl.saturation.clamp(0.0, 0.7))
+        .withLightness(hsl.lightness.clamp(0.0, 0.32))
+        .toColor();
+  }
+
+  TextStyle _ui(
+    double size,
+    FontWeight weight,
+    Color color, {
+    double? height,
+    double? letterSpacing,
+  }) {
+    return GoogleFonts.manrope(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  TextStyle _display(
+    double size,
+    FontWeight weight,
+    Color color, {
+    double? height,
+    double? letterSpacing,
+  }) {
+    return GoogleFonts.unbounded(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  String _repeatLabel(BuildContext context) {
+    switch (_repeatSettings.repeatType) {
+      case RepeatType.none:
+        return S.of(context).noRepeatLabel;
+      case RepeatType.daily:
+        return S.of(context).repeatDaily;
+      case RepeatType.weekly:
+        return S.of(context).repeatWeekly;
+      case RepeatType.monthly:
+        return S.of(context).repeatMonthly;
+      case RepeatType.yearly:
+        return S.of(context).repeatYearly;
+    }
+  }
+
+  Widget _heroCaption(String text) {
+    return Text(
+      text.toUpperCase(),
+      style: _ui(
+        10,
+        FontWeight.w800,
+        Colors.white.withValues(alpha: 0.75),
+        letterSpacing: 1.2,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSectionTitle(S.of(context).event),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+    );
+  }
+
+  Widget _timeButton({
+    required String caption,
+    required String time,
+    required String tooltip,
+    required VoidCallback onTap,
+    Widget? trailing,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 14),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _heroCaption(caption),
+                        const SizedBox(height: 2),
+                        Text(
+                          time,
+                          style: _display(18, FontWeight.w500, Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                child: TextField(
-                  controller: _titleController,
-                  decoration: InputDecoration(
-                    hintText: S.of(context).eventName,
-                    border: InputBorder.none,
+                if (trailing != null) trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimeRange(BuildContext context) {
+    final Widget end = _endTime != null
+        ? _timeButton(
+            caption: S.of(context).endTime,
+            time: _timeFormatter.format(_endTime!),
+            tooltip: S.of(context).selectTime,
+            onTap: () => _showTimePicker(isStartTime: false),
+            trailing: IconButton(
+              tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+              icon: const Icon(Icons.close_rounded, size: 18),
+              color: Colors.white.withValues(alpha: 0.8),
+              onPressed: () => setState(() => _endTime = null),
+            ),
+          )
+        : Tooltip(
+            message: S.of(context).selectTime,
+            child: CustomPaint(
+              painter: _DashedBorderPainter(
+                color: Colors.white.withValues(alpha: 0.45),
+                radius: 16,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _showTimePicker(isStartTime: false),
+                  child: SizedBox(
+                    height: 56,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.add_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            S.of(context).endTime,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _ui(15, FontWeight.w800, Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  onChanged: (_) => setState(() {}),
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-            _buildSectionTitle(S.of(context).dateAndTime),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
+          );
+
+    return Row(
+      children: [
+        Expanded(
+          child: _timeButton(
+            caption: S.of(context).time,
+            time: _timeFormatter.format(_startTime),
+            tooltip: S.of(context).selectTime,
+            onTap: () => _showTimePicker(isStartTime: true),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Icon(
+            Icons.arrow_forward_rounded,
+            size: 18,
+            color: Colors.white.withValues(alpha: 0.75),
+          ),
+        ),
+        Expanded(child: end),
+      ],
+    );
+  }
+
+  Widget _settingTile({
+    required bool active,
+    required IconData icon,
+    required String label,
+    String? sublabel,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    final background = active
+        ? Colors.white
+        : Colors.white.withValues(alpha: 0.14);
+    final foreground = active ? _heroInk : Colors.white;
+
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
                 children: [
-                  ListTile(
-                    leading: const Icon(
-                      Icons.calendar_today,
-                      color: Colors.blue,
-                    ),
-                    title: Text(
-                      _dateFormatter.format(_selectedDate),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    onTap: _pickDate,
-                  ),
-                  const Divider(height: 1, indent: 16, endIndent: 16),
-                  ListTile(
-                    leading: const Icon(Icons.access_time, color: Colors.blue),
-                    title: Row(
+                  Icon(icon, size: 20, color: foreground),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        InkWell(
-                          onTap: () => _showTimePicker(isStartTime: true),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
                           child: Text(
-                            _timeFormatter.format(_startTime),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            label,
+                            maxLines: 1,
+                            style: _ui(13, FontWeight.w800, foreground),
                           ),
                         ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8.0),
-                          child: Text("-"),
-                        ),
-                        InkWell(
-                          onTap: () => _showTimePicker(isStartTime: false),
-                          child: Text(
-                            _endTime != null
-                                ? _timeFormatter.format(_endTime!)
-                                : S.of(context).endTime,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: _endTime != null ? null : Colors.blue,
+                        if (sublabel != null)
+                          Text(
+                            sublabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _ui(
+                              11,
+                              FontWeight.w700,
+                              foreground.withValues(alpha: 0.75),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            _buildColorPicker(),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.image_outlined),
-                title: Text(
-                  _backgroundImagePath == null
-                      ? S.of(context).selectBackgroundImage
-                      : S.of(context).imageSelected,
-                ),
-                subtitle: _backgroundImagePath != null
-                    ? Text(
-                        _backgroundImagePath!.split('/').last,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      )
-                    : null,
-                trailing: _backgroundImagePath != null
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, color: Colors.red),
-                        onPressed: () =>
-                            setState(() => _backgroundImagePath = null),
-                      )
-                    : null,
-                onTap: _pickImage,
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: ElevatedButton(
-          onPressed: _titleController.text.isEmpty ? null : _createEvent,
-          style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+    );
+  }
+
+  Widget _buildHero(BuildContext context, Color hero) {
+    final smallCaps = _ui(
+      11,
+      FontWeight.w800,
+      Colors.white.withValues(alpha: 0.82),
+      letterSpacing: 1.5,
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: hero,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+      ),
+      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top, 8, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 60,
+            child: Row(
+              children: [
+                Tooltip(
+                  message: MaterialLocalizations.of(context).closeButtonTooltip,
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: const SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(Icons.close_rounded, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    S.of(context).addEvent.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _ui(
+                      13,
+                      FontWeight.w800,
+                      Colors.white.withValues(alpha: 0.85),
+                      letterSpacing: 1.3,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 44),
+              ],
             ),
           ),
-          child: Text(
-            S.of(context).createEventButton,
-            style: TextStyle(fontSize: 16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Semantics(
+                    button: true,
+                    label: S.of(context).dateAndTime,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _pickDate,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            _selectedDate.day.toString(),
+                            style: _display(
+                              64,
+                              FontWeight.w700,
+                              Colors.white,
+                              height: 0.85,
+                              letterSpacing: -3.2,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  DateFormat(
+                                    'EEEE',
+                                    locale,
+                                  ).format(_selectedDate).toUpperCase(),
+                                  style: smallCaps,
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      DateFormat(
+                                        'LLLL y',
+                                        locale,
+                                      ).format(_selectedDate).toUpperCase(),
+                                      style: smallCaps,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 14,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.82,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _buildTimeRange(context),
+                const SizedBox(height: 18),
+                Text(
+                  S.of(context).event.toUpperCase(),
+                  style: _ui(
+                    11,
+                    FontWeight.w800,
+                    Colors.white.withValues(alpha: 0.75),
+                    letterSpacing: 1.3,
+                  ),
+                ),
+                TextField(
+                  controller: _titleController,
+                  onChanged: (_) => setState(() {}),
+                  cursorColor: Colors.white,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: _ui(24, FontWeight.w800, Colors.white),
+                  decoration: InputDecoration(
+                    hintText: S.of(context).eventName,
+                    hintStyle: _ui(
+                      24,
+                      FontWeight.w800,
+                      Colors.white.withValues(alpha: 0.6),
+                    ),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.only(top: 8, bottom: 8),
+                    enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(
+                        color: Colors.white.withValues(
+                          alpha: _titleController.text.isEmpty ? 0.35 : 1,
+                        ),
+                        width: 2,
+                      ),
+                    ),
+                    focusedBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: Colors.white, width: 2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _settingTile(
+                          active: _repeatSettings.repeatType != RepeatType.none,
+                          icon: Icons.repeat_rounded,
+                          label: S.of(context).repeat,
+                          sublabel: _repeatLabel(context),
+                          tooltip: S.of(context).repeatSettings,
+                          onTap: _showRepeatSettingsDialog,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _settingTile(
+                          active: _enableNotifications,
+                          icon: _enableNotifications
+                              ? Icons.notifications_active_outlined
+                              : Icons.notifications_off_outlined,
+                          label: S.of(context).notification,
+                          sublabel: _enableNotifications
+                              ? _selectedNotification
+                              : null,
+                          tooltip: S.of(context).notificationSettings,
+                          onTap: _showNotificationPicker,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context, _EventPalette p) {
+    final disabled = _titleController.text.isEmpty;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+        child: ElevatedButton.icon(
+          onPressed: disabled ? null : _createEvent,
+          icon: const Icon(Icons.add_rounded, size: 22),
+          label: Text(S.of(context).createEventButton),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: p.actionBackground,
+            foregroundColor: p.actionForeground,
+            disabledBackgroundColor: p.track,
+            disabledForegroundColor: p.muted,
+            elevation: disabled ? 0 : 8,
+            shadowColor: Colors.black.withValues(alpha: 0.35),
+            minimumSize: const Size(double.infinity, 60),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            textStyle: GoogleFonts.manrope(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_colorOptions.isEmpty) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    final p = _EventPalette.of(context);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: p.background,
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHero(context, _heroColor()),
+              // Блок выбора дизайна — без изменений.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildColorPicker(),
+                    const SizedBox(height: 8),
+                    Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: ListTile(
+                        leading: const Icon(Icons.image_outlined),
+                        title: Text(
+                          _backgroundImagePath == null
+                              ? S.of(context).selectBackgroundImage
+                              : S.of(context).imageSelected,
+                        ),
+                        subtitle: _backgroundImagePath != null
+                            ? Text(
+                                _backgroundImagePath!.split('/').last,
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              )
+                            : null,
+                        trailing: _backgroundImagePath != null
+                            ? IconButton(
+                                icon: const Icon(
+                                  Icons.clear,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _backgroundImagePath = null),
+                              )
+                            : null,
+                        onTap: _pickImage,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: _buildBottomBar(context, p),
       ),
     );
   }
@@ -1029,15 +1413,76 @@ class _CreateEventPageState extends State<CreateEventPage> {
       ),
     );
   }
+}
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: Colors.grey,
-      ),
+/// Цвета страницы создания события для светлой и тёмной темы.
+class _EventPalette {
+  const _EventPalette({
+    required this.background,
+    required this.track,
+    required this.muted,
+    required this.actionBackground,
+    required this.actionForeground,
+  });
+
+  final Color background;
+  final Color track;
+  final Color muted;
+  final Color actionBackground;
+  final Color actionForeground;
+
+  factory _EventPalette.of(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (theme.brightness == Brightness.dark) {
+      return _EventPalette(
+        background: theme.scaffoldBackgroundColor,
+        track: scheme.surfaceContainerHighest,
+        muted: scheme.onSurfaceVariant,
+        actionBackground: scheme.inverseSurface,
+        actionForeground: scheme.onInverseSurface,
+      );
+    }
+    return _EventPalette(
+      background: theme.scaffoldBackgroundColor,
+      track: const Color(0xFFE2D9CD),
+      muted: const Color(0xFF6F6357),
+      actionBackground: const Color(0xFF221C17),
+      actionForeground: Colors.white,
     );
   }
+}
+
+/// Пунктирная рамка (кнопка «Конец», пока время окончания не выбрано).
+class _DashedBorderPainter extends CustomPainter {
+  _DashedBorderPainter({required this.color, this.radius = 18});
+
+  final Color color;
+  final double radius;
+  static const double _strokeWidth = 2;
+  static const double _dash = 6;
+  static const double _gap = 5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    ).deflate(_strokeWidth / 2);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _strokeWidth;
+    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + _dash), paint);
+        distance += _dash + _gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }

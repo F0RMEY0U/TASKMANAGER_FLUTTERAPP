@@ -327,7 +327,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fifteen_min": MessageLookupByLibrary.simpleMessage("За 15 хвилин"),
     "firstLaunch": MessageLookupByLibrary.simpleMessage("ПЕРШИЙ ЗАПУСК"),
     "firstTodoHint": MessageLookupByLibrary.simpleMessage(
-      "Підготувати перший перегляд макета",
+      "Введіть новий пункт справ",
     ),
     "firstTodoPrompt": MessageLookupByLibrary.simpleMessage(
       "Введіть перший пункт і виберіть відповідального.",
@@ -607,7 +607,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Запросіть учасників зараз. Власник зможе надати доступ до редагування пізніше.",
     ),
     "sharedTaskTitleHint": MessageLookupByLibrary.simpleMessage(
-      "Підготувати план запуску",
+      "Введіть назву",
     ),
     "sharedTaskUnavailable": MessageLookupByLibrary.simpleMessage(
       "Ця спільна задача більше недоступна вашому профілю.",

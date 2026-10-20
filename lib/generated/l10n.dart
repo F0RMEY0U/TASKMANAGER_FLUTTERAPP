@@ -2337,10 +2337,10 @@ class S {
     );
   }
 
-  /// `Plan launch checklist`
+  /// `Enter the title`
   String get sharedTaskTitleHint {
     return Intl.message(
-      'Plan launch checklist',
+      'Enter the title',
       name: 'sharedTaskTitleHint',
       desc: '',
       args: [],

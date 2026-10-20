@@ -622,7 +622,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Пригласите участников сейчас. Владелец сможет предоставить доступ к редактированию позже.",
     ),
     "sharedTaskTitleHint": MessageLookupByLibrary.simpleMessage(
-      "Подготовить план запуска",
+      "Введите название",
     ),
     "sharedTaskUnavailable": MessageLookupByLibrary.simpleMessage(
       "Эта общая задача больше недоступна вашему профилю.",

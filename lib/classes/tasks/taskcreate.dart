@@ -13,6 +13,7 @@ import 'package:abtmanager/widgets/repeat_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,10 +37,6 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
   late final TextEditingController _todoController;
   final List<TodoItem> _todos = [];
   late DateTime _selectedDate;
-
-  late final locale = Localizations.localeOf(context).languageCode;
-
-  late final DateFormat _dateFormatter = DateFormat.yMMMMd(locale);
 
   String _selectedHour = DateTime.now().hour.toString().padLeft(2, '0');
   String _selectedMinute = DateTime.now().minute.toString().padLeft(2, '0');
@@ -314,7 +311,7 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                             ),
                           ),
                           SizedBox(
-                            height: 320,
+                            height: 240,
                             child: Row(
                               children: [
                                 Expanded(
@@ -687,242 +684,788 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(S.of(context).createTask),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        actions: [
-          IconButton(
-            tooltip: S.of(context).design,
-            onPressed: _showDesignPanel,
-            icon: const Icon(Icons.palette_outlined),
-            color: !_noColorSelected
-                ? Theme.of(context).colorScheme.primary
-                : Colors.grey,
-          ),
-          IconButton(
-            tooltip: S.of(context).repeatSettings,
-            onPressed: _showRepeatSettingsDialog,
-            icon: Icon(
-              Icons.repeat,
-              color: _repeatSettings.repeatType != RepeatType.none
-                  ? Theme.of(context).colorScheme.primary
-                  : Colors.grey,
-            ),
-          ),
-          IconButton(
-            tooltip: S.of(context).notificationSettings,
-            onPressed: _showNotificationPicker,
-            icon: Icon(
-              _enableNotifications
-                  ? Icons.notifications_active_outlined
-                  : Icons.notifications_off_outlined,
-            ),
-            color: _enableNotifications
-                ? Theme.of(context).colorScheme.primary
-                : Colors.grey,
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSectionTitle(S.of(context).taskName),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: TextField(
-                  controller: _titleController,
-                  decoration: InputDecoration(
-                    hintText: S.of(context).taskNamePlaceholder,
-                    border: InputBorder.none,
-                  ),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildSectionTitle(S.of(context).dateAndTime),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+  // ---------- Оформление ----------
+
+  // Те же цвета дней, что и на странице деталей задачи.
+  static const List<Color> _dayColors = [
+    Colors.blue,
+    Colors.purple,
+    Colors.teal,
+    Colors.pink,
+    Colors.amber,
+    Colors.indigo,
+    Colors.cyan,
+    Colors.deepOrange,
+    Colors.lightGreen,
+    Colors.deepPurple,
+    Colors.lightBlue,
+    Colors.orange,
+    Colors.green,
+    Colors.red,
+    Colors.brown,
+    Colors.lime,
+    Colors.indigoAccent,
+    Colors.tealAccent,
+    Colors.pinkAccent,
+    Colors.amberAccent,
+    Colors.cyanAccent,
+    Colors.deepOrangeAccent,
+    Colors.lightGreenAccent,
+    Colors.purpleAccent,
+    Colors.blueAccent,
+    Colors.orangeAccent,
+    Colors.greenAccent,
+    Colors.redAccent,
+    Colors.yellowAccent,
+    Colors.limeAccent,
+    Colors.indigoAccent,
+  ];
+
+  static const Color _heroInk = Color(0xFF221C17);
+
+  /// Цвет шапки: глубокий оттенок цвета выбранного дня, чтобы белый текст читался.
+  Color _heroColor() {
+    final base = _dayColors[(_selectedDate.day - 1) % _dayColors.length];
+    final hsl = HSLColor.fromColor(base);
+    return hsl
+        .withSaturation(hsl.saturation.clamp(0.0, 0.7))
+        .withLightness(hsl.lightness.clamp(0.0, 0.32))
+        .toColor();
+  }
+
+  TextStyle _ui(
+    double size,
+    FontWeight weight,
+    Color color, {
+    double? height,
+    double? letterSpacing,
+  }) {
+    return GoogleFonts.manrope(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  TextStyle _display(
+    double size,
+    FontWeight weight,
+    Color color, {
+    double? height,
+    double? letterSpacing,
+  }) {
+    return GoogleFonts.unbounded(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  String _repeatLabel(BuildContext context) {
+    switch (_repeatSettings.repeatType) {
+      case RepeatType.none:
+        return S.of(context).noRepeatLabel;
+      case RepeatType.daily:
+        return S.of(context).repeatDaily;
+      case RepeatType.weekly:
+        return S.of(context).repeatWeekly;
+      case RepeatType.monthly:
+        return S.of(context).repeatMonthly;
+      case RepeatType.yearly:
+        return S.of(context).repeatYearly;
+    }
+  }
+
+  String get _timeLabel =>
+      '${_selectedTime.hour.toString().padLeft(2, '0')}:'
+      '${_selectedTime.minute.toString().padLeft(2, '0')}';
+
+  Widget _sectionLabel(String text, _CreatePalette p) {
+    return Text(
+      text.toUpperCase(),
+      style: _ui(12, FontWeight.w800, p.muted, letterSpacing: 1.2),
+    );
+  }
+
+  Widget _settingTile({
+    required bool active,
+    required Widget leading,
+    required String label,
+    String? sublabel,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    final background = active
+        ? Colors.white
+        : Colors.white.withValues(alpha: 0.14);
+    final foreground = active ? _heroInk : Colors.white;
+
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 76),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  ListTile(
-                    leading: const Icon(
-                      Icons.calendar_today,
-                      color: Colors.blue,
-                    ),
-                    title: Text(
-                      _dateFormatter.format(_selectedDate),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
-                      ),
-                    ),
-                    trailing: TextButton(
-                      onPressed: _showTimePicker,
-                      child: Text(
-                        _selectedTime.format(context),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                  IconTheme(
+                    data: IconThemeData(color: foreground, size: 20),
+                    child: leading,
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: _ui(13, FontWeight.w800, foreground),
                         ),
                       ),
-                    ),
-                    onTap: _pickDate,
+                      if (sublabel != null)
+                        Text(
+                          sublabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _ui(
+                            11,
+                            FontWeight.w700,
+                            foreground.withValues(alpha: 0.75),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            _buildSectionTitle(S.of(context).notes),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: TextField(
-                  controller: _noteController,
-                  autofocus: false,
-                  onSubmitted: (_) {
-                    FocusScope.of(context).unfocus();
-                  },
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    hintText: S.of(context).addNotesPlaceholder,
-                    border: InputBorder.none,
-                  ),
-                  maxLines: 4,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildSectionTitle(S.of(context).todoList),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _todoController,
-                            decoration: InputDecoration(
-                              hintText: S.of(context).newTodo,
-                              border: InputBorder.none,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.add_circle,
-                            color: Colors.blue,
-                          ),
-                          onPressed: _addTodo,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (_todos.isNotEmpty) const Divider(height: 1),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 180),
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      itemCount: _todos.length,
-                      itemBuilder: (context, index) {
-                        final todo = _todos[index];
-                        return ListTile(
-                          leading: Checkbox(
-                            value: todo.isCompleted,
-                            onChanged: null,
-                          ),
-                          title: Text(todo.title),
-                          trailing: IconButton(
-                            icon: const Icon(
-                              Icons.remove_circle_outline,
-                              color: Colors.red,
-                            ),
-                            onPressed: () => _removeTodo(index),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: ElevatedButton(
-          onPressed: (_titleController.text.isEmpty || _todos.isEmpty)
-              ? null
-              : _createTask,
-          style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: Text(
-            S.of(context).createTaskButton,
-            style: TextStyle(fontSize: 16),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: Colors.grey,
+  Widget _buildHero(BuildContext context, Color hero) {
+    final locale = Intl.getCurrentLocale();
+    final smallCaps = _ui(
+      11,
+      FontWeight.w800,
+      Colors.white.withValues(alpha: 0.82),
+      letterSpacing: 1.5,
+    );
+    final hasColor = !_noColorSelected && _colorOptions.isNotEmpty;
+
+    String? designSublabel;
+    if (_noColorSelected) {
+      designSublabel = S.of(context).noColor;
+    } else if (_backgroundImagePath != null) {
+      designSublabel = S.of(context).imageSelected;
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: hero,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+      ),
+      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top, 8, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 60,
+            child: Row(
+              children: [
+                Tooltip(
+                  message: MaterialLocalizations.of(context).closeButtonTooltip,
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: const SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(Icons.close_rounded, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    S.of(context).createTask.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _ui(
+                      13,
+                      FontWeight.w800,
+                      Colors.white.withValues(alpha: 0.85),
+                      letterSpacing: 1.3,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 44),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        label: S.of(context).dateAndTime,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _pickDate,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                _selectedDate.day.toString(),
+                                style: _display(
+                                  64,
+                                  FontWeight.w700,
+                                  Colors.white,
+                                  height: 0.85,
+                                  letterSpacing: -3.2,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        DateFormat(
+                                          'EEEE',
+                                          locale,
+                                        ).format(_selectedDate).toUpperCase(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: smallCaps,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              DateFormat('LLLL', locale)
+                                                  .format(_selectedDate)
+                                                  .toUpperCase(),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: smallCaps,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            size: 14,
+                                            color: Colors.white.withValues(
+                                              alpha: 0.82,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Tooltip(
+                      message: S.of(context).selectTime,
+                      child: Material(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: _showTimePicker,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 11,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _timeLabel,
+                                  style: _display(
+                                    18,
+                                    FontWeight.w500,
+                                    Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  S.of(context).taskName.toUpperCase(),
+                  style: _ui(
+                    11,
+                    FontWeight.w800,
+                    Colors.white.withValues(alpha: 0.75),
+                    letterSpacing: 1.3,
+                  ),
+                ),
+                TextField(
+                  controller: _titleController,
+                  onChanged: (_) => setState(() {}),
+                  cursorColor: Colors.white,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: _ui(24, FontWeight.w800, Colors.white),
+                  decoration: InputDecoration(
+                    hintText: S.of(context).taskNamePlaceholder,
+                    hintStyle: _ui(
+                      24,
+                      FontWeight.w800,
+                      Colors.white.withValues(alpha: 0.6),
+                    ),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.only(top: 8, bottom: 8),
+                    enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(
+                        color: Colors.white.withValues(
+                          alpha: _titleController.text.isEmpty ? 0.35 : 1,
+                        ),
+                        width: 2,
+                      ),
+                    ),
+                    focusedBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: Colors.white, width: 2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _settingTile(
+                          active: hasColor,
+                          leading: hasColor
+                              ? Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: _selectedColor,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _selectedColor.withValues(
+                                          alpha: 0.25,
+                                        ),
+                                        spreadRadius: 3,
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : const Icon(Icons.palette_outlined),
+                          label: S.of(context).design,
+                          sublabel: designSublabel,
+                          tooltip: S.of(context).design,
+                          onTap: _showDesignPanel,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _settingTile(
+                          active: _repeatSettings.repeatType != RepeatType.none,
+                          leading: const Icon(Icons.repeat_rounded),
+                          label: S.of(context).repeat,
+                          sublabel: _repeatLabel(context),
+                          tooltip: S.of(context).repeatSettings,
+                          onTap: _showRepeatSettingsDialog,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _settingTile(
+                          active: _enableNotifications,
+                          leading: Icon(
+                            _enableNotifications
+                                ? Icons.notifications_active_outlined
+                                : Icons.notifications_off_outlined,
+                          ),
+                          label: S.of(context).notification,
+                          sublabel: _enableNotifications
+                              ? _selectedNotification
+                              : null,
+                          tooltip: S.of(context).notificationSettings,
+                          onTap: _showNotificationPicker,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _buildTodoTile(int index, _CreatePalette p) {
+    final todo = _todos[index];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.fromLTRB(14, 0, 4, 0),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: p.dashed, width: 2),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Text(todo.title, style: _ui(15, FontWeight.w700, p.ink)),
+              ),
+            ),
+            IconButton(
+              tooltip: S.of(context).delete,
+              icon: const Icon(Icons.remove_circle_outline_rounded),
+              color: p.danger,
+              onPressed: () => _removeTodo(index),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNewTodoField(_CreatePalette p, Color hero) {
+    return CustomPaint(
+      painter: _DashedBorderPainter(color: p.dashed),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _todoController,
+                textInputAction: TextInputAction.done,
+                textCapitalization: TextCapitalization.sentences,
+                onSubmitted: (_) => _addTodo(),
+                style: _ui(15, FontWeight.w700, p.ink),
+                decoration: InputDecoration(
+                  hintText: S.of(context).newTodo,
+                  hintStyle: _ui(15, FontWeight.w700, p.muted),
+                  border: InputBorder.none,
+                ),
+              ),
+            ),
+            Tooltip(
+              message: S.of(context).addTodo,
+              child: Material(
+                color: hero,
+                borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _addTodo,
+                  child: const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(Icons.add_rounded, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context, _CreatePalette p) {
+    final missingTitle = _titleController.text.isEmpty;
+    final missingTodo = _todos.isEmpty;
+    final disabled = missingTitle || missingTodo;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (disabled) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 16, color: p.hint),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      missingTitle
+                          ? S.of(context).enterTaskName
+                          : S.of(context).addAtLeastOneTodo,
+                      textAlign: TextAlign.center,
+                      style: _ui(13, FontWeight.w700, p.hint),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+            ElevatedButton.icon(
+              onPressed: disabled ? null : _createTask,
+              icon: const Icon(Icons.add_rounded, size: 22),
+              label: Text(S.of(context).createTaskButton),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: p.actionBackground,
+                foregroundColor: p.actionForeground,
+                disabledBackgroundColor: p.track,
+                disabledForegroundColor: p.muted,
+                elevation: disabled ? 0 : 8,
+                shadowColor: Colors.black.withValues(alpha: 0.35),
+                minimumSize: const Size(double.infinity, 60),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                textStyle: GoogleFonts.manrope(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _CreatePalette.of(context);
+    final hero = _heroColor();
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: p.background,
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHero(context, hero),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _sectionLabel(S.of(context).notes, p),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: TextField(
+                        controller: _noteController,
+                        autofocus: false,
+                        onSubmitted: (_) {
+                          FocusScope.of(context).unfocus();
+                        },
+                        textInputAction: TextInputAction.done,
+                        style: _ui(15, FontWeight.w500, p.ink, height: 1.5),
+                        decoration: InputDecoration(
+                          hintText: S.of(context).addNotesPlaceholder,
+                          hintStyle: _ui(
+                            15,
+                            FontWeight.w500,
+                            p.muted,
+                            height: 1.5,
+                          ),
+                          border: InputBorder.none,
+                        ),
+                        minLines: 2,
+                        maxLines: 4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _sectionLabel(S.of(context).todoList, p),
+                        ),
+                        if (_todos.isNotEmpty)
+                          Text(
+                            _todos.length.toString(),
+                            style: _ui(12, FontWeight.w800, p.muted),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    for (var i = 0; i < _todos.length; i++)
+                      _buildTodoTile(i, p),
+                    _buildNewTodoField(p, hero),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: _buildBottomBar(context, p),
+      ),
+    );
+  }
+}
+
+/// Цвета страницы создания задачи для светлой и тёмной темы.
+class _CreatePalette {
+  const _CreatePalette({
+    required this.background,
+    required this.surface,
+    required this.track,
+    required this.ink,
+    required this.muted,
+    required this.dashed,
+    required this.danger,
+    required this.hint,
+    required this.actionBackground,
+    required this.actionForeground,
+  });
+
+  final Color background;
+  final Color surface;
+  final Color track;
+  final Color ink;
+  final Color muted;
+  final Color dashed;
+  final Color danger;
+  final Color hint;
+  final Color actionBackground;
+  final Color actionForeground;
+
+  factory _CreatePalette.of(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (theme.brightness == Brightness.dark) {
+      return _CreatePalette(
+        background: theme.scaffoldBackgroundColor,
+        surface: scheme.surfaceContainerHigh,
+        track: scheme.surfaceContainerHighest,
+        ink: scheme.onSurface,
+        muted: scheme.onSurfaceVariant,
+        dashed: scheme.outlineVariant,
+        danger: const Color(0xFFFF8A80),
+        hint: const Color(0xFFFFC27A),
+        actionBackground: scheme.inverseSurface,
+        actionForeground: scheme.onInverseSurface,
+      );
+    }
+    return _CreatePalette(
+      background: theme.scaffoldBackgroundColor,
+      surface: Colors.white,
+      track: const Color(0xFFE2D9CD),
+      ink: const Color(0xFF221C17),
+      muted: const Color(0xFF6F6357),
+      dashed: const Color(0xFFCFC3B5),
+      danger: const Color(0xFFA33A2F),
+      hint: const Color(0xFF8A4A12),
+      actionBackground: const Color(0xFF221C17),
+      actionForeground: Colors.white,
+    );
+  }
+}
+
+/// Пунктирная рамка для поля «Новый пункт».
+class _DashedBorderPainter extends CustomPainter {
+  _DashedBorderPainter({required this.color});
+
+  final Color color;
+  static const double _radius = 18;
+  static const double _strokeWidth = 2;
+  static const double _dash = 6;
+  static const double _gap = 5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(_radius),
+    ).deflate(_strokeWidth / 2);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _strokeWidth;
+    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + _dash), paint);
+        distance += _dash + _gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

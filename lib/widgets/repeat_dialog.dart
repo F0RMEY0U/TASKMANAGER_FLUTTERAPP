@@ -1,3 +1,4 @@
+import 'package:abtmanager/widgets/date_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../classes/task.dart';
@@ -328,7 +329,7 @@ class _RepeatSettingsDialogState extends State<RepeatSettingsDialog> {
               padding: const EdgeInsets.only(left: 70, right: 16, bottom: 16),
               child: InkWell(
                 onTap: () async {
-                  final pickedDate = await showDatePicker(
+                  final pickedDate = await showStyledDatePicker(
                     context: context,
                     initialDate:
                         _settings.endDate ??

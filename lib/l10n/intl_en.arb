@@ -316,7 +316,7 @@
   "you": "You",
   "taskBasics": "Task basics",
   "taskBasicsDescription": "Set the title and a short description for everyone.",
-  "sharedTaskTitleHint": "Plan launch checklist",
+  "sharedTaskTitleHint": "Enter the title",
   "sharedTaskDescriptionHint": "Add context, expected result, or notes for the team.",
   "deadlineTitle": "Deadline",
   "sharedTaskDeadlineDescription": "Pick when this shared task should happen.",

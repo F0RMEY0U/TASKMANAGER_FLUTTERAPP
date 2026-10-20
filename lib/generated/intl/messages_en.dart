@@ -599,7 +599,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Invite teammates now. Edit access can be granted later by the owner.",
     ),
     "sharedTaskTitleHint": MessageLookupByLibrary.simpleMessage(
-      "Plan launch checklist",
+      "Enter the title",
     ),
     "sharedTaskUnavailable": MessageLookupByLibrary.simpleMessage(
       "This shared task is no longer available for your profile.",

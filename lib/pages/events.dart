@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:abtmanager/widgets/date_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -447,7 +448,7 @@ class _EventPageState extends State<EventPage> {
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: () async {
-              final DateTime? picked = await showDatePicker(
+              final DateTime? picked = await showStyledDatePicker(
                 context: context,
                 initialDate: DateTime.now(),
                 firstDate: DateTime.now(),

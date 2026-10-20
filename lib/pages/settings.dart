@@ -1227,20 +1227,30 @@ class _SettingsPageState extends State<SettingsPage> {
                     color: primary,
                   ),
                   const SizedBox(height: 10),
-                  _SettingsTile(
-                    icon: Icons.privacy_tip,
-                    iconColor: primary,
-                    title: S.of(context).privacy,
-                    trailing: Icon(Icons.chevron_right_rounded, color: primary),
-                    onTap: _launchPrivacy,
-                  ),
-                  _Divider(),
-                  _SettingsTile(
-                    icon: Icons.verified_user,
-                    iconColor: primary,
-                    title: S.of(context).terms,
-                    trailing: Icon(Icons.chevron_right_rounded, color: primary),
-                    onTap: _launchTerms,
+                  _SettingsCard(
+                    children: [
+                      _SettingsTile(
+                        icon: Icons.privacy_tip,
+                        iconColor: primary,
+                        title: S.of(context).privacy,
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: primary,
+                        ),
+                        onTap: _launchPrivacy,
+                      ),
+                      _Divider(),
+                      _SettingsTile(
+                        icon: Icons.verified_user,
+                        iconColor: primary,
+                        title: S.of(context).terms,
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: primary,
+                        ),
+                        onTap: _launchTerms,
+                      ),
+                    ],
                   ),
                   if (widget.showAccountSection) ...[
                     const SizedBox(height: _ST.sectionGap),
