@@ -14,15 +14,9 @@ jobs:
         with:
           channel: 'stable'
 
-      # google_mobile_ads пока работает только через CocoaPods,
-      # поэтому Swift Package Manager выключаем
       - run: flutter config --no-enable-swift-package-manager
 
       - run: flutter pub get
-
-      - name: Create GoogleService-Info.plist
-        run: |
-          echo "${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}" | base64 --decode > ios/Runner/GoogleService-Info.plist
 
       - run: flutter build ios --release --no-codesign
 
