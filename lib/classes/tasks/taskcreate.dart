@@ -858,6 +858,18 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
     );
   }
 
+  /// Линия под заголовком шапки, как под «Профиль».
+  Widget _titleUnderline(BuildContext context) {
+    return Container(
+      width: 100,
+      height: 3,
+      decoration: BoxDecoration(
+        color: Theme.of(context).primaryColorLight,
+        borderRadius: BorderRadius.circular(12),
+      ),
+    );
+  }
+
   Widget _buildHero(BuildContext context, Color hero) {
     final locale = Intl.getCurrentLocale();
     final smallCaps = _ui(
@@ -905,17 +917,24 @@ class _CreateTaskPageState extends State<CreateTaskPage> {
                   ),
                 ),
                 Expanded(
-                  child: Text(
-                    S.of(context).createTask.toUpperCase(),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _ui(
-                      13,
-                      FontWeight.w800,
-                      Colors.white.withValues(alpha: 0.85),
-                      letterSpacing: 1.3,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        S.of(context).createTask.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _ui(
+                          13,
+                          FontWeight.w800,
+                          Colors.white.withValues(alpha: 0.85),
+                          letterSpacing: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      _titleUnderline(context),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 44),

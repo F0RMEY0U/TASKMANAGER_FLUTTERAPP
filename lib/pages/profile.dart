@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../classes/tasks/taskmanager.dart';
 import '../generated/l10n.dart';
@@ -16,7 +17,6 @@ import 'settings.dart';
 class _PT {
   static const Color accent = Color(0xFF7C62C7);
   static const double cardRadius = 24;
-  static const double heroRadius = 28;
 
   static const Color completedColor = Color(0xFF1D9E75);
   static const Color activeColor = Color(0xFF7F77DD);
@@ -541,25 +541,54 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// 0 — страница вверху, 1 — прокручена: AppBar плавно получает
+  /// чуть затемнённый фон шапки, чтобы контент не просвечивал под заголовком.
+  double _appBarShade = 0;
+
+  bool _handleScroll(ScrollNotification notification) {
+    if (notification.depth != 0) {
+      return false;
+    }
+    final next = (notification.metrics.pixels / 48).clamp(0.0, 1.0);
+    if ((next - _appBarShade).abs() > 0.01) {
+      setState(() => _appBarShade = next);
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = S.of(context);
     final theme = Theme.of(context);
+    final heroColors = _heroColors();
+    final shadedHero = Color.alphaBlend(
+      Colors.black.withValues(alpha: 0.12),
+      heroColors.background,
+    );
 
     return Scaffold(
+      // Фон профиля уходит под AppBar до самого верха экрана.
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         centerTitle: true,
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: shadedHero.withValues(alpha: _appBarShade),
+        foregroundColor: heroColors.foreground,
+        systemOverlayStyle:
+            ThemeData.estimateBrightnessForColor(heroColors.background) ==
+                Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               texts.profile,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: heroColors.foreground,
+              ),
             ),
             const SizedBox(height: 4),
             Container(
@@ -628,61 +657,64 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       body: SafeArea(
         top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-          children: [
-            _buildProfileHero(),
-            const SizedBox(height: 24),
-            _buildAnalyticsSection(),
-          ],
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _handleScroll,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 120),
+            children: [
+              _buildProfileHero(),
+              Transform.translate(
+                offset: const Offset(0, -40),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _buildAnalyticsSection(),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildProfileHero() {
+  /// Цвет фона шапки профиля и текста на нём.
+  ({Color background, Color foreground}) _heroColors() {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-
     final rawColor = _profile?.backgroundColor;
     final isNoColor = rawColor == null || rawColor.toARGB32() == 0;
-    final savedColor = isNoColor ? theme.cardColor : rawColor;
 
-    final primaryTextColor = isNoColor
-        ? cs.onSurface
-        : (ThemeData.estimateBrightnessForColor(savedColor) == Brightness.dark
-              ? Colors.white
-              : const Color(0xFF2D2430));
+    if (isNoColor) {
+      return (
+        background: theme.brightness == Brightness.dark
+            ? cs.surfaceContainerHigh
+            : const Color(0xFFEFE8DF),
+        foreground: cs.onSurface,
+      );
+    }
+    return (
+      background: rawColor,
+      foreground:
+          ThemeData.estimateBrightnessForColor(rawColor) == Brightness.dark
+          ? Colors.white
+          : const Color(0xFF2D2430),
+    );
+  }
+
+  Widget _buildProfileHero() {
+    final heroColors = _heroColors();
+    final primaryTextColor = heroColors.foreground;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        MediaQuery.paddingOf(context).top + kToolbarHeight + 12,
+        24,
+        64,
+      ),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(_PT.heroRadius),
-        color: isNoColor ? theme.cardColor : null,
-        border: isNoColor
-            ? Border.all(color: cs.outlineVariant.withValues(alpha: 0.35))
-            : null,
-        gradient: isNoColor
-            ? null
-            : LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  savedColor,
-                  Color.alphaBlend(
-                    Colors.white.withValues(alpha: 0.65),
-                    savedColor,
-                  ),
-                ],
-              ),
-        boxShadow: [
-          if (!isNoColor)
-            BoxShadow(
-              color: savedColor.withValues(alpha: 0.32),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-        ],
+        color: heroColors.background,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
       ),
       child: Column(
         children: [
@@ -701,7 +733,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     decoration: BoxDecoration(
                       color: _PT.accent,
                       shape: BoxShape.circle,
-                      border: Border.all(color: theme.cardColor, width: 2),
+                      border: Border.all(
+                        color: heroColors.background,
+                        width: 2,
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: _PT.accent.withValues(alpha: 0.35),
@@ -744,34 +779,35 @@ class _ProfilePageState extends State<ProfilePage> {
         _analyticsError == null &&
         stats.total == 0;
 
+    final sectionLabel = Row(
+      children: [
+        Container(
+          width: 4,
+          height: 16,
+          decoration: BoxDecoration(
+            color: _PT.accent,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Icon(Icons.bar_chart_rounded, size: 18, color: _PT.accent),
+        const SizedBox(width: 6),
+        Text(
+          S.of(context).analyticsTitle.toUpperCase(),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: _PT.accent,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.1,
+          ),
+        ),
+      ],
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 4,
-              height: 16,
-              decoration: BoxDecoration(
-                color: _PT.accent,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.bar_chart_rounded, size: 18, color: _PT.accent),
-            const SizedBox(width: 6),
-            Text(
-              S.of(context).analyticsTitle.toUpperCase(),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: _PT.accent,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.1,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
+        // Карточка со статистикой наполовину заходит на шапку профиля,
+        // подпись «Аналитика» стоит над диаграммой.
         Container(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
           decoration: BoxDecoration(
@@ -780,6 +816,15 @@ class _ProfilePageState extends State<ProfilePage> {
             border: Border.all(
               color: cs.outlineVariant.withValues(alpha: 0.35),
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: theme.brightness == Brightness.dark ? 0.3 : 0.12,
+                ),
+                blurRadius: 32,
+                offset: const Offset(0, 12),
+              ),
+            ],
           ),
           child: _isAnalyticsLoading
               ? const Center(
@@ -850,9 +895,35 @@ class _ProfilePageState extends State<ProfilePage> {
                         color: cs.onSurfaceVariant,
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(
+                          begin: 0,
+                          end: stats.total == 0
+                              ? 0
+                              : stats.completed / stats.total,
+                        ),
+                        duration: const Duration(milliseconds: 600),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, _) => LinearProgressIndicator(
+                          value: value,
+                          minHeight: 8,
+                          backgroundColor: theme.brightness == Brightness.dark
+                              ? cs.surfaceContainerHighest
+                              : const Color(0xFFEFE8DF),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            _PT.completedColor,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
         ),
+        const SizedBox(height: 24),
+        sectionLabel,
         const SizedBox(height: 16),
         if (!_isAnalyticsLoading)
           _buildCompletedTasksChart(weekdayValues: stats.weekdayValues),

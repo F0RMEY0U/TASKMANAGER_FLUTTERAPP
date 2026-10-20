@@ -969,17 +969,32 @@ class _CreateEventPageState extends State<CreateEventPage> {
                   ),
                 ),
                 Expanded(
-                  child: Text(
-                    S.of(context).addEvent.toUpperCase(),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _ui(
-                      13,
-                      FontWeight.w800,
-                      Colors.white.withValues(alpha: 0.85),
-                      letterSpacing: 1.3,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        S.of(context).addEvent.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _ui(
+                          13,
+                          FontWeight.w800,
+                          Colors.white.withValues(alpha: 0.85),
+                          letterSpacing: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      // Линия под заголовком шапки, как под «Профиль».
+                      Container(
+                        width: 100,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).primaryColorLight,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 44),
