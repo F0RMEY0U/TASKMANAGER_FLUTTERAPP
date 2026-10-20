@@ -522,7 +522,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
     required IconData icon,
     required String tooltip,
     required VoidCallback onPressed,
-    Color background = const Color(0x24FFFFFF),
+    Color background = Colors.transparent,
     Color foreground = Colors.white,
     double iconSize = 20,
   }) {
@@ -676,8 +676,8 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
         ? _circleButton(
             icon: Icons.delete_outline_rounded,
             tooltip: S.of(context).delete,
-            background: Colors.white,
-            foreground: const Color(0xFFB3261E),
+            // Светло-красный, чтобы читался на тёмной шапке без подложки.
+            foreground: const Color(0xFFFFB4AB),
             onPressed: _deleteTask,
           )
         : _circleButton(
@@ -1662,17 +1662,30 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: p.background,
-        body: SingleChildScrollView(
-          padding: EdgeInsets.only(
-            bottom:
-                24 +
-                (bottomBar == null ? MediaQuery.paddingOf(context).bottom : 0),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: widget.editMode
-                ? _buildEditBody(context, p, hero, completedTodos, totalTodos)
-                : _buildViewBody(context, p, hero, completedTodos, totalTodos),
+        // Без оттягивания за край: иначе над шапкой открывается пустой фон.
+        body: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.only(
+              bottom:
+                  24 +
+                  (bottomBar == null
+                      ? MediaQuery.paddingOf(context).bottom
+                      : 0),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: widget.editMode
+                  ? _buildEditBody(context, p, hero, completedTodos, totalTodos)
+                  : _buildViewBody(
+                      context,
+                      p,
+                      hero,
+                      completedTodos,
+                      totalTodos,
+                    ),
+            ),
           ),
         ),
         bottomNavigationBar: bottomBar,

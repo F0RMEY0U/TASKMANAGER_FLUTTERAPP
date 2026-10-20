@@ -53,7 +53,10 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
   }
 
   Future<void> _loadData({bool forceRefresh = false}) async {
-    if (mounted) {
+    // Если задача уже показана, обновляем её в фоне, не подменяя страницу
+    // экраном загрузки.
+    final hasTask = _task != null;
+    if (mounted && !hasTask) {
       setState(() {
         _isLoading = true;
         _error = null;
@@ -120,6 +123,11 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
       );
     } catch (error) {
       if (!mounted) {
+        return;
+      }
+      if (hasTask && _task != null) {
+        // Задача на экране остаётся, об ошибке — только сообщение.
+        _showError(error);
         return;
       }
       setState(() {
@@ -1097,7 +1105,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     required IconData icon,
     required String tooltip,
     required VoidCallback onPressed,
-    Color background = const Color(0x24FFFFFF),
+    Color background = Colors.transparent,
     Color foreground = Colors.white,
   }) {
     return Padding(
@@ -1655,7 +1663,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                 Tooltip(
                   message: MaterialLocalizations.of(context).backButtonTooltip,
                   child: Material(
-                    color: Colors.white.withValues(alpha: 0.14),
+                    color: Colors.transparent,
                     shape: const CircleBorder(),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
@@ -1696,8 +1704,8 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
                   _heroButton(
                     icon: Icons.logout_rounded,
                     tooltip: S.of(context).leaveSharedTask,
-                    background: Colors.white,
-                    foreground: const Color(0xFFB3261E),
+                    // Светло-красный, чтобы читался на тёмной шапке без подложки.
+                    foreground: const Color(0xFFFFB4AB),
                     onPressed: () => _leaveTask(task),
                   ),
               ],
@@ -1970,25 +1978,85 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     final task = _task;
     final p = _SharedPalette.of(context);
 
+    // Первая загрузка или ошибка: шапка в новом стиле вместо старого AppBar.
     if (_isLoading || _error != null || task == null) {
-      return Scaffold(
-        backgroundColor: p.background,
-        appBar: AppBar(
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          backgroundColor: Colors.transparent,
-          title: Text(S.of(context).sharedTask),
-        ),
-        body: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(_error!, textAlign: TextAlign.center),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: p.background,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                decoration: const BoxDecoration(
+                  color: Color(0xFF2B44A8),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(36),
+                  ),
                 ),
-              )
-            : const SizedBox.shrink(),
+                padding: EdgeInsets.fromLTRB(
+                  8,
+                  MediaQuery.paddingOf(context).top,
+                  8,
+                  12,
+                ),
+                child: SizedBox(
+                  height: 64,
+                  child: Row(
+                    children: [
+                      Tooltip(
+                        message: MaterialLocalizations.of(
+                          context,
+                        ).backButtonTooltip,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).maybePop(),
+                            child: const SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          S.of(context).sharedTask,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _ui(17, FontWeight.w800, Colors.white),
+                        ),
+                      ),
+                      const SizedBox(width: 44),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: _isLoading
+                      ? const CircularProgressIndicator()
+                      : Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            _error ?? S.of(context).sharedTaskUnavailable,
+                            textAlign: TextAlign.center,
+                            style: _ui(14, FontWeight.w600, p.muted),
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -2001,102 +2069,111 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
         backgroundColor: p.background,
         body: RefreshIndicator(
           onRefresh: () => _loadData(forceRefresh: true),
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              _buildHero(task, p),
-              // Карточка прогресса и всё ниже сдвинуты вверх, чтобы карточка
-              // наполовину заходила на шапку.
-              Transform.translate(
-                offset: const Offset(0, -40),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildProgressCard(task, p),
-                      const SizedBox(height: 22),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _sectionLabel(S.of(context).notes, p),
-                          ),
-                          if (canEditTask)
-                            _pillButton(
-                              label: S.of(context).edit,
-                              icon: Icons.edit_outlined,
-                              background: p.chip,
-                              foreground: p.ink,
-                              onTap: () => _showEditTaskSheet(task),
+          // Без оттягивания за край: иначе над шапкой открывается пустой фон.
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(
+              context,
+            ).copyWith(overscroll: false),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              padding: EdgeInsets.zero,
+              children: [
+                _buildHero(task, p),
+                // Карточка прогресса и всё ниже сдвинуты вверх, чтобы карточка
+                // наполовину заходила на шапку.
+                Transform.translate(
+                  offset: const Offset(0, -40),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildProgressCard(task, p),
+                        const SizedBox(height: 22),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _sectionLabel(S.of(context).notes, p),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: p.surface,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: hasNotes
-                            ? Text(
-                                task.notes,
-                                style: _ui(
-                                  15,
-                                  FontWeight.w500,
-                                  p.ink,
-                                  height: 1.55,
-                                ),
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    S.of(context).noAdditionalNotes,
-                                    style: _ui(14, FontWeight.w700, p.ink),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    S.of(context).lightweightTaskHint,
-                                    style: _ui(
-                                      13,
-                                      FontWeight.w500,
-                                      p.muted,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
+                            if (canEditTask)
+                              _pillButton(
+                                label: S.of(context).edit,
+                                icon: Icons.edit_outlined,
+                                background: p.chip,
+                                foreground: p.ink,
+                                onTap: () => _showEditTaskSheet(task),
                               ),
-                      ),
-                      const SizedBox(height: 22),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _sectionLabel(S.of(context).todoFlow, p),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                          if (canEditTask)
-                            _pillButton(
-                              label: S.of(context).addTodoItem,
-                              icon: Icons.add_rounded,
-                              background: p.action,
-                              foreground: p.onAction,
-                              onTap: () => _showAddTodoSheet(task),
+                          child: hasNotes
+                              ? Text(
+                                  task.notes,
+                                  style: _ui(
+                                    15,
+                                    FontWeight.w500,
+                                    p.ink,
+                                    height: 1.55,
+                                  ),
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      S.of(context).noAdditionalNotes,
+                                      style: _ui(14, FontWeight.w700, p.ink),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      S.of(context).lightweightTaskHint,
+                                      style: _ui(
+                                        13,
+                                        FontWeight.w500,
+                                        p.muted,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                        const SizedBox(height: 22),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _sectionLabel(S.of(context).todoFlow, p),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        S.of(context).todoFlowDescription,
-                        style: _ui(13, FontWeight.w500, p.muted, height: 1.5),
-                      ),
-                      const SizedBox(height: 12),
-                      for (final todo in task.todos)
-                        _buildTodoCard(task, todo, p),
-                    ],
+                            if (canEditTask)
+                              _pillButton(
+                                label: S.of(context).addTodoItem,
+                                icon: Icons.add_rounded,
+                                background: p.action,
+                                foreground: p.onAction,
+                                onTap: () => _showAddTodoSheet(task),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          S.of(context).todoFlowDescription,
+                          style: _ui(13, FontWeight.w500, p.muted, height: 1.5),
+                        ),
+                        const SizedBox(height: 12),
+                        for (final todo in task.todos)
+                          _buildTodoCard(task, todo, p),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

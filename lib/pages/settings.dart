@@ -19,6 +19,7 @@ import '../services/local_image_cleanup_service.dart';
 import '../services/profile_service.dart';
 import '../services/remote_backend_service.dart';
 import '../theme/bloc/theme_bloc.dart';
+import '../widgets/back_arrow_button.dart';
 import '../widgets/lang_picker.dart';
 
 class _ST {
@@ -1099,6 +1100,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: BackArrowButton.ifCanPop(context),
         title: Column(
           children: [
             Text(
