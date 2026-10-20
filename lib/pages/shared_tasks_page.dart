@@ -13,6 +13,7 @@ import '../services/image_utils.dart';
 import '../services/profile_service.dart';
 import '../services/remote_backend_service.dart';
 import '../services/shared_task_notification_service.dart';
+import '../widgets/back_arrow_button.dart';
 import 'shared_task_details_page.dart';
 
 class SharedTasksPage extends StatefulWidget {
@@ -1960,6 +1961,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         elevation: 0,
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
+        leading: BackArrowButton.ifCanPop(context),
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

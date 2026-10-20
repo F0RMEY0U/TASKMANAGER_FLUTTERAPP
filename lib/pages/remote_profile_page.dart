@@ -23,6 +23,7 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
   List<RemoteProfile> _friends = const <RemoteProfile>[];
   List<RemoteTask> _tasks = const <RemoteTask>[];
   bool _isLoading = true;
+  bool _isRefreshing = false;
   String? _error;
 
   @override
@@ -43,8 +44,14 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
   }
 
   Future<void> _load({bool forceRefresh = false}) async {
+    // Пока профиль уже показан, обновление идёт в фоне: страница остаётся
+    // как есть, крутится только значок обновления в шапке.
     setState(() {
-      _isLoading = true;
+      if (_profile == null) {
+        _isLoading = true;
+      } else {
+        _isRefreshing = true;
+      }
       _error = null;
     });
 
@@ -71,16 +78,26 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
         _friends = friends;
         _tasks = tasks;
         _isLoading = false;
+        _isRefreshing = false;
       });
     } catch (error) {
       if (!mounted) {
         return;
       }
 
+      final hasProfile = _profile != null;
       setState(() {
-        _error = '$error';
+        if (!hasProfile) {
+          _error = '$error';
+        }
         _isLoading = false;
+        _isRefreshing = false;
       });
+      if (hasProfile) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
+      }
     }
   }
 
@@ -162,27 +179,89 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
   Widget _heroButton({
     required IconData icon,
     required String tooltip,
-    required VoidCallback onPressed,
-    required bool isLight,
+    required VoidCallback? onPressed,
     required Color foreground,
     double iconSize = 20,
+    bool busy = false,
   }) {
     return Tooltip(
       message: tooltip,
       child: Material(
-        // Полупрозрачный круг цвета иконки: виден на любом фоне шапки,
-        // в том числе на сером фоне тёмной темы.
-        color: foreground.withValues(alpha: isLight ? 0.1 : 0.14),
+        type: MaterialType.transparency,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onPressed,
+          onTap: busy ? null : onPressed,
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, size: iconSize, color: foreground),
+            child: Center(
+              child: busy
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: foreground,
+                      ),
+                    )
+                  : Icon(icon, size: iconSize, color: foreground),
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// Верхняя строка шапки: «Назад», заголовок с линией и «Обновить».
+  Widget _buildHeaderRow(Color fg) {
+    return SizedBox(
+      height: 64,
+      child: Row(
+        children: [
+          _heroButton(
+            icon: Icons.arrow_back_ios_new_rounded,
+            iconSize: 18,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: () => Navigator.of(context).maybePop(),
+            foreground: fg,
+          ),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  S.of(context).profile,
+                  textAlign: TextAlign.center,
+                  // Тот же стиль, что у заголовка своего профиля.
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: fg,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // Линия под заголовком, как на странице своего профиля.
+                Container(
+                  width: 100,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).primaryColorLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _heroButton(
+            icon: Icons.refresh_rounded,
+            tooltip: MaterialLocalizations.of(
+              context,
+            ).refreshIndicatorSemanticLabel,
+            onPressed: () => _load(forceRefresh: true),
+            foreground: fg,
+            busy: _isRefreshing || _isLoading,
+          ),
+        ],
       ),
     );
   }
@@ -199,56 +278,7 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
       padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top, 8, 64),
       child: Column(
         children: [
-          SizedBox(
-            height: 64,
-            child: Row(
-              children: [
-                _heroButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  iconSize: 18,
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  isLight: colors.isLight,
-                  foreground: fg,
-                ),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        S.of(context).profile,
-                        textAlign: TextAlign.center,
-                        // Тот же стиль, что у заголовка своего профиля.
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: fg,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      // Линия под заголовком, как на странице своего профиля.
-                      Container(
-                        width: 100,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).primaryColorLight,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _heroButton(
-                  icon: Icons.refresh_rounded,
-                  tooltip: MaterialLocalizations.of(
-                    context,
-                  ).refreshIndicatorSemanticLabel,
-                  onPressed: () => _load(forceRefresh: true),
-                  isLight: colors.isLight,
-                  foreground: fg,
-                ),
-              ],
-            ),
-          ),
+          _buildHeaderRow(fg),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(3),
@@ -513,33 +543,53 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
   Widget build(BuildContext context) {
     final p = _RemotePalette.of(context);
 
-    if (_isLoading || _error != null) {
-      return Scaffold(
-        backgroundColor: p.background,
-        appBar: AppBar(
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          backgroundColor: Colors.transparent,
-          title: Text(_profile?.name ?? S.of(context).profile),
-          actions: [
-            IconButton(
-              onPressed: () => _load(forceRefresh: true),
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-          ],
-        ),
-        body: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(_error!, textAlign: TextAlign.center),
+    final heroColors = _heroColors(p);
+
+    // Первая загрузка или ошибка: та же шапка в новом стиле, без старого AppBar.
+    if (_profile == null) {
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: heroColors.isLight
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: p.background,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: heroColors.background,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(36),
+                  ),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  8,
+                  MediaQuery.paddingOf(context).top,
+                  8,
+                  16,
+                ),
+                child: _buildHeaderRow(heroColors.foreground),
+              ),
+              Expanded(
+                child: Center(
+                  child: _error == null
+                      ? const CircularProgressIndicator()
+                      : Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: _ui(14, FontWeight.w600, p.muted),
+                          ),
+                        ),
                 ),
               ),
+            ],
+          ),
+        ),
       );
     }
-
-    final heroColors = _heroColors(p);
     // Полоски прогресса окрашены в цвет профиля; светлый цвет плохо виден
     // на бежевом фоне, поэтому для него берётся синий.
     final accent = heroColors.isLight
@@ -554,40 +604,49 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
         backgroundColor: p.background,
         body: RefreshIndicator(
           onRefresh: () => _load(forceRefresh: true),
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              _buildHero(p),
-              // Карточка со счётчиками наполовину заходит на шапку.
-              Transform.translate(
-                offset: const Offset(0, -40),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildStatsCard(p),
-                      const SizedBox(height: 24),
-                      _sectionLabel(S.of(context).friends, p),
-                      const SizedBox(height: 10),
-                      _buildFriends(p),
-                      const SizedBox(height: 24),
-                      _sectionLabel(S.of(context).visibleShared, p),
-                      const SizedBox(height: 10),
-                      if (_tasks.isEmpty)
-                        _emptyBox(
-                          Icons.checklist_rtl_rounded,
-                          S.of(context).noShared,
-                          p,
-                        )
-                      else
-                        for (final task in _tasks)
-                          _buildTaskTile(task, p, accent),
-                    ],
+          // Без оттягивания за край: иначе над шапкой открывается пустой фон.
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(
+              context,
+            ).copyWith(overscroll: false),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              padding: EdgeInsets.zero,
+              children: [
+                _buildHero(p),
+                // Карточка со счётчиками наполовину заходит на шапку.
+                Transform.translate(
+                  offset: const Offset(0, -40),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildStatsCard(p),
+                        const SizedBox(height: 24),
+                        _sectionLabel(S.of(context).friends, p),
+                        const SizedBox(height: 10),
+                        _buildFriends(p),
+                        const SizedBox(height: 24),
+                        _sectionLabel(S.of(context).visibleShared, p),
+                        const SizedBox(height: 10),
+                        if (_tasks.isEmpty)
+                          _emptyBox(
+                            Icons.checklist_rtl_rounded,
+                            S.of(context).noShared,
+                            p,
+                          )
+                        else
+                          for (final task in _tasks)
+                            _buildTaskTile(task, p, accent),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

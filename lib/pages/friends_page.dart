@@ -8,6 +8,7 @@ import '../generated/l10n.dart';
 import '../services/image_utils.dart';
 import '../services/profile_service.dart';
 import '../services/remote_backend_service.dart';
+import '../widgets/back_arrow_button.dart';
 import 'remote_profile_page.dart';
 
 class FriendsPage extends StatefulWidget {
@@ -461,6 +462,7 @@ class _FriendsPageState extends State<FriendsPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
+        leading: BackArrowButton.ifCanPop(context),
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -875,6 +877,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: BackArrowButton.ifCanPop(context),
         title: Text(S.of(context).addFriends),
         actions: [
           IconButton(

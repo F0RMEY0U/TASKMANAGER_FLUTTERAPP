@@ -953,9 +953,9 @@ class _CreateEventPageState extends State<CreateEventPage> {
             child: Row(
               children: [
                 Tooltip(
-                  message: MaterialLocalizations.of(context).closeButtonTooltip,
+                  message: MaterialLocalizations.of(context).backButtonTooltip,
                   child: Material(
-                    color: Colors.white.withValues(alpha: 0.14),
+                    type: MaterialType.transparency,
                     shape: const CircleBorder(),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
@@ -963,7 +963,11 @@ class _CreateEventPageState extends State<CreateEventPage> {
                       child: const SizedBox(
                         width: 44,
                         height: 44,
-                        child: Icon(Icons.close_rounded, color: Colors.white),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),

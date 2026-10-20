@@ -659,18 +659,25 @@ class _ProfilePageState extends State<ProfilePage> {
         top: false,
         child: NotificationListener<ScrollNotification>(
           onNotification: _handleScroll,
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 120),
-            children: [
-              _buildProfileHero(),
-              Transform.translate(
-                offset: const Offset(0, -40),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _buildAnalyticsSection(),
+          // Без оттягивания за край: иначе над шапкой открывается пустой фон.
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(
+              context,
+            ).copyWith(overscroll: false),
+            child: ListView(
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 120),
+              children: [
+                _buildProfileHero(),
+                Transform.translate(
+                  offset: const Offset(0, -40),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildAnalyticsSection(),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -733,10 +740,6 @@ class _ProfilePageState extends State<ProfilePage> {
                     decoration: BoxDecoration(
                       color: _PT.accent,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: heroColors.background,
-                        width: 2,
-                      ),
                       boxShadow: [
                         BoxShadow(
                           color: _PT.accent.withValues(alpha: 0.35),
