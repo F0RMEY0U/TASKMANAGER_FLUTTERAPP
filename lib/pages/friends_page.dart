@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
@@ -686,15 +687,21 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
   final TextEditingController _searchController = TextEditingController();
 
   RemoteProfile? _currentProfile;
-  List<RemoteProfile> _profiles = const <RemoteProfile>[];
+  List<RemoteProfile> _searchResults = const <RemoteProfile>[];
+  String _searchedQuery = '';
   Set<String> _friendIds = <String>{};
   Set<String> _incomingIds = <String>{};
   Set<String> _outgoingIds = <String>{};
   bool _isLoading = true;
   bool _isSending = false;
   String? _error;
+  Timer? _searchDebounce;
 
   String get _query => _searchController.text.trim().toLowerCase();
+
+  /// Ответ на текущий текст поиска ещё не пришёл.
+  bool get _isSearching =>
+      _currentProfile != null && _query.isNotEmpty && _searchedQuery != _query;
 
   @override
   void initState() {
@@ -705,6 +712,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.removeListener(_handleSearchChanged);
     _searchController.dispose();
     super.dispose();
@@ -712,6 +720,37 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
 
   void _handleSearchChanged() {
     setState(() {});
+    // Сервер ищет только по точному имени или id, поэтому запрос уходит,
+    // когда пользователь перестал печатать.
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), _search);
+  }
+
+  Future<void> _search() async {
+    final query = _query;
+    if (query.isEmpty || _currentProfile == null) {
+      return;
+    }
+
+    try {
+      final results = await _service.searchProfiles(query);
+      if (!mounted || query != _query) {
+        return;
+      }
+      setState(() {
+        _searchResults = results;
+        _searchedQuery = query;
+      });
+    } catch (error) {
+      if (!mounted || query != _query) {
+        return;
+      }
+      setState(() {
+        _searchResults = const <RemoteProfile>[];
+        _searchedQuery = query;
+      });
+      _showMessage('$error', isError: true);
+    }
   }
 
   Future<void> _loadData({bool forceRefresh = false}) async {
@@ -730,7 +769,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
         }
         setState(() {
           _currentProfile = null;
-          _profiles = const <RemoteProfile>[];
+          _searchResults = const <RemoteProfile>[];
           _friendIds = <String>{};
           _incomingIds = <String>{};
           _outgoingIds = <String>{};
@@ -739,7 +778,6 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
         return;
       }
 
-      final profiles = await _service.fetchProfiles(forceRefresh: forceRefresh);
       final friends = await _service.fetchFriends(
         currentProfile.id,
         forceRefresh: forceRefresh,
@@ -757,12 +795,13 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
 
       setState(() {
         _currentProfile = currentProfile;
-        _profiles = profiles;
         _friendIds = friends.map((friend) => friend.id).toSet();
         _incomingIds = incoming.map((request) => request.profile.id).toSet();
         _outgoingIds = outgoing.map((request) => request.profile.id).toSet();
         _isLoading = false;
+        _searchedQuery = '';
       });
+      unawaited(_search());
     } catch (error) {
       if (!mounted) {
         return;
@@ -778,11 +817,11 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
     final query = _query;
     final currentProfile = _currentProfile;
 
-    if (query.isEmpty) {
+    if (query.isEmpty || query != _searchedQuery) {
       return const <RemoteProfile>[];
     }
 
-    final profiles = _profiles.where((profile) {
+    final profiles = _searchResults.where((profile) {
       if (currentProfile != null && profile.id == currentProfile.id) {
         return false;
       }
@@ -922,7 +961,7 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: _isLoading
+            child: _isLoading || _isSearching
                 ? const Center(child: CircularProgressIndicator())
                 : _currentProfile == null
                 ? Center(

@@ -27,6 +27,7 @@ import 'services/account_sync_service.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/local_image_cleanup_service.dart';
 import 'services/profile_service.dart';
+import 'services/realtime_service.dart';
 import 'services/remote_backend_service.dart';
 import 'services/shared_task_notification_service.dart';
 import 'theme/app_themes.dart';
@@ -340,6 +341,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   StreamSubscription<bool>? _taskSyncSubscription;
   StreamSubscription<bool>? _eventSyncSubscription;
+  StreamSubscription<int?>? _realtimeAccountSubscription;
+  StreamSubscription<void>? _mergedStateSubscription;
   Timer? _accountSyncRetryTimer;
 
   final List<Widget> _pages = [
@@ -367,6 +370,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       unawaited(_syncAccountState(markLocalDirty: true));
     });
     ProfileService.revision.addListener(_handleProfileRevision);
+    // Другое устройство сохранило личные данные: подтягиваем их сразу.
+    _realtimeAccountSubscription = RealtimeService.instance.accountChanges
+        .listen((version) {
+          if (!mounted) {
+            return;
+          }
+          unawaited(
+            AccountSyncService.instance
+                .pullRemoteChanges(context, version: version)
+                .catchError((_) {}),
+          );
+        });
+    // После слияния с чужими изменениями результат применяется здесь.
+    _mergedStateSubscription = AccountSyncService.instance.remoteStateChanges
+        .listen((_) {
+          if (!mounted) {
+            return;
+          }
+          unawaited(
+            AccountSyncService.instance
+                .restoreFromServer(context)
+                .catchError((_) {}),
+          );
+        });
     _accountSyncRetryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!mounted) {
         return;
@@ -379,6 +406,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
       unawaited(_syncSharedTaskNotifications());
       unawaited(_syncAccountState());
+      unawaited(RealtimeService.instance.start());
     });
   }
 
@@ -388,15 +416,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _remoteService.revision.removeListener(_handleRemoteRevision);
     _taskSyncSubscription?.cancel();
     _eventSyncSubscription?.cancel();
+    _realtimeAccountSubscription?.cancel();
+    _mergedStateSubscription?.cancel();
     _accountSyncRetryTimer?.cancel();
     ProfileService.revision.removeListener(_handleProfileRevision);
+    unawaited(RealtimeService.instance.stop());
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      unawaited(_syncAccountState());
+    if (!mounted) {
+      return;
+    }
+    switch (state) {
+      case AppLifecycleState.resumed:
+        unawaited(_syncAccountState());
+        unawaited(RealtimeService.instance.start());
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        // В фоне соединение всё равно оборвёт система; освобождаем его сами.
+        unawaited(RealtimeService.instance.stop());
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+        break;
     }
   }
 
@@ -405,6 +448,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     unawaited(_syncSharedTaskNotifications());
+    // Профиль мог смениться: поток событий переподключится к новому.
+    unawaited(RealtimeService.instance.start());
   }
 
   void _handleProfileRevision() {

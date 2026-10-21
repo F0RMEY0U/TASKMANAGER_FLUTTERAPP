@@ -78,7 +78,6 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         return;
       }
 
-      final profiles = await _service.fetchProfiles(forceRefresh: forceRefresh);
       final friends = await _service.fetchFriends(
         currentProfile.id,
         forceRefresh: forceRefresh,
@@ -88,6 +87,12 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         forceRefresh: forceRefresh,
       );
       tasks.sort((a, b) => a.date.compareTo(b.date));
+      final profilesById = await _service.resolveProfiles(
+        currentProfile: currentProfile,
+        friends: friends,
+        tasks: tasks,
+        forceRefresh: forceRefresh,
+      );
 
       if (!mounted) {
         return;
@@ -97,7 +102,7 @@ class _SharedTasksPageState extends State<SharedTasksPage> {
         _currentProfile = currentProfile;
         _friends = friends;
         _tasks = tasks;
-        _profilesById = {for (final profile in profiles) profile.id: profile};
+        _profilesById = profilesById;
         _isLoading = false;
       });
 

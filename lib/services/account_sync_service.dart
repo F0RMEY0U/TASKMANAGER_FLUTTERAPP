@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,10 +11,12 @@ import '../classes/events/eventmanager.dart';
 import '../classes/notif_strings.dart';
 import '../classes/task.dart';
 import '../classes/tasks/taskmanager.dart';
+import 'account_state_merger.dart';
 import 'firebase_auth_service.dart';
 import 'image_utils.dart';
 import 'local_image_cleanup_service.dart';
 import 'profile_service.dart';
+import 'realtime_service.dart';
 import 'remote_backend_service.dart';
 
 class AccountSyncService {
@@ -24,10 +28,20 @@ class AccountSyncService {
   final RemoteBackendService _remote = RemoteBackendService.instance;
   static const String _firebaseProfileNamePrefix = 'firebase_profile_name_';
   static const String _pendingSyncPrefix = 'account_pending_sync_';
+  static const String _syncedVersionPrefix = 'account_synced_version_';
+  static const String _syncedBasePrefix = 'account_synced_base_';
+  static const int _maxMergeAttempts = 3;
   bool _isApplyingRemoteState = false;
   bool _isPushing = false;
   bool _pushQueued = false;
   int _localRevision = 0;
+  final StreamController<void> _remoteStateChanges =
+      StreamController<void>.broadcast();
+
+  /// На сервере лежат данные, которые нужно применить на этом устройстве
+  /// (после слияния с изменениями другого устройства). Применение требует
+  /// BuildContext, поэтому его выполняет главный экран.
+  Stream<void> get remoteStateChanges => _remoteStateChanges.stream;
 
   Future<void> registerAccount(
     BuildContext context, {
@@ -48,7 +62,6 @@ class AccountSyncService {
     var profile = await _exchangeFirebaseUser(
       preferredName: name,
       userNameFallback: name,
-      userEmailFallback: email,
       avatarBase64: avatarBase64,
       backgroundColorValue: localProfile.backgroundColorValue,
       tasks: snapshot.tasks,
@@ -75,7 +88,6 @@ class AccountSyncService {
     var profile = await _exchangeFirebaseUser(
       preferredName: preferredName,
       userNameFallback: '',
-      userEmailFallback: email,
       tasks: snapshot.tasks,
       events: snapshot.events,
     );
@@ -96,7 +108,6 @@ class AccountSyncService {
     var profile = await _exchangeFirebaseUser(
       preferredName: preferredName,
       userNameFallback: 'User',
-      userEmailFallback: '',
       preserveExistingName: preferredName == null,
       tasks: snapshot.tasks,
       events: snapshot.events,
@@ -120,7 +131,6 @@ class AccountSyncService {
     var profile = await _exchangeFirebaseUser(
       preferredName: preferredName,
       userNameFallback: 'User',
-      userEmailFallback: '',
       preserveExistingName: preferredName == null,
     );
     profile = await _applyPreferredProfileName(profile, preferredName);
@@ -134,6 +144,9 @@ class AccountSyncService {
   Future<void> signOut({bool clearLocalState = true}) async {
     await _rememberCurrentFirebaseProfileName();
     await _clearPendingLocalState();
+    await _forgetSyncedState();
+    await RealtimeService.instance.stop();
+    await _remote.revokeLocalSessions();
     await _firebaseAuth.signOut();
     await _remote.clearLocalAuthState();
 
@@ -147,9 +160,12 @@ class AccountSyncService {
     }
   }
 
+  /// Загружает личные данные с сервера и заменяет ими локальные. С
+  /// [onlyIfChanged] ничего не скачивается, если версия на сервере та же.
   Future<void> restoreFromServer(
     BuildContext context, {
     RemoteProfile? remoteProfile,
+    bool onlyIfChanged = false,
   }) async {
     final profile = remoteProfile ?? await _remote.loadCurrentProfile();
     if (profile == null) {
@@ -160,7 +176,19 @@ class AccountSyncService {
       await pushLocalState();
     }
 
-    final state = await _remote.fetchAccountState(forceRefresh: true);
+    final state = await _remote.fetchAccountState(
+      knownVersion: onlyIfChanged ? await _loadSyncedVersion() : null,
+    );
+    if (state == null) {
+      return;
+    }
+    // Разбор ниже меняет элементы на месте, поэтому серверный вид
+    // фиксируется до него.
+    final remoteSnapshot = AccountSnapshot(
+      tasks: state.tasks.map(Map<String, dynamic>.from).toList(),
+      events: state.events.map(Map<String, dynamic>.from).toList(),
+    );
+
     _isApplyingRemoteState = true;
     try {
       await _applyRemoteProfile(profile, fallbackBackgroundColor: 0xFFE9E1F6);
@@ -173,10 +201,32 @@ class AccountSyncService {
 
       await TaskManager().replaceAllTasks(context, tasks);
       await EventManager().replaceAllEvents(events, strings: strings);
+      await _rememberSyncedState(
+        version: state.version,
+        local: await _buildStateSnapshot(),
+        remote: remoteSnapshot,
+      );
       unawaited(LocalImageCleanupService.cleanupOrphanedImages());
     } finally {
       _isApplyingRemoteState = false;
     }
+  }
+
+  /// Другое устройство сохранило данные: здешние несохранённые правки
+  /// сливаются с ними при отправке, иначе свежая версия просто загружается.
+  Future<void> pullRemoteChanges(BuildContext context, {int? version}) async {
+    final knownVersion = await _loadSyncedVersion();
+    if (version != null && knownVersion != null && version <= knownVersion) {
+      return;
+    }
+    if (await _hasPendingLocalState()) {
+      await pushLocalState();
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
+    await restoreFromServer(context, onlyIfChanged: true);
   }
 
   Future<void> syncLocalState({bool markLocalDirty = false}) async {
@@ -224,17 +274,24 @@ class AccountSyncService {
           ? localProfile.avatarBase64
           : await ImageUtils.encodeFileToBase64(localProfile.avatarPath);
 
-      await _remote.updateProfileAppearance(
-        userId: remoteProfile.id,
-        avatarBase64: avatarBase64,
-        backgroundColorValue: localProfile.backgroundColorValue,
-      );
+      // Аватар до 1 МБ уходит на сервер только тогда, когда он изменился.
+      final avatarChanged =
+          avatarBase64 != null &&
+          avatarBase64.trim().isNotEmpty &&
+          md5.convert(utf8.encode(avatarBase64.trim())).toString() !=
+              remoteProfile.avatarHash;
+      final colorChanged =
+          localProfile.backgroundColorValue !=
+          remoteProfile.backgroundColorValue;
+      if (avatarChanged || colorChanged) {
+        await _remote.updateProfileAppearance(
+          userId: remoteProfile.id,
+          avatarBase64: avatarChanged ? avatarBase64 : null,
+          backgroundColorValue: localProfile.backgroundColorValue,
+        );
+      }
 
-      final snapshot = await _buildStateSnapshot();
-      await _remote.saveAccountState(
-        tasks: snapshot.tasks,
-        events: snapshot.events,
-      );
+      await _saveSnapshot(await _buildStateSnapshot());
       if (pushRevision == _localRevision && !_pushQueued) {
         await _clearPendingLocalState();
       }
@@ -245,6 +302,130 @@ class AccountSyncService {
         unawaited(pushLocalState().catchError((_) {}));
       }
     }
+  }
+
+  /// Сохраняет снимок с проверкой версии. Если другое устройство успело
+  /// сохранить своё, изменения сливаются, а результат при необходимости
+  /// применяется на этом устройстве.
+  Future<void> _saveSnapshot(AccountSnapshot snapshot) async {
+    try {
+      final version = await _remote.saveAccountState(
+        tasks: snapshot.tasks,
+        events: snapshot.events,
+        baseVersion: await _loadSyncedVersion(),
+      );
+      await _rememberSyncedState(
+        version: version,
+        local: snapshot,
+        remote: snapshot,
+      );
+      return;
+    } on AccountStateConflictException {
+      // Ниже: слияние со свежей версией сервера.
+    }
+
+    for (var attempt = 0; attempt < _maxMergeAttempts; attempt++) {
+      final remote = await _remote.fetchAccountState();
+      if (remote == null) {
+        continue;
+      }
+      final merged = AccountStateMerger.merge(
+        local: snapshot,
+        remote: AccountSnapshot(tasks: remote.tasks, events: remote.events),
+        base: await _loadSyncedBase(),
+      );
+      try {
+        final version = await _remote.saveAccountState(
+          tasks: merged.tasks,
+          events: merged.events,
+          baseVersion: remote.version,
+        );
+        await _rememberSyncedState(
+          version: version,
+          local: merged,
+          remote: merged,
+        );
+        final changedHere =
+            !AccountStateMerger.sameItems(merged.tasks, snapshot.tasks) ||
+            !AccountStateMerger.sameItems(merged.events, snapshot.events);
+        if (changedHere) {
+          _remoteStateChanges.add(null);
+        }
+        return;
+      } on AccountStateConflictException {
+        continue;
+      }
+    }
+    throw const AccountStateConflictException(null);
+  }
+
+  Future<String?> _syncScope() async {
+    final firebaseUid = _firebaseAuth.currentUser?.uid.trim();
+    if (firebaseUid != null && firebaseUid.isNotEmpty) {
+      return 'firebase_$firebaseUid';
+    }
+
+    final remoteUserId = (await _remote.loadCurrentUserId())?.trim();
+    if (remoteUserId == null || remoteUserId.isEmpty) {
+      return null;
+    }
+
+    return 'remote_$remoteUserId';
+  }
+
+  Future<int?> _loadSyncedVersion() async {
+    final scope = await _syncScope();
+    if (scope == null) {
+      return null;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt('$_syncedVersionPrefix$scope');
+  }
+
+  Future<AccountStateBase> _loadSyncedBase() async {
+    final scope = await _syncScope();
+    if (scope == null) {
+      return const AccountStateBase();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_syncedBasePrefix$scope');
+    if (raw == null || raw.isEmpty) {
+      return const AccountStateBase();
+    }
+    try {
+      return AccountStateBase.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return const AccountStateBase();
+    }
+  }
+
+  Future<void> _rememberSyncedState({
+    required int? version,
+    required AccountSnapshot local,
+    required AccountSnapshot remote,
+  }) async {
+    final scope = await _syncScope();
+    if (scope == null) {
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    if (version != null) {
+      await prefs.setInt('$_syncedVersionPrefix$scope', version);
+    }
+    await prefs.setString(
+      '$_syncedBasePrefix$scope',
+      jsonEncode(AccountStateBase.of(local: local, remote: remote).toJson()),
+    );
+  }
+
+  Future<void> _forgetSyncedState() async {
+    final scope = await _syncScope();
+    if (scope == null) {
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('$_syncedVersionPrefix$scope');
+    await prefs.remove('$_syncedBasePrefix$scope');
   }
 
   Future<void> _markPendingLocalState() async {
@@ -283,17 +464,8 @@ class AccountSyncService {
   }
 
   Future<String?> _pendingSyncKey() async {
-    final firebaseUid = _firebaseAuth.currentUser?.uid.trim();
-    if (firebaseUid != null && firebaseUid.isNotEmpty) {
-      return '${_pendingSyncPrefix}firebase_$firebaseUid';
-    }
-
-    final remoteUserId = (await _remote.loadCurrentUserId())?.trim();
-    if (remoteUserId == null || remoteUserId.isEmpty) {
-      return null;
-    }
-
-    return '${_pendingSyncPrefix}remote_$remoteUserId';
+    final scope = await _syncScope();
+    return scope == null ? null : '$_pendingSyncPrefix$scope';
   }
 
   Future<void> _applyRemoteProfile(
@@ -321,7 +493,6 @@ class AccountSyncService {
   Future<RemoteProfile> _exchangeFirebaseUser({
     String? preferredName,
     required String userNameFallback,
-    required String userEmailFallback,
     bool preserveExistingName = false,
     String? avatarBase64,
     int? backgroundColorValue,
@@ -345,10 +516,10 @@ class AccountSyncService {
       throw Exception('Account name is missing.');
     }
 
+    // Email сервер берёт только из проверенного токена Firebase.
     return _remote.exchangeFirebaseSession(
       idToken: idToken,
       name: resolvedName,
-      email: (firebaseUser.email ?? userEmailFallback).trim(),
       preserveExistingName: preserveExistingName,
       avatarBase64: avatarBase64,
       backgroundColorValue: backgroundColorValue,
@@ -461,10 +632,7 @@ class AccountSyncService {
     );
   }
 
-  Future<
-    ({List<Map<String, dynamic>> tasks, List<Map<String, dynamic>> events})
-  >
-  _buildStateSnapshot() async {
+  Future<AccountSnapshot> _buildStateSnapshot() async {
     final encodedImages = <String, Future<String?>>{};
 
     Future<String?> encodeImageOnce(String? path) {
@@ -491,7 +659,7 @@ class AccountSyncService {
       events.add(await _serializeEvent(event, encodeImageOnce));
     }
 
-    return (tasks: tasks, events: events);
+    return AccountSnapshot(tasks: tasks, events: events);
   }
 
   Future<Map<String, dynamic>> _serializeTask(

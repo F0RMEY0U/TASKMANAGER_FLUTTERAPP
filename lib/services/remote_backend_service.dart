@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -12,6 +14,7 @@ class RemoteProfile {
     required this.name,
     this.friendIds = const <String>[],
     this.avatarBase64,
+    this.avatarHash,
     this.backgroundColorValue,
   });
 
@@ -19,6 +22,10 @@ class RemoteProfile {
   final String name;
   final List<String> friendIds;
   final String? avatarBase64;
+
+  /// Хэш аватара: по нему картинка берётся из локального кэша, а не
+  /// скачивается заново вместе с каждым списком профилей.
+  final String? avatarHash;
   final int? backgroundColorValue;
 
   factory RemoteProfile.fromJson(Map<String, dynamic> json) {
@@ -31,7 +38,19 @@ class RemoteProfile {
               .toList() ??
           const <String>[],
       avatarBase64: json['avatarBase64'] as String?,
+      avatarHash: json['avatarHash'] as String?,
       backgroundColorValue: json['backgroundColorValue'] as int?,
+    );
+  }
+
+  RemoteProfile withAvatar(String? avatarBase64) {
+    return RemoteProfile(
+      id: id,
+      name: name,
+      friendIds: friendIds,
+      avatarBase64: avatarBase64,
+      avatarHash: avatarHash,
+      backgroundColorValue: backgroundColorValue,
     );
   }
 
@@ -41,6 +60,7 @@ class RemoteProfile {
       'name': name,
       'friendIds': friendIds,
       'avatarBase64': avatarBase64,
+      'avatarHash': avatarHash,
       'backgroundColorValue': backgroundColorValue,
     };
   }
@@ -196,11 +216,15 @@ class RemoteAccountState {
     required this.tasks,
     required this.events,
     required this.updatedAt,
+    this.version,
   });
 
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> events;
   final DateTime updatedAt;
+
+  /// Номер сохранения на сервере; `null`, если сервер ещё старой версии.
+  final int? version;
 
   factory RemoteAccountState.fromJson(Map<String, dynamic> json) {
     List<Map<String, dynamic>> toMapList(dynamic value) {
@@ -218,6 +242,7 @@ class RemoteAccountState {
       tasks: toMapList(json['tasks']),
       events: toMapList(json['events']),
       updatedAt: parsedUpdatedAt.toLocal(),
+      version: (json['version'] as num?)?.toInt(),
     );
   }
 
@@ -226,8 +251,43 @@ class RemoteAccountState {
       'tasks': tasks,
       'events': events,
       'updatedAt': updatedAt.toUtc().toIso8601String(),
+      'version': version,
     };
   }
+}
+
+/// Ошибка API с HTTP-статусом. Текст сообщения такой же, как у прежнего
+/// `Exception(message)`, поэтому экраны показывают ошибки как раньше.
+class RemoteApiException implements Exception {
+  const RemoteApiException(this.statusCode, this.message, {this.body});
+
+  final int statusCode;
+  final String message;
+  final Map<String, dynamic>? body;
+
+  @override
+  String toString() => 'Exception: $message';
+}
+
+/// Сервер отказался сохранять данные: другое устройство успело сохранить
+/// свою версию раньше.
+class AccountStateConflictException implements Exception {
+  const AccountStateConflictException(this.remoteVersion);
+
+  final int? remoteVersion;
+
+  @override
+  String toString() => 'Exception: Account data was changed on another device.';
+}
+
+class _AccessToken {
+  const _AccessToken(this.token, this.expiresAt);
+
+  final String token;
+  final DateTime expiresAt;
+
+  bool get isFresh =>
+      expiresAt.difference(DateTime.now()) > const Duration(minutes: 1);
 }
 
 class RemoteTodoDraft {
@@ -251,10 +311,22 @@ class RemoteBackendService {
     'TASKMANAGER_API_URL',
   );
   static const String _cachePrefix = 'remote_cache_v2_';
+  static const String _avatarCachePrefix = 'remote_avatar_';
   static const Duration _cacheRefreshInterval = Duration(seconds: 30);
+  static const int _profileIdsPerRequest = 100;
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
   final Uuid _uuid = const Uuid();
   HttpClient _client = _createHttpClient();
+
+  /// Короткие токены доступа по профилям. Живут только в памяти: долгий
+  /// токен сессии хранится в настройках и обменивается на новый при старте.
+  final Map<String, _AccessToken> _accessTokens = <String, _AccessToken>{};
+  final Map<String, Future<_AccessToken?>> _refreshesInFlight =
+      <String, Future<_AccessToken?>>{};
+
+  /// Пока сервер старой версии не умеет выдавать JWT, запросы идут с долгим
+  /// токеном сессии, как раньше.
+  DateTime? _refreshUnsupportedUntil;
 
   static HttpClient _createHttpClient() {
     final client = HttpClient();
@@ -273,8 +345,9 @@ class RemoteBackendService {
   String _cacheDataKey(String key) => '$_cachePrefix${key}_data';
   String _cacheCheckedAtKey(String key) => '$_cachePrefix${key}_checked_at';
 
-  String _profilesCacheKey() => 'profiles';
   String _profileCacheKey(String userId) => 'profile_$userId';
+  String _profilesByIdsCacheKey(List<String> sortedIds) =>
+      'profiles_${sha1.convert(utf8.encode(sortedIds.join(','))).toString().substring(0, 16)}';
   String _friendsCacheKey(String userId) => 'friends_$userId';
   String _incomingRequestsCacheKey(String userId) =>
       'incoming_requests_$userId';
@@ -312,11 +385,12 @@ class RemoteBackendService {
   }
 
   Future<void> _invalidateRemoteCache() async {
+    await _removePrefsWhere((key) => key.startsWith(_cachePrefix));
+  }
+
+  Future<void> _removePrefsWhere(bool Function(String key) test) async {
     final prefs = await SharedPreferences.getInstance();
-    final keys = prefs
-        .getKeys()
-        .where((key) => key.startsWith(_cachePrefix))
-        .toList();
+    final keys = prefs.getKeys().where(test).toList();
 
     for (final key in keys) {
       await prefs.remove(key);
@@ -324,15 +398,9 @@ class RemoteBackendService {
   }
 
   Future<void> clearObsoleteAccountStateCache() async {
-    final prefs = await SharedPreferences.getInstance();
-    final obsoleteKeys = prefs
-        .getKeys()
-        .where((key) => key.startsWith('${_cachePrefix}account_state_'))
-        .toList();
-
-    for (final key in obsoleteKeys) {
-      await prefs.remove(key);
-    }
+    await _removePrefsWhere(
+      (key) => key.startsWith('${_cachePrefix}account_state_'),
+    );
   }
 
   Future<T> _loadCachedCollection<T>({
@@ -407,8 +475,11 @@ class RemoteBackendService {
   }
 
   List<RemoteProfile> _decodeProfiles(String raw) {
-    final decoded = jsonDecode(raw) as List<dynamic>;
-    return decoded
+    return _profilesFromJson(jsonDecode(raw));
+  }
+
+  List<RemoteProfile> _profilesFromJson(dynamic value) {
+    return (value as List<dynamic>? ?? const <dynamic>[])
         .map(
           (item) => RemoteProfile.fromJson(
             Map<String, dynamic>.from(item as Map<dynamic, dynamic>),
@@ -530,6 +601,88 @@ class RemoteBackendService {
     await _saveSessionTokens(tokens);
   }
 
+  /// Сохраняет токены из ответа входа или регистрации и возвращает профиль.
+  Future<RemoteProfile> _rememberSession(Map<String, dynamic> json) async {
+    final profile = RemoteProfile.fromJson(
+      json['profile'] as Map<String, dynamic>,
+    );
+    final sessionToken =
+        (json['refreshToken'] ?? json['accessToken']) as String? ?? '';
+    if (sessionToken.trim().isEmpty) {
+      throw Exception('Server did not return an access token.');
+    }
+
+    await _saveSessionToken(userId: profile.id, token: sessionToken);
+    _cacheAccessToken(profile.id, json);
+    await _invalidateRemoteCache();
+    return profile;
+  }
+
+  void _cacheAccessToken(String userId, Map<String, dynamic> json) {
+    final token = json['jwt'] as String?;
+    final expiresAt = DateTime.tryParse(json['jwtExpiresAt'] as String? ?? '');
+    if (token != null && token.isNotEmpty && expiresAt != null) {
+      _accessTokens[userId] = _AccessToken(token, expiresAt);
+    }
+  }
+
+  /// Токен для запросов от имени профиля: короткий JWT, который при
+  /// необходимости обновляется по долгому токену сессии.
+  Future<String?> _accessTokenFor(
+    String? userId, {
+    bool forceRefresh = false,
+  }) async {
+    if (userId == null || userId.isEmpty) {
+      return null;
+    }
+
+    final sessionToken = (await _loadSessionTokens())[userId];
+    if (sessionToken == null || sessionToken.trim().isEmpty) {
+      return null;
+    }
+
+    final cached = _accessTokens[userId];
+    if (!forceRefresh && cached != null && cached.isFresh) {
+      return cached.token;
+    }
+
+    final unsupportedUntil = _refreshUnsupportedUntil;
+    if (unsupportedUntil != null && DateTime.now().isBefore(unsupportedUntil)) {
+      return sessionToken;
+    }
+
+    // Параллельные запросы ждут одно общее обновление. Колбэк ничего не
+    // возвращает: удалённое из карты значение — это сам ожидаемый future.
+    final refreshed = await (_refreshesInFlight[userId] ??=
+        _refreshAccessToken(userId, sessionToken).whenComplete(() {
+          _refreshesInFlight.remove(userId);
+        }));
+    return refreshed?.token ?? sessionToken;
+  }
+
+  Future<_AccessToken?> _refreshAccessToken(
+    String userId,
+    String sessionToken,
+  ) async {
+    try {
+      final json = await _send(
+        'POST',
+        '/auth/refresh',
+        bodyJson: {'refreshToken': sessionToken},
+      );
+      _cacheAccessToken(userId, json);
+      return _accessTokens[userId];
+    } on RemoteApiException catch (error) {
+      if (error.statusCode == 404) {
+        _refreshUnsupportedUntil = DateTime.now().add(
+          const Duration(minutes: 10),
+        );
+        return null;
+      }
+      rethrow;
+    }
+  }
+
   Future<Set<String>> loadManagedProfileIds() async {
     final tokens = await _loadSessionTokens();
     return tokens.keys.toSet();
@@ -545,7 +698,7 @@ class RemoteBackendService {
     if (userId == null || userId.isEmpty) {
       return false;
     }
-    final token = await _loadCurrentAccessToken();
+    final token = await _loadCurrentSessionToken();
     return token != null && token.trim().isNotEmpty;
   }
 
@@ -554,7 +707,7 @@ class RemoteBackendService {
     return prefs.getString(_currentUserKey);
   }
 
-  Future<String?> _loadCurrentAccessToken() async {
+  Future<String?> _loadCurrentSessionToken() async {
     final currentUserId = await loadCurrentUserId();
     if (currentUserId == null || currentUserId.isEmpty) {
       return null;
@@ -581,8 +734,24 @@ class RemoteBackendService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_currentUserKey);
     await prefs.remove(_sessionTokensKey);
+    _accessTokens.clear();
     await _invalidateRemoteCache();
+    await _removePrefsWhere((key) => key.startsWith(_avatarCachePrefix));
     _markChanged();
+  }
+
+  /// Отзывает на сервере сессии этого устройства (перед выходом из аккаунта).
+  Future<void> revokeLocalSessions() async {
+    final tokens = await _loadSessionTokens();
+    for (final token in tokens.values) {
+      try {
+        await _send(
+          'POST',
+          '/auth/logout',
+          accessToken: token,
+        ).timeout(const Duration(seconds: 5));
+      } catch (_) {}
+    }
   }
 
   Future<void> ping() async {
@@ -595,7 +764,7 @@ class RemoteBackendService {
       return null;
     }
 
-    final token = await _loadCurrentAccessToken();
+    final token = await _loadCurrentSessionToken();
     if (token == null || token.isEmpty) {
       return null;
     }
@@ -621,16 +790,7 @@ class RemoteBackendService {
           'backgroundColorValue': backgroundColorValue,
       },
     );
-    final profile = RemoteProfile.fromJson(
-      json['profile'] as Map<String, dynamic>,
-    );
-    final accessToken = json['accessToken'] as String? ?? '';
-    if (accessToken.trim().isEmpty) {
-      throw Exception('Server did not return an access token.');
-    }
-
-    await _saveSessionToken(userId: profile.id, token: accessToken);
-    await _invalidateRemoteCache();
+    final profile = await _rememberSession(json);
 
     if (makeCurrent) {
       await saveCurrentUserId(profile.id);
@@ -644,24 +804,24 @@ class RemoteBackendService {
   Future<RemoteProfile> exchangeFirebaseSession({
     required String idToken,
     required String name,
-    String? email,
     bool preserveExistingName = false,
     String? avatarBase64,
     int? backgroundColorValue,
     List<Map<String, dynamic>> tasks = const <Map<String, dynamic>>[],
     List<Map<String, dynamic>> events = const <Map<String, dynamic>>[],
   }) async {
-    final existingAccessToken = await _loadCurrentAccessToken();
+    // Текущий токен сессии позволяет серверу привязать профиль этого
+    // устройства к аккаунту Firebase и не заводить новую сессию.
+    final existingSessionToken = await _loadCurrentSessionToken();
     final json = await _request(
       'POST',
       '/auth/firebase/exchange',
-      optionalAccessToken: existingAccessToken,
+      optionalAccessToken: existingSessionToken,
       bodyJson: {
         'idToken': idToken,
         'deviceId': await _loadOrCreateInstallationId(),
         'name': name.trim(),
         if (preserveExistingName) 'preserveExistingName': true,
-        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
         if (avatarBase64 != null && avatarBase64.trim().isNotEmpty)
           'avatarBase64': avatarBase64.trim(),
         if (backgroundColorValue != null)
@@ -670,16 +830,7 @@ class RemoteBackendService {
         'events': events,
       },
     );
-    final profile = RemoteProfile.fromJson(
-      json['profile'] as Map<String, dynamic>,
-    );
-    final accessToken = json['accessToken'] as String? ?? '';
-    if (accessToken.trim().isEmpty) {
-      throw Exception('Server did not return an access token.');
-    }
-
-    await _saveSessionToken(userId: profile.id, token: accessToken);
-    await _invalidateRemoteCache();
+    final profile = await _rememberSession(json);
     await saveCurrentUserId(profile.id);
     return profile;
   }
@@ -709,16 +860,7 @@ class RemoteBackendService {
         'events': events,
       },
     );
-    final profile = RemoteProfile.fromJson(
-      json['profile'] as Map<String, dynamic>,
-    );
-    final accessToken = json['accessToken'] as String? ?? '';
-    if (accessToken.trim().isEmpty) {
-      throw Exception('Server did not return an access token.');
-    }
-
-    await _saveSessionToken(userId: profile.id, token: accessToken);
-    await _invalidateRemoteCache();
+    final profile = await _rememberSession(json);
     await saveCurrentUserId(profile.id);
     return profile;
   }
@@ -736,32 +878,97 @@ class RemoteBackendService {
         'deviceId': await _loadOrCreateInstallationId(),
       },
     );
-    final profile = RemoteProfile.fromJson(
-      json['profile'] as Map<String, dynamic>,
-    );
-    final accessToken = json['accessToken'] as String? ?? '';
-    if (accessToken.trim().isEmpty) {
-      throw Exception('Server did not return an access token.');
-    }
-
-    await _saveSessionToken(userId: profile.id, token: accessToken);
-    await _invalidateRemoteCache();
+    final profile = await _rememberSession(json);
     await saveCurrentUserId(profile.id);
     return profile;
   }
 
-  Future<List<RemoteProfile>> fetchProfiles({bool forceRefresh = false}) async {
+  /// Поиск по точному имени или id. Сервер старой версии отдаёт всех
+  /// пользователей, поэтому совпадение дополнительно проверяется здесь.
+  Future<List<RemoteProfile>> searchProfiles(String query) async {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) {
+      return const <RemoteProfile>[];
+    }
+
+    final json = await _request(
+      'GET',
+      '/profiles',
+      requiresAuth: true,
+      queryParameters: {'query': query.trim(), 'avatars': '0'},
+    );
+    final matches = _profilesFromJson(json['profiles'])
+        .where(
+          (profile) =>
+              profile.name.trim().toLowerCase() == normalized ||
+              profile.id.toLowerCase() == normalized,
+        )
+        .toList();
+    return _withAvatars(matches);
+  }
+
+  /// Профили, которые нужны экрану общих задач: текущий, друзья и все
+  /// участники задач. Догружаются только те, кого ещё нет среди друзей.
+  Future<Map<String, RemoteProfile>> resolveProfiles({
+    required RemoteProfile currentProfile,
+    required List<RemoteProfile> friends,
+    required List<RemoteTask> tasks,
+    bool forceRefresh = false,
+  }) async {
+    final known = <String, RemoteProfile>{
+      currentProfile.id: currentProfile,
+      for (final friend in friends) friend.id: friend,
+    };
+    final missing = <String>{
+      for (final task in tasks) ...[
+        task.ownerUserId,
+        ...task.participantIds,
+        for (final todo in task.todos) todo.assignedUserId,
+      ],
+    }..removeWhere((id) => id.isEmpty || known.containsKey(id));
+    if (missing.isEmpty) {
+      return known;
+    }
+
+    final fetched = await fetchProfilesByIds(
+      missing,
+      forceRefresh: forceRefresh,
+    );
+    return {...known, for (final profile in fetched) profile.id: profile};
+  }
+
+  Future<List<RemoteProfile>> fetchProfilesByIds(
+    Set<String> ids, {
+    bool forceRefresh = false,
+  }) async {
+    final sortedIds = ids.toList()..sort();
     return _loadCachedCollection<List<RemoteProfile>>(
-      cacheKey: _profilesCacheKey(),
+      cacheKey: _profilesByIdsCacheKey(sortedIds),
       forceRefresh: forceRefresh,
       parse: _decodeProfiles,
       encode: _encodeProfiles,
       fetchRemote: () async {
-        final json = await _request('GET', '/profiles');
-        final items = json['profiles'] as List<dynamic>? ?? const <dynamic>[];
-        return items
-            .map((item) => RemoteProfile.fromJson(item as Map<String, dynamic>))
-            .toList();
+        final profiles = <RemoteProfile>[];
+        for (
+          var start = 0;
+          start < sortedIds.length;
+          start += _profileIdsPerRequest
+        ) {
+          final end = math.min(start + _profileIdsPerRequest, sortedIds.length);
+          final json = await _request(
+            'GET',
+            '/profiles',
+            requiresAuth: true,
+            queryParameters: {
+              'ids': sortedIds.sublist(start, end).join(','),
+              'avatars': '0',
+            },
+          );
+          profiles.addAll(_profilesFromJson(json['profiles']));
+        }
+        return _withAvatars(
+          profiles.where((profile) => ids.contains(profile.id)).toList(),
+        );
       },
     );
   }
@@ -776,8 +983,15 @@ class RemoteBackendService {
       parse: _decodeProfile,
       encode: _encodeProfile,
       fetchRemote: () async {
-        final json = await _request('GET', '/profiles/$userId');
-        return RemoteProfile.fromJson(json['profile'] as Map<String, dynamic>);
+        final json = await _request(
+          'GET',
+          '/profiles/$userId',
+          queryParameters: {'avatars': '0'},
+        );
+        final profile = RemoteProfile.fromJson(
+          json['profile'] as Map<String, dynamic>,
+        );
+        return (await _withAvatars([profile])).single;
       },
     );
   }
@@ -792,65 +1006,111 @@ class RemoteBackendService {
       parse: _decodeProfiles,
       encode: _encodeProfiles,
       fetchRemote: () async {
-        final json = await _request('GET', '/profiles/$userId/friends');
-        final items = json['friends'] as List<dynamic>? ?? const <dynamic>[];
-        return items
-            .map((item) => RemoteProfile.fromJson(item as Map<String, dynamic>))
-            .toList();
+        final json = await _request(
+          'GET',
+          '/profiles/$userId/friends',
+          queryParameters: {'avatars': '0'},
+        );
+        return _withAvatars(_profilesFromJson(json['friends']));
       },
     );
   }
 
   Future<List<RemoteFriendRequest>> fetchIncomingFriendRequests({
     bool forceRefresh = false,
-  }) async {
-    final currentUserId = await loadCurrentUserId() ?? 'current';
-    return _loadCachedCollection<List<RemoteFriendRequest>>(
-      cacheKey: _incomingRequestsCacheKey(currentUserId),
-      forceRefresh: forceRefresh,
-      parse: _decodeFriendRequests,
-      encode: _encodeFriendRequests,
-      fetchRemote: () async {
-        final json = await _request(
-          'GET',
-          '/friends/requests/incoming',
-          requiresAuth: true,
-        );
-        final items = json['requests'] as List<dynamic>? ?? const <dynamic>[];
-        return items
-            .map(
-              (item) =>
-                  RemoteFriendRequest.fromJson(item as Map<String, dynamic>),
-            )
-            .toList();
-      },
-    );
+  }) {
+    return _fetchFriendRequests('incoming', forceRefresh: forceRefresh);
   }
 
   Future<List<RemoteFriendRequest>> fetchOutgoingFriendRequests({
     bool forceRefresh = false,
+  }) {
+    return _fetchFriendRequests('outgoing', forceRefresh: forceRefresh);
+  }
+
+  Future<List<RemoteFriendRequest>> _fetchFriendRequests(
+    String direction, {
+    required bool forceRefresh,
   }) async {
     final currentUserId = await loadCurrentUserId() ?? 'current';
     return _loadCachedCollection<List<RemoteFriendRequest>>(
-      cacheKey: _outgoingRequestsCacheKey(currentUserId),
+      cacheKey: direction == 'incoming'
+          ? _incomingRequestsCacheKey(currentUserId)
+          : _outgoingRequestsCacheKey(currentUserId),
       forceRefresh: forceRefresh,
       parse: _decodeFriendRequests,
       encode: _encodeFriendRequests,
       fetchRemote: () async {
         final json = await _request(
           'GET',
-          '/friends/requests/outgoing',
+          '/friends/requests/$direction',
           requiresAuth: true,
+          queryParameters: {'avatars': '0'},
         );
-        final items = json['requests'] as List<dynamic>? ?? const <dynamic>[];
-        return items
+        final requests = (json['requests'] as List<dynamic>? ?? const [])
             .map(
               (item) =>
                   RemoteFriendRequest.fromJson(item as Map<String, dynamic>),
             )
             .toList();
+        final profiles = await _withAvatars(
+          requests.map((request) => request.profile).toList(),
+        );
+        return [
+          for (var index = 0; index < requests.length; index++)
+            RemoteFriendRequest(
+              profile: profiles[index],
+              createdAt: requests[index].createdAt,
+            ),
+        ];
       },
     );
+  }
+
+  /// Подставляет аватары из локального кэша; скачиваются только новые или
+  /// изменившиеся картинки.
+  Future<List<RemoteProfile>> _withAvatars(List<RemoteProfile> profiles) {
+    return Future.wait(
+      profiles.map((profile) async {
+        final hash = profile.avatarHash;
+        if (hash == null ||
+            hash.isEmpty ||
+            (profile.avatarBase64?.isNotEmpty ?? false)) {
+          return profile;
+        }
+        return profile.withAvatar(await _loadAvatar(profile.id, hash));
+      }),
+    );
+  }
+
+  Future<String?> _loadAvatar(String profileId, String hash) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cacheKey = '$_avatarCachePrefix$profileId';
+    final cached = prefs.getString(cacheKey);
+    if (cached != null) {
+      try {
+        final decoded = jsonDecode(cached) as Map<String, dynamic>;
+        if (decoded['hash'] == hash) {
+          return decoded['data'] as String?;
+        }
+      } catch (_) {}
+    }
+
+    try {
+      final json = await _request('GET', '/profiles/$profileId/avatar');
+      final data = json['avatarBase64'] as String?;
+      final freshHash = json['avatarHash'] as String?;
+      if (data != null && freshHash != null) {
+        await prefs.setString(
+          cacheKey,
+          jsonEncode({'hash': freshHash, 'data': data}),
+        );
+      }
+      return data;
+    } catch (_) {
+      // Без картинки экран покажет инициал, как для профиля без аватара.
+      return null;
+    }
   }
 
   Future<void> sendFriendRequest({required String friendId}) async {
@@ -910,8 +1170,8 @@ class RemoteBackendService {
       return;
     }
 
-    final accessToken = await _loadCurrentAccessToken();
-    if (accessToken == null || accessToken.trim().isEmpty) {
+    final sessionToken = await _loadCurrentSessionToken();
+    if (sessionToken == null || sessionToken.trim().isEmpty) {
       await clearLocalAuthState();
       return;
     }
@@ -921,6 +1181,7 @@ class RemoteBackendService {
     final prefs = await SharedPreferences.getInstance();
     final tokens = await _loadSessionTokens();
     tokens.remove(currentUserId);
+    _accessTokens.remove(currentUserId);
     if (tokens.isEmpty) {
       await prefs.remove(_sessionTokensKey);
     } else {
@@ -931,31 +1192,57 @@ class RemoteBackendService {
     _markChanged();
   }
 
-  Future<RemoteAccountState> fetchAccountState({
-    bool forceRefresh = false,
-  }) async {
+  /// Личные данные аккаунта. При известной [knownVersion] сервер отвечает
+  /// «не изменилось» без тела, и тогда возвращается `null`.
+  Future<RemoteAccountState?> fetchAccountState({int? knownVersion}) async {
     final json = await _request(
       'GET',
       '/account/state',
       requiresAuth: true,
       streamJsonResponse: true,
+      headers: {
+        if (knownVersion != null)
+          HttpHeaders.ifNoneMatchHeader: '"v$knownVersion"',
+      },
     );
+    if (json[_notModifiedKey] == true) {
+      return null;
+    }
     return RemoteAccountState.fromJson(
       json['state'] as Map<String, dynamic>? ?? const <String, dynamic>{},
     );
   }
 
-  Future<void> saveAccountState({
+  /// Сохраняет личные данные и возвращает новую версию. С [baseVersion]
+  /// сервер не перезапишет более свежие данные другого устройства и бросит
+  /// [AccountStateConflictException].
+  Future<int?> saveAccountState({
     required List<Map<String, dynamic>> tasks,
     required List<Map<String, dynamic>> events,
+    int? baseVersion,
   }) async {
-    await _request(
-      'POST',
-      '/account/state',
-      requiresAuth: true,
-      bodyJson: {'tasks': tasks, 'events': events},
-      discardResponseBody: true,
-    );
+    try {
+      final json = await _request(
+        'POST',
+        '/account/state',
+        requiresAuth: true,
+        bodyJson: {
+          'tasks': tasks,
+          'events': events,
+          if (baseVersion != null) 'baseVersion': baseVersion,
+        },
+      );
+      return _versionOf(json['state']);
+    } on RemoteApiException catch (error) {
+      if (error.statusCode == 409) {
+        throw AccountStateConflictException(_versionOf(error.body?['state']));
+      }
+      rethrow;
+    }
+  }
+
+  int? _versionOf(dynamic state) {
+    return state is Map ? (state['version'] as num?)?.toInt() : null;
   }
 
   Future<List<RemoteTask>> fetchTasks(
@@ -979,6 +1266,85 @@ class RemoteBackendService {
             .toList();
       },
     );
+  }
+
+  /// Событие «задача изменилась»: перечитывается одна задача, а не все
+  /// списки. Задача, которая больше недоступна, убирается из кэша.
+  Future<void> applyRemoteTaskChange(String taskId) async {
+    RemoteTask? task;
+    try {
+      final json = await _request('GET', '/tasks/$taskId', requiresAuth: true);
+      task = RemoteTask.fromJson(json['task'] as Map<String, dynamic>);
+    } on RemoteApiException catch (error) {
+      if (error.statusCode != 404) {
+        rethrow;
+      }
+    }
+    final updated = task;
+    await _updateCachedTasks((tasks) {
+      tasks.removeWhere((item) => item.id == taskId);
+      if (updated != null) {
+        tasks.add(updated);
+      }
+    });
+  }
+
+  Future<void> applyRemoteTaskRemoval(String taskId) {
+    return _updateCachedTasks(
+      (tasks) => tasks.removeWhere((item) => item.id == taskId),
+    );
+  }
+
+  Future<void> _updateCachedTasks(
+    void Function(List<RemoteTask>) change,
+  ) async {
+    final userId = await loadCurrentUserId();
+    if (userId == null || userId.isEmpty) {
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final ownKey = _tasksCacheKey(userId);
+    final raw = prefs.getString(_cacheDataKey(ownKey));
+    if (raw != null && raw.trim().isNotEmpty) {
+      final tasks = _decodeTasks(raw);
+      change(tasks);
+      await _saveCacheRaw(ownKey, _encodeTasks(tasks));
+    }
+
+    // Списки «общие задачи с другим человеком» проще перечитать целиком.
+    final otherTaskLists = '${_cachePrefix}tasks_';
+    await _removePrefsWhere(
+      (key) =>
+          key.startsWith(otherTaskLists) &&
+          !key.startsWith('$_cachePrefix${ownKey}_'),
+    );
+    _markChanged();
+  }
+
+  /// Друзья, профили или пропущенные события: проще перечитать всё.
+  Future<void> refreshAfterRemoteChange() {
+    return _invalidateRemoteCacheAndMarkChanged();
+  }
+
+  Uri get eventsUri => _buildUri('/events');
+
+  /// Заголовки для потока событий с действующим токеном текущего профиля.
+  Future<Map<String, String>?> eventStreamHeaders({
+    bool forceRefresh = false,
+  }) async {
+    final token = await _accessTokenFor(
+      await loadCurrentUserId(),
+      forceRefresh: forceRefresh,
+    );
+    if (token == null || token.isEmpty) {
+      return null;
+    }
+    return <String, String>{
+      HttpHeaders.authorizationHeader: 'Bearer $token',
+      HttpHeaders.acceptHeader: 'text/event-stream',
+      HttpHeaders.cacheControlHeader: 'no-store',
+    };
   }
 
   Future<RemoteTask> createTask({
@@ -1280,6 +1646,12 @@ class RemoteBackendService {
     return raw;
   }
 
+  static const String _notModifiedKey = '__notModified';
+
+  static bool _isJwt(String token) => token.split('.').length == 3;
+
+  /// Запрос от имени текущего профиля. Токен прикладывается всегда, когда
+  /// он есть; истёкший короткий токен обновляется, и запрос повторяется.
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
@@ -1288,7 +1660,55 @@ class RemoteBackendService {
     bool requiresAuth = false,
     String? optionalAccessToken,
     bool streamJsonResponse = false,
-    bool discardResponseBody = false,
+    Map<String, String> headers = const <String, String>{},
+  }) async {
+    final explicitToken = optionalAccessToken?.trim();
+    final hasExplicitToken = explicitToken != null && explicitToken.isNotEmpty;
+    final userId = await loadCurrentUserId();
+    var accessToken = hasExplicitToken
+        ? explicitToken
+        : await _accessTokenFor(userId);
+    if (requiresAuth && (accessToken == null || accessToken.isEmpty)) {
+      throw Exception(
+        'The active backend profile is not managed on this device.',
+      );
+    }
+
+    Future<Map<String, dynamic>> send() => _send(
+      method,
+      path,
+      queryParameters: queryParameters,
+      bodyJson: bodyJson,
+      accessToken: accessToken,
+      streamJsonResponse: streamJsonResponse,
+      headers: headers,
+    );
+
+    try {
+      return await send();
+    } on RemoteApiException catch (error) {
+      final token = accessToken;
+      final canRetry =
+          error.statusCode == 401 &&
+          !hasExplicitToken &&
+          token != null &&
+          _isJwt(token);
+      if (!canRetry) {
+        rethrow;
+      }
+      accessToken = await _accessTokenFor(userId, forceRefresh: true);
+      return send();
+    }
+  }
+
+  Future<Map<String, dynamic>> _send(
+    String method,
+    String path, {
+    Map<String, String>? queryParameters,
+    Map<String, dynamic>? bodyJson,
+    String? accessToken,
+    bool streamJsonResponse = false,
+    Map<String, String> headers = const <String, String>{},
   }) async {
     final uri = _buildUri(path, queryParameters: queryParameters);
 
@@ -1297,25 +1717,12 @@ class RemoteBackendService {
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set(HttpHeaders.acceptEncodingHeader, 'gzip');
       request.persistentConnection = true;
+      headers.forEach(request.headers.set);
 
-      final providedAccessToken = optionalAccessToken?.trim();
-      if (requiresAuth) {
-        final accessToken = providedAccessToken?.isNotEmpty == true
-            ? providedAccessToken
-            : await _loadCurrentAccessToken();
-        if (accessToken == null || accessToken.trim().isEmpty) {
-          throw Exception(
-            'The active backend profile is not managed on this device.',
-          );
-        }
+      if (accessToken != null && accessToken.isNotEmpty) {
         request.headers.set(
           HttpHeaders.authorizationHeader,
           'Bearer $accessToken',
-        );
-      } else if (providedAccessToken?.isNotEmpty == true) {
-        request.headers.set(
-          HttpHeaders.authorizationHeader,
-          'Bearer $providedAccessToken',
         );
       }
 
@@ -1329,13 +1736,22 @@ class RemoteBackendService {
       }
 
       final response = await request.close();
+      if (response.statusCode == HttpStatus.notModified) {
+        await response.drain<void>();
+        return <String, dynamic>{_notModifiedKey: true};
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final raw = await response.transform(utf8.decoder).join();
-        throw Exception(_extractErrorMessage(raw, response.statusCode));
-      }
-      if (discardResponseBody) {
-        await response.drain<void>();
-        return <String, dynamic>{};
+        Map<String, dynamic>? body;
+        try {
+          final decoded = jsonDecode(raw);
+          body = decoded is Map<String, dynamic> ? decoded : null;
+        } catch (_) {}
+        throw RemoteApiException(
+          response.statusCode,
+          _extractErrorMessage(raw, response.statusCode),
+          body: body,
+        );
       }
 
       final dynamic decoded;

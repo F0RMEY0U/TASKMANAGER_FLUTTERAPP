@@ -81,13 +81,18 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
         return;
       }
 
-      final profiles = await _service.fetchProfiles(forceRefresh: forceRefresh);
       final friends = await _service.fetchFriends(
         currentProfile.id,
         forceRefresh: forceRefresh,
       );
       final tasks = await _service.fetchTasks(
         currentProfile.id,
+        forceRefresh: forceRefresh,
+      );
+      final profilesById = await _service.resolveProfiles(
+        currentProfile: currentProfile,
+        friends: friends,
+        tasks: tasks,
         forceRefresh: forceRefresh,
       );
       final notificationSettings = await _notificationService.loadSettings();
@@ -108,7 +113,7 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
         _currentProfile = currentProfile;
         _task = selectedTask;
         _friends = friends;
-        _profilesById = {for (final profile in profiles) profile.id: profile};
+        _profilesById = profilesById;
         _notificationSettings = notificationSettings;
         _isLoading = false;
         _error = selectedTask == null
