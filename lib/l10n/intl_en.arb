@@ -277,6 +277,7 @@
   "grid": "Grid",
   "list": "List",
   "carousel": "Carousel",
+  "viewModeTitle": "Display mode",
   "setPassword": "Set password",
   "strongPass": "Choose a strong password to protect your account",
   "notMatchPass": "Passwords do not match",

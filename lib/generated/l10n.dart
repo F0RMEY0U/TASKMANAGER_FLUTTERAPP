@@ -2017,6 +2017,16 @@ class S {
     return Intl.message('Carousel', name: 'carousel', desc: '', args: []);
   }
 
+  /// `Display mode`
+  String get viewModeTitle {
+    return Intl.message(
+      'Display mode',
+      name: 'viewModeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Set password`
   String get setPassword {
     return Intl.message(

@@ -705,6 +705,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unknownUser": MessageLookupByLibrary.simpleMessage("Невідомий користувач"),
     "until": MessageLookupByLibrary.simpleMessage("До"),
+    "viewModeTitle": MessageLookupByLibrary.simpleMessage(
+      "Вигляд відображення",
+    ),
     "viewOnly": MessageLookupByLibrary.simpleMessage("Перегляд"),
     "visibleShared": MessageLookupByLibrary.simpleMessage(
       "Ваші спільні задачи",

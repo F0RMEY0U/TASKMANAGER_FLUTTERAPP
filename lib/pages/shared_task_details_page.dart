@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:abtmanager/widgets/date_picker.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import '../classes/notif_strings.dart';
 import '../generated/l10n.dart';
 import '../notifications/notifications.dart';
 import '../services/remote_backend_service.dart';
+import '../widgets/remote_avatar_image.dart';
 import '../services/shared_task_notification_service.dart';
 import '../widgets/notif_dialog.dart';
 
@@ -595,29 +595,13 @@ class _SharedTaskDetailsPageState extends State<SharedTaskDetailsPage> {
     return S.of(context).inProgress;
   }
 
-  ImageProvider? _avatarProvider(String? avatarBase64) {
-    if (avatarBase64 == null || avatarBase64.trim().isEmpty) {
-      return null;
-    }
-
-    try {
-      return MemoryImage(base64Decode(avatarBase64.trim()));
-    } catch (_) {
-      return null;
-    }
-  }
-
   Widget _buildAvatar(RemoteProfile? profile, {double radius = 18}) {
-    final provider = _avatarProvider(profile?.avatarBase64);
     final initial = (profile?.name.isNotEmpty == true ? profile!.name[0] : '?')
         .toUpperCase();
 
-    if (provider != null) {
-      return CircleAvatar(radius: radius, backgroundImage: provider);
-    }
-
     return CircleAvatar(
       radius: radius,
+      foregroundImage: remoteAvatarImage(profile),
       child: Text(
         initial,
         style: TextStyle(fontSize: radius * 0.7, fontWeight: FontWeight.w800),

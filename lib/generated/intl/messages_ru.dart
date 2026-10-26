@@ -728,6 +728,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Неизвестный пользователь",
     ),
     "until": MessageLookupByLibrary.simpleMessage("До"),
+    "viewModeTitle": MessageLookupByLibrary.simpleMessage("Вид отображения"),
     "viewOnly": MessageLookupByLibrary.simpleMessage("Просмотр"),
     "visibleShared": MessageLookupByLibrary.simpleMessage("Ваши общие задачи"),
     "watchAd": MessageLookupByLibrary.simpleMessage("Реклама"),

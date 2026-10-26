@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import '../generated/l10n.dart';
 import '../services/image_utils.dart';
 import '../services/profile_service.dart';
 import '../services/remote_backend_service.dart';
+import '../widgets/remote_avatar_image.dart';
 import '../widgets/back_arrow_button.dart';
 import 'remote_profile_page.dart';
 
@@ -216,27 +216,11 @@ class _FriendsPageState extends State<FriendsPage> {
     ).push(MaterialPageRoute(builder: (context) => const FriendSearchPage()));
   }
 
-  ImageProvider? _avatarProvider(String? avatarBase64) {
-    if (avatarBase64 == null || avatarBase64.trim().isEmpty) {
-      return null;
-    }
-
-    try {
-      return MemoryImage(base64Decode(avatarBase64.trim()));
-    } catch (_) {
-      return null;
-    }
-  }
-
   Widget _buildAvatar(RemoteProfile profile, {double size = 44}) {
     final radius = size / 2;
-    final provider = _avatarProvider(profile.avatarBase64);
-    if (provider != null) {
-      return CircleAvatar(radius: radius, backgroundImage: provider);
-    }
-
     return CircleAvatar(
       radius: radius,
+      foregroundImage: remoteAvatarImage(profile),
       child: Text(
         profile.name.isEmpty ? '?' : profile.name[0].toUpperCase(),
         style: TextStyle(fontWeight: FontWeight.w900, fontSize: radius * 0.75),
@@ -886,25 +870,9 @@ class _FriendSearchPageState extends State<FriendSearchPage> {
     }
   }
 
-  ImageProvider? _avatarProvider(String? avatarBase64) {
-    if (avatarBase64 == null || avatarBase64.trim().isEmpty) {
-      return null;
-    }
-
-    try {
-      return MemoryImage(base64Decode(avatarBase64.trim()));
-    } catch (_) {
-      return null;
-    }
-  }
-
   Widget _buildAvatar(RemoteProfile profile) {
-    final provider = _avatarProvider(profile.avatarBase64);
-    if (provider != null) {
-      return CircleAvatar(backgroundImage: provider);
-    }
-
     return CircleAvatar(
+      foregroundImage: remoteAvatarImage(profile),
       child: Text(profile.name.isEmpty ? '?' : profile.name[0].toUpperCase()),
     );
   }

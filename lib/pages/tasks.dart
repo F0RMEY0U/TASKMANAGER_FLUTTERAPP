@@ -8,9 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../classes/repeat_settings.dart';
 import '../classes/task.dart';
-import '../classes/tasks/taskmanager.dart';
 import '../classes/tasks/taskcreate.dart';
 import '../classes/tasks/taskdetails.dart';
+import '../classes/tasks/taskmanager.dart';
 import '../generated/l10n.dart';
 import '../services/image_utils.dart';
 import '../widgets/date_picker.dart';
@@ -331,67 +331,93 @@ class _TaskListPageState extends State<TaskListPage> {
     }
   }
 
-  PopupMenuItem<TaskViewMode> _buildViewModeMenuItem(
-    BuildContext context,
-    TaskViewMode mode, {
-    int index = 0,
-  }) {
+  Future<void> _showViewModeSheet() async {
     final theme = Theme.of(context);
-    final isSelected = mode == _viewMode;
-    final primaryColor = theme.colorScheme.primary;
-    final defaultColor = theme.colorScheme.onSurface;
 
-    return PopupMenuItem<TaskViewMode>(
-      value: mode,
-      padding: EdgeInsets.zero,
-      child: Container(
-        color: theme.colorScheme.surface,
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.0, end: 1.0),
-          duration: Duration(milliseconds: 200 + (index * 50)),
-          curve: Curves.easeOutCubic,
-          builder: (context, value, child) {
-            return Opacity(
-              opacity: value,
-              child: Transform.translate(
-                offset: Offset(10 * (1 - value), 0),
-                child: child,
-              ),
-            );
-          },
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6.0),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? primaryColor.withValues(alpha: 0.12)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  _iconForViewMode(mode),
-                  size: 20,
-                  color: isSelected
-                      ? primaryColor
-                      : defaultColor.withValues(alpha: 0.7),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeInOut,
-                  style: theme.textTheme.bodyMedium!.copyWith(
-                    color: isSelected ? primaryColor : defaultColor,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    letterSpacing: isSelected ? 0.2 : 0.0,
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: theme.cardColor,
+      barrierColor: Colors.black.withValues(alpha: 0.25),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.dividerColor,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  child: Text(_labelForViewMode(mode)),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  S.of(context).viewModeTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final mode in TaskViewMode.values) ...[
+                      if (mode != TaskViewMode.values.first)
+                        const SizedBox(width: 10),
+                      Expanded(
+                        child: _ViewModeOption(
+                          mode: mode,
+                          label: _labelForViewMode(mode),
+                          selected: mode == _viewMode,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.of(sheetContext).pop();
+                            _onViewModeChanged(mode);
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildViewModeButton(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: Center(
+        child: Tooltip(
+          message: S.of(context).viewModeTitle,
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: _showViewModeSheet,
+              child: SizedBox(
+                width: 48,
+                height: 44,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(_iconForViewMode(_viewMode), size: 20),
+                    const SizedBox(width: 2),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -450,13 +476,8 @@ class _TaskListPageState extends State<TaskListPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
-        leading: PopupMenuButton<TaskViewMode>(
-          icon: Icon(_iconForViewMode(_viewMode)),
-          onSelected: _onViewModeChanged,
-          itemBuilder: (context) => TaskViewMode.values
-              .map((mode) => _buildViewModeMenuItem(context, mode))
-              .toList(),
-        ),
+        leadingWidth: 64,
+        leading: _buildViewModeButton(context),
         actions: [
           IconButton(
             onPressed: () {
@@ -556,7 +577,13 @@ class _TaskListPageState extends State<TaskListPage> {
                   viewMode: _viewMode,
                 ),
               ],
-              const SliverToBoxAdapter(child: SizedBox(height: 80)),
+              // Запас под плавающую панель навигации и кнопку «+»,
+              // чтобы последние карточки можно было прокрутить из-под них.
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 180 + MediaQuery.paddingOf(context).bottom,
+                ),
+              ),
             ],
           );
         },
@@ -622,6 +649,130 @@ class _SectionHeader extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _ViewModeOption extends StatelessWidget {
+  const _ViewModeOption({
+    required this.mode,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final TaskViewMode mode;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = isDark ? theme.colorScheme.primary : theme.primaryColorDark;
+    final ink = (isDark ? theme.colorScheme.primary : theme.primaryColor)
+        .withValues(alpha: selected ? 1.0 : 0.3);
+    final background = selected
+        ? accent.withValues(alpha: 0.1)
+        : theme.colorScheme.onSurface.withValues(alpha: 0.04);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              height: 132,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: selected ? accent : Colors.transparent,
+                  width: 2.5,
+                ),
+              ),
+              child: _ViewModePreview(mode: mode, color: ink),
+            ),
+            const SizedBox(height: 10),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 200),
+              style: theme.textTheme.bodyMedium!.copyWith(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              ),
+              child: Text(label),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewModePreview extends StatelessWidget {
+  const _ViewModePreview({required this.mode, required this.color});
+
+  final TaskViewMode mode;
+  final Color color;
+
+  Widget _block({double radius = 6, double opacity = 1}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: color.a * opacity),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    switch (mode) {
+      case TaskViewMode.grid:
+        return Column(
+          children: [
+            for (var row = 0; row < 2; row++) ...[
+              if (row > 0) const SizedBox(height: 5),
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(child: _block()),
+                    const SizedBox(width: 5),
+                    Expanded(child: _block()),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      case TaskViewMode.list:
+        return Column(
+          children: [
+            for (var i = 0; i < 4; i++) ...[
+              if (i > 0) const SizedBox(height: 5),
+              Expanded(child: _block()),
+            ],
+          ],
+        );
+      case TaskViewMode.carousel:
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: 8, child: _block(radius: 4, opacity: 0.5)),
+            const SizedBox(width: 5),
+            Expanded(child: _block(radius: 8)),
+            const SizedBox(width: 5),
+            SizedBox(width: 8, child: _block(radius: 4, opacity: 0.5)),
+          ],
+        );
+    }
   }
 }
 

@@ -5,8 +5,11 @@ import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:pool/pool.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+
+import 'remote_avatar_cache.dart';
 
 class RemoteProfile {
   const RemoteProfile({
@@ -29,17 +32,41 @@ class RemoteProfile {
   final int? backgroundColorValue;
 
   factory RemoteProfile.fromJson(Map<String, dynamic> json) {
+    return tryParse(json) ??
+        (throw const FormatException('Profile without a string id.'));
+  }
+
+  /// Разбор без исключений: запись без строкового id даёт `null`, остальные
+  /// поля неожиданного типа заменяются значениями по умолчанию. Так одна
+  /// битая запись не роняет весь список.
+  static RemoteProfile? tryParse(Object? raw) {
+    if (raw is! Map) {
+      return null;
+    }
+    final id = raw['id'];
+    if (id is! String || id.isEmpty) {
+      return null;
+    }
+    final name = raw['name'];
+    final friendIds = raw['friendIds'];
+    final avatarBase64 = raw['avatarBase64'];
+    final avatarHash = raw['avatarHash'];
+    final color = raw['backgroundColorValue'];
     return RemoteProfile(
-      id: json['id'] as String,
-      name: json['name'] as String? ?? '',
-      friendIds:
-          (json['friendIds'] as List<dynamic>?)
-              ?.map((item) => item as String)
-              .toList() ??
-          const <String>[],
-      avatarBase64: json['avatarBase64'] as String?,
-      avatarHash: json['avatarHash'] as String?,
-      backgroundColorValue: json['backgroundColorValue'] as int?,
+      id: id,
+      name: name is String ? name : (name?.toString() ?? ''),
+      friendIds: friendIds is List
+          ? friendIds.whereType<String>().toList()
+          : const <String>[],
+      avatarBase64: avatarBase64 is String ? avatarBase64 : null,
+      avatarHash: avatarHash is String && avatarHash.isNotEmpty
+          ? avatarHash
+          : null,
+      backgroundColorValue: color is num
+          ? color.toInt()
+          : color is String
+          ? int.tryParse(color)
+          : null,
     );
   }
 
@@ -54,12 +81,15 @@ class RemoteProfile {
     );
   }
 
-  Map<String, dynamic> toJson() {
+  /// Для кэша списков [includeAvatar] = false: картинка хранится файлом и
+  /// подставляется по [avatarHash]. Без хэша её не найти, поэтому тогда
+  /// она остаётся в записи.
+  Map<String, dynamic> toJson({bool includeAvatar = true}) {
     return <String, dynamic>{
       'id': id,
       'name': name,
       'friendIds': friendIds,
-      'avatarBase64': avatarBase64,
+      if (includeAvatar || avatarHash == null) 'avatarBase64': avatarBase64,
       'avatarHash': avatarHash,
       'backgroundColorValue': backgroundColorValue,
     };
@@ -192,20 +222,31 @@ class RemoteFriendRequest {
   final DateTime createdAt;
 
   factory RemoteFriendRequest.fromJson(Map<String, dynamic> json) {
-    final parsedCreatedAt = DateTime.tryParse(
-      json['createdAt'] as String? ?? '',
-    );
+    return tryParse(json) ??
+        (throw const FormatException('Friend request without a profile.'));
+  }
+
+  static RemoteFriendRequest? tryParse(Object? raw) {
+    if (raw is! Map) {
+      return null;
+    }
+    final profile = RemoteProfile.tryParse(raw['profile']);
+    if (profile == null) {
+      return null;
+    }
+    final createdAt = raw['createdAt'];
+    final parsedCreatedAt = createdAt is String
+        ? DateTime.tryParse(createdAt)
+        : null;
     return RemoteFriendRequest(
-      profile: RemoteProfile.fromJson(
-        (json['profile'] as Map<String, dynamic>? ?? const <String, dynamic>{}),
-      ),
+      profile: profile,
       createdAt: (parsedCreatedAt ?? DateTime.now()).toLocal(),
     );
   }
 
-  Map<String, dynamic> toJson() {
+  Map<String, dynamic> toJson({bool includeAvatar = true}) {
     return <String, dynamic>{
-      'profile': profile.toJson(),
+      'profile': profile.toJson(includeAvatar: includeAvatar),
       'createdAt': createdAt.toUtc().toIso8601String(),
     };
   }
@@ -311,12 +352,25 @@ class RemoteBackendService {
     'TASKMANAGER_API_URL',
   );
   static const String _cachePrefix = 'remote_cache_v2_';
-  static const String _avatarCachePrefix = 'remote_avatar_';
+
+  /// Прежнее место аватаров (Base64 в настройках); переносится в файлы.
+  static const String _legacyAvatarPrefix = 'remote_avatar_';
+  static const String _avatarFilesMigrationKey = 'avatar_files_migration_v1';
+  static const String _knownFriendsPrefix = 'remote_known_friends_';
   static const Duration _cacheRefreshInterval = Duration(seconds: 30);
   static const int _profileIdsPerRequest = 100;
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
   final Uuid _uuid = const Uuid();
   HttpClient _client = _createHttpClient();
+
+  final RemoteAvatarCache _avatarCache = RemoteAvatarCache();
+
+  /// Не больше четырёх аватаров качается одновременно.
+  final Pool _avatarDownloads = Pool(4);
+
+  /// Одинаковые запросы `id:hash` ждут одну загрузку.
+  final Map<String, Future<String?>> _avatarLoads = <String, Future<String?>>{};
+  Future<void>? _avatarHousekeeping;
 
   /// Короткие токены доступа по профилям. Живут только в памяти: долгий
   /// токен сессии хранится в настройках и обменивается на новый при старте.
@@ -470,44 +524,54 @@ class RemoteBackendService {
     _markChanged();
   }
 
+  // Кэши списков хранятся без картинок: аватары лежат файлами в
+  // RemoteAvatarCache и подставляются после чтения кэша.
   String _encodeProfiles(List<RemoteProfile> profiles) {
-    return jsonEncode(profiles.map((profile) => profile.toJson()).toList());
+    return jsonEncode(
+      profiles.map((profile) => profile.toJson(includeAvatar: false)).toList(),
+    );
   }
 
   List<RemoteProfile> _decodeProfiles(String raw) {
     return _profilesFromJson(jsonDecode(raw));
   }
 
+  /// Битые записи пропускаются, остальные профили остаются в списке.
   List<RemoteProfile> _profilesFromJson(dynamic value) {
-    return (value as List<dynamic>? ?? const <dynamic>[])
-        .map(
-          (item) => RemoteProfile.fromJson(
-            Map<String, dynamic>.from(item as Map<dynamic, dynamic>),
-          ),
-        )
+    if (value is! List) {
+      return <RemoteProfile>[];
+    }
+    return value
+        .map(RemoteProfile.tryParse)
+        .whereType<RemoteProfile>()
         .toList();
   }
 
-  String _encodeProfile(RemoteProfile profile) => jsonEncode(profile.toJson());
+  String _encodeProfile(RemoteProfile profile) =>
+      jsonEncode(profile.toJson(includeAvatar: false));
 
   RemoteProfile _decodeProfile(String raw) {
-    return RemoteProfile.fromJson(
-      Map<String, dynamic>.from(jsonDecode(raw) as Map<dynamic, dynamic>),
-    );
+    return RemoteProfile.tryParse(jsonDecode(raw)) ??
+        (throw const FormatException('Cached profile is damaged.'));
   }
 
   String _encodeFriendRequests(List<RemoteFriendRequest> requests) {
-    return jsonEncode(requests.map((request) => request.toJson()).toList());
+    return jsonEncode(
+      requests.map((request) => request.toJson(includeAvatar: false)).toList(),
+    );
   }
 
   List<RemoteFriendRequest> _decodeFriendRequests(String raw) {
-    final decoded = jsonDecode(raw) as List<dynamic>;
-    return decoded
-        .map(
-          (item) => RemoteFriendRequest.fromJson(
-            Map<String, dynamic>.from(item as Map<dynamic, dynamic>),
-          ),
-        )
+    return _friendRequestsFromJson(jsonDecode(raw));
+  }
+
+  List<RemoteFriendRequest> _friendRequestsFromJson(dynamic value) {
+    if (value is! List) {
+      return <RemoteFriendRequest>[];
+    }
+    return value
+        .map(RemoteFriendRequest.tryParse)
+        .whereType<RemoteFriendRequest>()
         .toList();
   }
 
@@ -736,7 +800,12 @@ class RemoteBackendService {
     await prefs.remove(_sessionTokensKey);
     _accessTokens.clear();
     await _invalidateRemoteCache();
-    await _removePrefsWhere((key) => key.startsWith(_avatarCachePrefix));
+    await _removePrefsWhere(
+      (key) =>
+          key.startsWith(_legacyAvatarPrefix) ||
+          key.startsWith(_knownFriendsPrefix),
+    );
+    await _avatarCache.clear();
     _markChanged();
   }
 
@@ -769,7 +838,7 @@ class RemoteBackendService {
       return null;
     }
 
-    return fetchProfile(userId);
+    return fetchProfile(userId, includeAvatarData: true);
   }
 
   Future<RemoteProfile> createProfile(
@@ -904,7 +973,7 @@ class RemoteBackendService {
               profile.id.toLowerCase() == normalized,
         )
         .toList();
-    return _withAvatars(matches);
+    return matches;
   }
 
   /// Профили, которые нужны экрану общих задач: текущий, друзья и все
@@ -942,7 +1011,7 @@ class RemoteBackendService {
     bool forceRefresh = false,
   }) async {
     final sortedIds = ids.toList()..sort();
-    return _loadCachedCollection<List<RemoteProfile>>(
+    final profiles = await _loadCachedCollection<List<RemoteProfile>>(
       cacheKey: _profilesByIdsCacheKey(sortedIds),
       forceRefresh: forceRefresh,
       parse: _decodeProfiles,
@@ -966,18 +1035,21 @@ class RemoteBackendService {
           );
           profiles.addAll(_profilesFromJson(json['profiles']));
         }
-        return _withAvatars(
-          profiles.where((profile) => ids.contains(profile.id)).toList(),
-        );
+        return profiles.where((profile) => ids.contains(profile.id)).toList();
       },
     );
+    return profiles;
   }
 
+  /// Экраны рисуют аватар по адресу ([avatarUrl]). Сама картинка в Base64
+  /// ([includeAvatarData]) нужна только для своего профиля: синхронизация
+  /// сохраняет её как локальный аватар.
   Future<RemoteProfile> fetchProfile(
     String userId, {
     bool forceRefresh = false,
+    bool includeAvatarData = false,
   }) async {
-    return _loadCachedCollection<RemoteProfile>(
+    final profile = await _loadCachedCollection<RemoteProfile>(
       cacheKey: _profileCacheKey(userId),
       forceRefresh: forceRefresh,
       parse: _decodeProfile,
@@ -988,19 +1060,18 @@ class RemoteBackendService {
           '/profiles/$userId',
           queryParameters: {'avatars': '0'},
         );
-        final profile = RemoteProfile.fromJson(
-          json['profile'] as Map<String, dynamic>,
-        );
-        return (await _withAvatars([profile])).single;
+        return RemoteProfile.tryParse(json['profile']) ??
+            (throw const FormatException('Server returned a damaged profile.'));
       },
     );
+    return includeAvatarData ? (await _withAvatars([profile])).single : profile;
   }
 
   Future<List<RemoteProfile>> fetchFriends(
     String userId, {
     bool forceRefresh = false,
   }) async {
-    return _loadCachedCollection<List<RemoteProfile>>(
+    final friends = await _loadCachedCollection<List<RemoteProfile>>(
       cacheKey: _friendsCacheKey(userId),
       forceRefresh: forceRefresh,
       parse: _decodeProfiles,
@@ -1011,8 +1082,52 @@ class RemoteBackendService {
           '/profiles/$userId/friends',
           queryParameters: {'avatars': '0'},
         );
-        return _withAvatars(_profilesFromJson(json['friends']));
+        final friends = _profilesFromJson(json['friends']);
+        if (userId == await loadCurrentUserId()) {
+          await _forgetRemovedFriends(userId, friends);
+        }
+        return friends;
       },
+    );
+    return friends;
+  }
+
+  /// Сравнивает свежий список друзей с прежним и стирает с устройства
+  /// кэш тех, кто из него пропал. Прежний список хранится отдельно от
+  /// кэша запросов, который сбрасывается после каждого изменения.
+  Future<void> _forgetRemovedFriends(
+    String userId,
+    List<RemoteProfile> friends,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = '$_knownFriendsPrefix$userId';
+    final currentIds = friends.map((friend) => friend.id).toSet();
+    final previousIds = prefs.getStringList(key)?.toSet() ?? <String>{};
+    final removedIds = previousIds.difference(currentIds)
+      ..removeAll(await loadManagedProfileIds());
+    if (removedIds.isNotEmpty) {
+      await _forgetProfiles(removedIds);
+    }
+    await prefs.setStringList(key, currentIds.toList()..sort());
+  }
+
+  /// Удаляет закэшированные данные этих профилей: аватар, профиль, его
+  /// друзей и общие с ним задачи.
+  Future<void> _forgetProfiles(Set<String> profileIds) async {
+    await _avatarCache.remove(profileIds);
+    final cacheKeys = <String>{
+      for (final id in profileIds) ...[
+        _profileCacheKey(id),
+        _friendsCacheKey(id),
+        _tasksCacheKey(id),
+      ],
+    };
+    await _removePrefsWhere(
+      (key) => cacheKeys.any(
+        (cacheKey) =>
+            key == _cacheDataKey(cacheKey) ||
+            key == _cacheCheckedAtKey(cacheKey),
+      ),
     );
   }
 
@@ -1033,7 +1148,7 @@ class RemoteBackendService {
     required bool forceRefresh,
   }) async {
     final currentUserId = await loadCurrentUserId() ?? 'current';
-    return _loadCachedCollection<List<RemoteFriendRequest>>(
+    final requests = await _loadCachedCollection<List<RemoteFriendRequest>>(
       cacheKey: direction == 'incoming'
           ? _incomingRequestsCacheKey(currentUserId)
           : _outgoingRequestsCacheKey(currentUserId),
@@ -1047,29 +1162,16 @@ class RemoteBackendService {
           requiresAuth: true,
           queryParameters: {'avatars': '0'},
         );
-        final requests = (json['requests'] as List<dynamic>? ?? const [])
-            .map(
-              (item) =>
-                  RemoteFriendRequest.fromJson(item as Map<String, dynamic>),
-            )
-            .toList();
-        final profiles = await _withAvatars(
-          requests.map((request) => request.profile).toList(),
-        );
-        return [
-          for (var index = 0; index < requests.length; index++)
-            RemoteFriendRequest(
-              profile: profiles[index],
-              createdAt: requests[index].createdAt,
-            ),
-        ];
+        return _friendRequestsFromJson(json['requests']);
       },
     );
+    return requests;
   }
 
-  /// Подставляет аватары из локального кэша; скачиваются только новые или
+  /// Подставляет аватары из файлового кэша; скачиваются только новые или
   /// изменившиеся картинки.
-  Future<List<RemoteProfile>> _withAvatars(List<RemoteProfile> profiles) {
+  Future<List<RemoteProfile>> _withAvatars(List<RemoteProfile> profiles) async {
+    await _ensureAvatarHousekeeping();
     return Future.wait(
       profiles.map((profile) async {
         final hash = profile.avatarHash;
@@ -1083,33 +1185,96 @@ class RemoteBackendService {
     );
   }
 
-  Future<String?> _loadAvatar(String profileId, String hash) async {
-    final prefs = await SharedPreferences.getInstance();
-    final cacheKey = '$_avatarCachePrefix$profileId';
-    final cached = prefs.getString(cacheKey);
+  Future<String?> _loadAvatar(String profileId, String hash) {
+    final key = '$profileId:$hash';
+    // Колбэк ничего не возвращает: удалённое значение — сам ожидаемый future.
+    return _avatarLoads[key] ??= _readOrDownloadAvatar(profileId, hash)
+        .whenComplete(() {
+          _avatarLoads.remove(key);
+        });
+  }
+
+  Future<String?> _readOrDownloadAvatar(String profileId, String hash) async {
+    final cached = await _avatarCache.read(profileId, hash);
     if (cached != null) {
-      try {
-        final decoded = jsonDecode(cached) as Map<String, dynamic>;
-        if (decoded['hash'] == hash) {
-          return decoded['data'] as String?;
-        }
-      } catch (_) {}
+      return cached;
     }
 
-    try {
-      final json = await _request('GET', '/profiles/$profileId/avatar');
-      final data = json['avatarBase64'] as String?;
-      final freshHash = json['avatarHash'] as String?;
-      if (data != null && freshHash != null) {
-        await prefs.setString(
-          cacheKey,
-          jsonEncode({'hash': freshHash, 'data': data}),
-        );
+    return _avatarDownloads.withResource(() async {
+      try {
+        final json = await _request('GET', '/profiles/$profileId/avatar');
+        final data = json['avatarBase64'];
+        final freshHash = json['avatarHash'];
+        if (data is! String || data.isEmpty) {
+          return null;
+        }
+        if (freshHash is String && freshHash.isNotEmpty) {
+          await _avatarCache.write(profileId, freshHash, data);
+        }
+        return data;
+      } catch (_) {
+        // Без картинки экран покажет инициал, как для профиля без аватара.
+        return null;
       }
-      return data;
+    });
+  }
+
+  /// Раз за запуск: перенос старых аватаров из настроек в файлы и удаление
+  /// файлов, которые давно не открывались.
+  Future<void> _ensureAvatarHousekeeping() {
+    return _avatarHousekeeping ??= _runAvatarHousekeeping();
+  }
+
+  Future<void> _runAvatarHousekeeping() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool(_avatarFilesMigrationKey) ?? false)) {
+        await _moveLegacyAvatarsToFiles(prefs);
+        await prefs.setBool(_avatarFilesMigrationKey, true);
+      }
+      await _avatarCache.pruneStale();
     } catch (_) {
-      // Без картинки экран покажет инициал, как для профиля без аватара.
-      return null;
+      // Кэш аватаров — оптимизация; без него картинки просто скачаются.
+    }
+  }
+
+  Future<void> _moveLegacyAvatarsToFiles(SharedPreferences prefs) async {
+    final legacyKeys = prefs
+        .getKeys()
+        .where((key) => key.startsWith(_legacyAvatarPrefix))
+        .toList();
+    for (final key in legacyKeys) {
+      try {
+        final decoded = jsonDecode(prefs.getString(key) ?? '');
+        if (decoded is Map &&
+            decoded['hash'] is String &&
+            decoded['data'] is String) {
+          await _avatarCache.write(
+            key.substring(_legacyAvatarPrefix.length),
+            decoded['hash'] as String,
+            decoded['data'] as String,
+          );
+        }
+      } catch (_) {}
+      await prefs.remove(key);
+    }
+
+    // Кэшированные списки со встроенными картинками перезагрузятся с сервера
+    // уже без них.
+    final dataSuffix = '_data';
+    final withInlineAvatars = prefs.getKeys().where((key) {
+      if (!key.startsWith(_cachePrefix) || !key.endsWith(dataSuffix)) {
+        return false;
+      }
+      return prefs.getString(key)?.contains('"avatarBase64":"') ?? false;
+    }).toList();
+    for (final key in withInlineAvatars) {
+      final cacheKey = key.substring(
+        _cachePrefix.length,
+        key.length - dataSuffix.length,
+      );
+      await prefs.remove(key);
+      await prefs.remove(_cacheCheckedAtKey(cacheKey));
     }
   }
 
@@ -1160,6 +1325,18 @@ class RemoteBackendService {
       requiresAuth: true,
       bodyJson: {'friendId': friendId},
     );
+    if (!(await loadManagedProfileIds()).contains(friendId)) {
+      await _forgetProfiles({friendId});
+    }
+    final currentUserId = await loadCurrentUserId();
+    if (currentUserId != null) {
+      final prefs = await SharedPreferences.getInstance();
+      final key = '$_knownFriendsPrefix$currentUserId';
+      final known = prefs.getStringList(key);
+      if (known != null) {
+        await prefs.setStringList(key, known..remove(friendId));
+      }
+    }
     await _invalidateRemoteCacheAndMarkChanged();
   }
 
@@ -1326,6 +1503,11 @@ class RemoteBackendService {
   Future<void> refreshAfterRemoteChange() {
     return _invalidateRemoteCacheAndMarkChanged();
   }
+
+  /// Адрес картинки аватара. В нём версия, поэтому содержимое по адресу не
+  /// меняется и кэшируется навсегда.
+  String avatarUrl(String profileId, String hash) =>
+      _buildUri('/avatars/$profileId/$hash').toString();
 
   Uri get eventsUri => _buildUri('/events');
 

@@ -575,6 +575,10 @@ class _ProfilePageState extends State<ProfilePage> {
         scrolledUnderElevation: 0,
         backgroundColor: shadedHero.withValues(alpha: _appBarShade),
         foregroundColor: heroColors.foreground,
+        // iconTheme из темы приложения иначе перекрывает foregroundColor,
+        // и на ярком фоне иконки остаются тёмно-серыми.
+        iconTheme: IconThemeData(color: heroColors.foreground),
+        actionsIconTheme: IconThemeData(color: heroColors.foreground),
         systemOverlayStyle:
             ThemeData.estimateBrightnessForColor(heroColors.background) ==
                 Brightness.dark

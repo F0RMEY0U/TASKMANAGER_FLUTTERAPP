@@ -699,6 +699,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unknownUser": MessageLookupByLibrary.simpleMessage("Unknown user"),
     "until": MessageLookupByLibrary.simpleMessage("Until"),
+    "viewModeTitle": MessageLookupByLibrary.simpleMessage("Display mode"),
     "viewOnly": MessageLookupByLibrary.simpleMessage("View only"),
     "visibleShared": MessageLookupByLibrary.simpleMessage(
       "Visible Shared Tasks",

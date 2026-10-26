@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../generated/l10n.dart';
 import '../services/remote_backend_service.dart';
+import '../widgets/remote_avatar_image.dart';
 
 class RemoteProfilePage extends StatefulWidget {
   const RemoteProfilePage({super.key, required this.profileId});
@@ -101,32 +101,16 @@ class _RemoteProfilePageState extends State<RemoteProfilePage> {
     }
   }
 
-  ImageProvider? _buildAvatarProvider(String? avatarBase64) {
-    if (avatarBase64 == null || avatarBase64.trim().isEmpty) {
-      return null;
-    }
-
-    try {
-      return MemoryImage(base64Decode(avatarBase64.trim()));
-    } catch (_) {
-      return null;
-    }
-  }
-
   Widget _buildAvatar({
     required RemoteProfile? profile,
     required double radius,
   }) {
-    final avatarProvider = _buildAvatarProvider(profile?.avatarBase64);
     final initial = (profile?.name.isNotEmpty == true ? profile!.name[0] : '?')
         .toUpperCase();
 
-    if (avatarProvider != null) {
-      return CircleAvatar(radius: radius, backgroundImage: avatarProvider);
-    }
-
     return CircleAvatar(
       radius: radius,
+      foregroundImage: remoteAvatarImage(profile),
       child: Text(
         initial,
         style: TextStyle(fontWeight: FontWeight.w900, fontSize: radius * 0.75),
