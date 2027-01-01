@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -18,6 +19,7 @@ class RemoteProfile {
     this.friendIds = const <String>[],
     this.avatarBase64,
     this.avatarHash,
+    this.avatarSourceHash,
     this.backgroundColorValue,
   });
 
@@ -29,6 +31,11 @@ class RemoteProfile {
   /// Хэш аватара: по нему картинка берётся из локального кэша, а не
   /// скачивается заново вместе с каждым списком профилей.
   final String? avatarHash;
+
+  /// Только для своего профиля: MD5 аватара в том виде, в каком его
+  /// загрузило устройство. Сервер хранит уменьшенную копию с другим
+  /// [avatarHash], и по этому полю видно, что оригинал уже там.
+  final String? avatarSourceHash;
   final int? backgroundColorValue;
 
   factory RemoteProfile.fromJson(Map<String, dynamic> json) {
@@ -51,6 +58,7 @@ class RemoteProfile {
     final friendIds = raw['friendIds'];
     final avatarBase64 = raw['avatarBase64'];
     final avatarHash = raw['avatarHash'];
+    final avatarSourceHash = raw['avatarSourceHash'];
     final color = raw['backgroundColorValue'];
     return RemoteProfile(
       id: id,
@@ -61,6 +69,10 @@ class RemoteProfile {
       avatarBase64: avatarBase64 is String ? avatarBase64 : null,
       avatarHash: avatarHash is String && avatarHash.isNotEmpty
           ? avatarHash
+          : null,
+      avatarSourceHash:
+          avatarSourceHash is String && avatarSourceHash.isNotEmpty
+          ? avatarSourceHash
           : null,
       backgroundColorValue: color is num
           ? color.toInt()
@@ -77,6 +89,7 @@ class RemoteProfile {
       friendIds: friendIds,
       avatarBase64: avatarBase64,
       avatarHash: avatarHash,
+      avatarSourceHash: avatarSourceHash,
       backgroundColorValue: backgroundColorValue,
     );
   }
@@ -91,6 +104,7 @@ class RemoteProfile {
       'friendIds': friendIds,
       if (includeAvatar || avatarHash == null) 'avatarBase64': avatarBase64,
       'avatarHash': avatarHash,
+      if (avatarSourceHash != null) 'avatarSourceHash': avatarSourceHash,
       'backgroundColorValue': backgroundColorValue,
     };
   }
@@ -319,6 +333,17 @@ class AccountStateConflictException implements Exception {
 
   @override
   String toString() => 'Exception: Account data was changed on another device.';
+}
+
+/// Снимок ссылается на картинки, которых на сервере нет (например, их
+/// удалили как неиспользуемые): их нужно загрузить заново.
+class MissingAccountImagesException implements Exception {
+  const MissingAccountImagesException(this.hashes);
+
+  final List<String> hashes;
+
+  @override
+  String toString() => 'Exception: Some images of the snapshot are not uploaded.';
 }
 
 class _AccessToken {
@@ -1378,6 +1403,7 @@ class RemoteBackendService {
       requiresAuth: true,
       streamJsonResponse: true,
       headers: {
+        _accountImagesHeader: 'refs',
         if (knownVersion != null)
           HttpHeaders.ifNoneMatchHeader: '"v$knownVersion"',
       },
@@ -1414,12 +1440,85 @@ class RemoteBackendService {
       if (error.statusCode == 409) {
         throw AccountStateConflictException(_versionOf(error.body?['state']));
       }
+      final missing = error.body?['missingImages'];
+      if (error.statusCode == 422 && missing is List) {
+        throw MissingAccountImagesException(
+          missing.whereType<String>().toList(),
+        );
+      }
       rethrow;
     }
   }
 
   int? _versionOf(dynamic state) {
     return state is Map ? (state['version'] as num?)?.toInt() : null;
+  }
+
+  /// Какие из картинок (по SHA-256 файла) уже есть на сервере: ответ —
+  /// хэши, под которыми сервер их хранит.
+  Future<Map<String, String>> resolveAccountImages(
+    Iterable<String> hashes,
+  ) async {
+    final pending = hashes.toSet().toList();
+    final resolved = <String, String>{};
+    for (var start = 0; start < pending.length; start += 500) {
+      final json = await _request(
+        'POST',
+        '/account/images/resolve',
+        requiresAuth: true,
+        bodyJson: {
+          'hashes': pending.sublist(
+            start,
+            (start + 500).clamp(0, pending.length),
+          ),
+        },
+      );
+      final images = json['images'];
+      if (images is Map) {
+        images.forEach((key, value) {
+          if (key is String && value is String) {
+            resolved[key] = value;
+          }
+        });
+      }
+    }
+    return resolved;
+  }
+
+  /// Загружает фон задачи или события. Сервер уменьшает картинку и
+  /// возвращает хэш сохранённой копии.
+  Future<String> uploadAccountImage(Uint8List bytes) async {
+    final json = await _request(
+      'POST',
+      '/account/images',
+      requiresAuth: true,
+      bodyBytes: bytes,
+    );
+    final image = json['image'];
+    final hash = image is Map ? image['hash'] : null;
+    if (hash is! String || hash.isEmpty) {
+      throw Exception('Unexpected server response');
+    }
+    return hash;
+  }
+
+  /// Картинка по хэшу; `null`, если на сервере её нет.
+  Future<Uint8List?> downloadAccountImage(String hash) async {
+    try {
+      final json = await _request(
+        'GET',
+        '/account/images/$hash',
+        requiresAuth: true,
+        bytesResponse: true,
+      );
+      final bytes = json[_bytesKey];
+      return bytes is Uint8List ? bytes : null;
+    } on RemoteApiException catch (error) {
+      if (error.statusCode == 404) {
+        return null;
+      }
+      rethrow;
+    }
   }
 
   Future<List<RemoteTask>> fetchTasks(
@@ -1829,6 +1928,11 @@ class RemoteBackendService {
   }
 
   static const String _notModifiedKey = '__notModified';
+  static const String _bytesKey = '__bytes';
+
+  /// С этим заголовком сервер отдаёт снимок со ссылками на картинки, а не
+  /// с самими картинками в Base64.
+  static const String _accountImagesHeader = 'X-Account-Images';
 
   static bool _isJwt(String token) => token.split('.').length == 3;
 
@@ -1839,9 +1943,11 @@ class RemoteBackendService {
     String path, {
     Map<String, String>? queryParameters,
     Map<String, dynamic>? bodyJson,
+    Uint8List? bodyBytes,
     bool requiresAuth = false,
     String? optionalAccessToken,
     bool streamJsonResponse = false,
+    bool bytesResponse = false,
     Map<String, String> headers = const <String, String>{},
   }) async {
     final explicitToken = optionalAccessToken?.trim();
@@ -1861,8 +1967,10 @@ class RemoteBackendService {
       path,
       queryParameters: queryParameters,
       bodyJson: bodyJson,
+      bodyBytes: bodyBytes,
       accessToken: accessToken,
       streamJsonResponse: streamJsonResponse,
+      bytesResponse: bytesResponse,
       headers: headers,
     );
 
@@ -1888,8 +1996,10 @@ class RemoteBackendService {
     String path, {
     Map<String, String>? queryParameters,
     Map<String, dynamic>? bodyJson,
+    Uint8List? bodyBytes,
     String? accessToken,
     bool streamJsonResponse = false,
+    bool bytesResponse = false,
     Map<String, String> headers = const <String, String>{},
   }) async {
     final uri = _buildUri(path, queryParameters: queryParameters);
@@ -1915,6 +2025,10 @@ class RemoteBackendService {
         );
         jsonSink.add(bodyJson);
         jsonSink.close();
+      } else if (bodyBytes != null) {
+        request.headers.contentType = ContentType.binary;
+        request.contentLength = bodyBytes.length;
+        request.add(bodyBytes);
       }
 
       final response = await request.close();
@@ -1934,6 +2048,14 @@ class RemoteBackendService {
           _extractErrorMessage(raw, response.statusCode),
           body: body,
         );
+      }
+
+      if (bytesResponse) {
+        final builder = BytesBuilder(copy: false);
+        await for (final chunk in response) {
+          builder.add(chunk);
+        }
+        return <String, dynamic>{_bytesKey: builder.takeBytes()};
       }
 
       final dynamic decoded;

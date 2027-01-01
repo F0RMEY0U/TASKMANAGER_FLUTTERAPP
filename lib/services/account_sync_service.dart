@@ -11,6 +11,7 @@ import '../classes/events/eventmanager.dart';
 import '../classes/notif_strings.dart';
 import '../classes/task.dart';
 import '../classes/tasks/taskmanager.dart';
+import 'account_image_store.dart';
 import 'account_state_merger.dart';
 import 'firebase_auth_service.dart';
 import 'image_utils.dart';
@@ -19,6 +20,19 @@ import 'profile_service.dart';
 import 'realtime_service.dart';
 import 'remote_backend_service.dart';
 
+/// Имена полей с фоном элемента и фонами отдельных дней.
+typedef _ImageFields = ({String single, String overrides});
+
+const _ImageFields _embeddedImageFields = (
+  single: 'backgroundImageBase64',
+  overrides: 'backgroundImageOverrideBase64',
+);
+const _ImageFields _referencedImageFields = (
+  single: 'backgroundImageRef',
+  overrides: 'backgroundImageOverrideRefs',
+);
+final RegExp _imageHash = RegExp(r'^[0-9a-f]{64}$');
+
 class AccountSyncService {
   AccountSyncService._();
 
@@ -26,6 +40,7 @@ class AccountSyncService {
 
   final FirebaseAuthService _firebaseAuth = FirebaseAuthService.instance;
   final RemoteBackendService _remote = RemoteBackendService.instance;
+  late final AccountImageStore _images = AccountImageStore(_remote);
   static const String _firebaseProfileNamePrefix = 'firebase_profile_name_';
   static const String _pendingSyncPrefix = 'account_pending_sync_';
   static const String _syncedVersionPrefix = 'account_synced_version_';
@@ -50,10 +65,8 @@ class AccountSyncService {
     required String password,
   }) async {
     final localProfile = await ProfileService.loadProfile();
-    final avatarBase64 = localProfile.avatarBase64?.trim().isNotEmpty == true
-        ? localProfile.avatarBase64
-        : await ImageUtils.encodeFileToBase64(localProfile.avatarPath);
-    final snapshot = await _buildStateSnapshot();
+    final avatarBase64 = await _localAvatarBase64(localProfile);
+    final snapshot = await _buildStateSnapshot(embedImages: true);
     await _firebaseAuth.createAccountWithEmail(
       name: name,
       email: email,
@@ -80,7 +93,7 @@ class AccountSyncService {
     required String password,
   }) async {
     final localProfile = await ProfileService.loadProfile();
-    final snapshot = await _buildStateSnapshot();
+    final snapshot = await _buildStateSnapshot(embedImages: true);
     await _firebaseAuth.signInWithEmail(email: email, password: password);
     final preferredName = await _resolvePreferredFirebaseProfileName(
       localProfile.name,
@@ -100,7 +113,7 @@ class AccountSyncService {
 
   Future<void> signInWithGoogle(BuildContext context) async {
     final localProfile = await ProfileService.loadProfile();
-    final snapshot = await _buildStateSnapshot();
+    final snapshot = await _buildStateSnapshot(embedImages: true);
     await _firebaseAuth.signInWithGoogle();
     final preferredName = await _resolvePreferredFirebaseProfileName(
       localProfile.name,
@@ -145,6 +158,10 @@ class AccountSyncService {
     await _rememberCurrentFirebaseProfileName();
     await _clearPendingLocalState();
     await _forgetSyncedState();
+    final scope = await _syncScope();
+    if (scope != null) {
+      await _images.clear(scope);
+    }
     await RealtimeService.instance.stop();
     await _remote.revokeLocalSessions();
     await _firebaseAuth.signOut();
@@ -182,18 +199,20 @@ class AccountSyncService {
     if (state == null) {
       return;
     }
-    // Разбор ниже меняет элементы на месте, поэтому серверный вид
-    // фиксируется до него.
     final remoteSnapshot = AccountSnapshot(
-      tasks: state.tasks.map(Map<String, dynamic>.from).toList(),
-      events: state.events.map(Map<String, dynamic>.from).toList(),
+      tasks: state.tasks,
+      events: state.events,
     );
 
     _isApplyingRemoteState = true;
     try {
       await _applyRemoteProfile(profile, fallbackBackgroundColor: 0xFFE9E1F6);
-      final tasks = await _deserializeTasks(state.tasks);
-      final events = await _deserializeEvents(state.events);
+      final imagePaths = await _downloadReferencedImages([
+        ...state.tasks,
+        ...state.events,
+      ]);
+      final tasks = await _deserializeTasks(state.tasks, imagePaths);
+      final events = await _deserializeEvents(state.events, imagePaths);
       if (!context.mounted) {
         return;
       }
@@ -270,28 +289,31 @@ class AccountSyncService {
         );
       }
 
-      final avatarBase64 = localProfile.avatarBase64?.trim().isNotEmpty == true
-          ? localProfile.avatarBase64
-          : await ImageUtils.encodeFileToBase64(localProfile.avatarPath);
+      final avatarBase64 = await _localAvatarBase64(localProfile);
 
       // Аватар до 1 МБ уходит на сервер только тогда, когда он изменился.
+      // Сервер хранит уменьшенную копию: совпадение с ней или с уже
+      // загруженным оригиналом значит, что менять нечего.
+      final avatarDigest = avatarBase64 == null
+          ? null
+          : _avatarDigest(avatarBase64);
       final avatarChanged =
-          avatarBase64 != null &&
-          avatarBase64.trim().isNotEmpty &&
-          md5.convert(utf8.encode(avatarBase64.trim())).toString() !=
-              remoteProfile.avatarHash;
+          avatarDigest != null &&
+          avatarDigest != remoteProfile.avatarHash &&
+          avatarDigest != remoteProfile.avatarSourceHash;
       final colorChanged =
           localProfile.backgroundColorValue !=
           remoteProfile.backgroundColorValue;
       if (avatarChanged || colorChanged) {
-        await _remote.updateProfileAppearance(
-          userId: remoteProfile.id,
+        await _updateAppearance(
+          remoteProfile.id,
           avatarBase64: avatarChanged ? avatarBase64 : null,
           backgroundColorValue: localProfile.backgroundColorValue,
+          colorChanged: colorChanged,
         );
       }
 
-      await _saveSnapshot(await _buildStateSnapshot());
+      await _pushSnapshot();
       if (pushRevision == _localRevision && !_pushQueued) {
         await _clearPendingLocalState();
       }
@@ -301,6 +323,53 @@ class AccountSyncService {
         _pushQueued = false;
         unawaited(pushLocalState().catchError((_) {}));
       }
+    }
+  }
+
+  /// Картинку, которую сервер не принимает (не картинка или слишком
+  /// большая), повторять бесполезно: она не мешает сохранить цвет и
+  /// личные данные.
+  Future<void> _updateAppearance(
+    String userId, {
+    required String? avatarBase64,
+    required int backgroundColorValue,
+    required bool colorChanged,
+  }) async {
+    try {
+      await _remote.updateProfileAppearance(
+        userId: userId,
+        avatarBase64: avatarBase64,
+        backgroundColorValue: backgroundColorValue,
+      );
+    } on RemoteApiException catch (error) {
+      final rejectedAvatar =
+          avatarBase64 != null &&
+          (error.statusCode == 400 || error.statusCode == 413);
+      if (!rejectedAvatar) {
+        rethrow;
+      }
+      if (colorChanged) {
+        await _remote.updateProfileAppearance(
+          userId: userId,
+          backgroundColorValue: backgroundColorValue,
+        );
+      }
+    }
+  }
+
+  /// Сервер удаляет картинки, на которые давно никто не ссылается. Если
+  /// какая-то из них снова понадобилась, она загружается заново, и
+  /// сохранение повторяется.
+  Future<void> _pushSnapshot() async {
+    try {
+      await _saveSnapshot(await _buildStateSnapshot());
+    } on MissingAccountImagesException catch (error) {
+      final scope = await _syncScope();
+      if (scope == null) {
+        rethrow;
+      }
+      await _images.forget(scope, error.hashes);
+      await _saveSnapshot(await _buildStateSnapshot());
     }
   }
 
@@ -473,6 +542,23 @@ class AccountSyncService {
     required int fallbackBackgroundColor,
     String? preferredAvatarBase64,
   }) async {
+    // На сервере уменьшенная копия аватара этого устройства: остаётся
+    // оригинал.
+    final localProfile = await ProfileService.loadProfile();
+    final localAvatar = await _localAvatarBase64(localProfile);
+    if (localAvatar != null &&
+        profile.avatarSourceHash != null &&
+        _avatarDigest(localAvatar) == profile.avatarSourceHash) {
+      await ProfileService.saveProfileSnapshot(
+        name: profile.name,
+        backgroundColorValue:
+            profile.backgroundColorValue ?? fallbackBackgroundColor,
+        avatarPath: localProfile.avatarPath,
+        avatarBase64: localProfile.avatarBase64,
+      );
+      return;
+    }
+
     final avatarBase64 = (profile.avatarBase64?.trim().isNotEmpty == true)
         ? profile.avatarBase64
         : preferredAvatarBase64;
@@ -489,6 +575,17 @@ class AccountSyncService {
       avatarBase64: avatarPath == null ? avatarBase64 : null,
     );
   }
+
+  Future<String?> _localAvatarBase64(ProfileData profile) async {
+    final stored = profile.avatarBase64?.trim() ?? '';
+    final avatar = stored.isNotEmpty
+        ? stored
+        : (await ImageUtils.encodeFileToBase64(profile.avatarPath))?.trim();
+    return avatar == null || avatar.isEmpty ? null : avatar;
+  }
+
+  String _avatarDigest(String avatarBase64) =>
+      md5.convert(utf8.encode(avatarBase64.trim())).toString();
 
   Future<RemoteProfile> _exchangeFirebaseUser({
     String? preferredName,
@@ -632,240 +729,267 @@ class AccountSyncService {
     );
   }
 
-  Future<AccountSnapshot> _buildStateSnapshot() async {
-    final encodedImages = <String, Future<String?>>{};
-
-    Future<String?> encodeImageOnce(String? path) {
-      final normalizedPath = path?.trim() ?? '';
-      if (normalizedPath.isEmpty) {
-        return Future<String?>.value(null);
-      }
-      return encodedImages.putIfAbsent(normalizedPath, () async {
-        final encoded = await ImageUtils.encodeFileToBase64(normalizedPath);
-        if (encoded == null) {
-          throw StateError('Unable to read a referenced local image.');
+  /// Снимок личных данных. Фоны уходят ссылками на картинки, загруженные
+  /// на сервер. С [embedImages] они лежат в снимке в Base64: так при входе
+  /// в аккаунт (профиля на сервере может ещё не быть) и на сервере старой
+  /// версии.
+  Future<AccountSnapshot> _buildStateSnapshot({
+    bool embedImages = false,
+  }) async {
+    final tasks = TaskManager().getStoredTasks();
+    final events = EventManager().getStoredEvents();
+    final scope = embedImages ? null : await _syncScope();
+    if (scope != null) {
+      try {
+        return await _serializeSnapshot(
+          tasks,
+          events,
+          fields: _referencedImageFields,
+          encodeImages: (paths) => _images.refsFor(scope, paths),
+        );
+      } on RemoteApiException catch (error) {
+        // Сервер старой версии не хранит картинки отдельно.
+        if (error.statusCode != 404) {
+          rethrow;
         }
-        return encoded;
-      });
+      }
     }
-
-    final tasks = <Map<String, dynamic>>[];
-    for (final task in TaskManager().getStoredTasks()) {
-      tasks.add(await _serializeTask(task, encodeImageOnce));
-    }
-
-    final events = <Map<String, dynamic>>[];
-    for (final event in EventManager().getStoredEvents()) {
-      events.add(await _serializeEvent(event, encodeImageOnce));
-    }
-
-    return AccountSnapshot(tasks: tasks, events: events);
+    return _serializeSnapshot(
+      tasks,
+      events,
+      fields: _embeddedImageFields,
+      encodeImages: _encodeImagesToBase64,
+    );
   }
 
-  Future<Map<String, dynamic>> _serializeTask(
-    Task task,
-    Future<String?> Function(String? path) encodeImage,
+  Future<Map<String, String>> _encodeImagesToBase64(
+    Iterable<String> paths,
   ) async {
-    final json = Map<String, dynamic>.from(task.toJson());
-    json.remove('backgroundImagePath');
-    json.remove('backgroundImageOverrides');
-
-    final backgroundImageBase64 = await encodeImage(task.backgroundImagePath);
-    if (backgroundImageBase64 != null && backgroundImageBase64.isNotEmpty) {
-      json['backgroundImageBase64'] = backgroundImageBase64;
+    final encoded = <String, String>{};
+    for (final path in paths.toSet()) {
+      final data = await ImageUtils.encodeFileToBase64(path);
+      if (data == null) {
+        throw StateError('Unable to read a referenced local image.');
+      }
+      encoded[path] = data;
     }
-
-    final overrideBase64 = <String, String?>{};
-    for (final entry in task.backgroundImageOverrides.entries) {
-      overrideBase64[entry.key] = entry.value == null
-          ? null
-          : await encodeImage(entry.value);
-    }
-    json['backgroundImageOverrideBase64'] = overrideBase64;
-    return json;
+    return encoded;
   }
 
-  Future<Map<String, dynamic>> _serializeEvent(
-    Event event,
-    Future<String?> Function(String? path) encodeImage,
+  /// [encodeImages] получает пути всех картинок и возвращает для каждого
+  /// значение поля снимка: Base64 или ссылку.
+  Future<AccountSnapshot> _serializeSnapshot(
+    List<Task> tasks,
+    List<Event> events, {
+    required _ImageFields fields,
+    required Future<Map<String, String>> Function(Iterable<String> paths)
+    encodeImages,
+  }) async {
+    String? normalized(String? path) {
+      final trimmed = path?.trim() ?? '';
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    final items = [
+      for (final task in tasks)
+        (
+          json: task.toJson(),
+          image: normalized(task.backgroundImagePath),
+          overrides: {
+            for (final entry in task.backgroundImageOverrides.entries)
+              entry.key: normalized(entry.value),
+          },
+        ),
+      for (final event in events)
+        (
+          json: event.toJson(),
+          image: normalized(event.backgroundImagePath),
+          overrides: {
+            for (final entry in event.backgroundImageOverrides.entries)
+              entry.key.toIso8601String(): normalized(entry.value),
+          },
+        ),
+    ];
+    final encoded = await encodeImages({
+      for (final item in items) ...[
+        ?item.image,
+        ...item.overrides.values.nonNulls,
+      ],
+    });
+
+    final serialized = [
+      for (final item in items)
+        <String, dynamic>{
+          for (final entry in item.json.entries)
+            if (entry.key != 'backgroundImagePath' &&
+                entry.key != 'backgroundImageOverrides')
+              entry.key: entry.value,
+          if (encoded[item.image] case final image?) fields.single: image,
+          fields.overrides: <String, String?>{
+            for (final entry in item.overrides.entries)
+              entry.key: encoded[entry.value],
+          },
+        },
+    ];
+    return AccountSnapshot(
+      tasks: serialized.sublist(0, tasks.length),
+      events: serialized.sublist(tasks.length),
+    );
+  }
+
+  /// Скачивает картинки, на которые ссылаются элементы снимка и которых
+  /// ещё нет на устройстве. Ответ — локальные файлы по хэшам.
+  Future<Map<String, String>> _downloadReferencedImages(
+    List<Map<String, dynamic>> items,
   ) async {
-    final json = Map<String, dynamic>.from(event.toJson());
-    json.remove('backgroundImagePath');
-    json.remove('backgroundImageOverrides');
-
-    final backgroundImageBase64 = await encodeImage(event.backgroundImagePath);
-    if (backgroundImageBase64 != null && backgroundImageBase64.isNotEmpty) {
-      json['backgroundImageBase64'] = backgroundImageBase64;
+    final hashes = <String>{};
+    void add(Object? value) {
+      if (value is String && _imageHash.hasMatch(value)) {
+        hashes.add(value);
+      }
     }
 
-    final overrideBase64 = <String, String?>{};
-    for (final entry in event.backgroundImageOverrides.entries) {
-      overrideBase64[entry.key.toIso8601String()] = entry.value == null
-          ? null
-          : await encodeImage(entry.value);
+    for (final item in items) {
+      add(item[_referencedImageFields.single]);
+      final overrides = item[_referencedImageFields.overrides];
+      if (overrides is Map) {
+        overrides.values.forEach(add);
+      }
     }
-    json['backgroundImageOverrideBase64'] = overrideBase64;
-    return json;
+    final scope = await _syncScope();
+    if (hashes.isEmpty || scope == null) {
+      return const <String, String>{};
+    }
+    return _images.pathsFor(scope, hashes);
   }
 
   Future<List<Task>> _deserializeTasks(
     List<Map<String, dynamic>> rawTasks,
+    Map<String, String> imagePaths,
   ) async {
-    final tasks = <Task>[];
-    for (final item in rawTasks) {
-      final rawBackgroundImage = item.remove('backgroundImageBase64');
-      final rawOverrideImages = item.remove('backgroundImageOverrideBase64');
-      final json = Map<String, dynamic>.from(item);
-      final backgroundImageBase64 = rawBackgroundImage is String
-          ? rawBackgroundImage
-          : null;
-      final legacyBackgroundImage = json.remove('backgroundImagePath');
-
-      final legacyOverrides = Map<String, dynamic>.from(
-        json.remove('backgroundImageOverrides') as Map? ??
-            const <String, dynamic>{},
-      );
-      final overridePaths = <String, String?>{};
-
-      String? backgroundImagePath;
-      if (backgroundImageBase64 != null && backgroundImageBase64.isNotEmpty) {
-        backgroundImagePath = await ImageUtils.saveBase64Image(
-          backgroundImageBase64,
-          prefix: 'task_bg',
-        );
-      }
-      backgroundImagePath ??= await _adoptExistingImagePath(
-        legacyBackgroundImage,
-      );
-      if (backgroundImagePath != null) {
-        json['backgroundImagePath'] = backgroundImagePath;
-      }
-
-      final overrideBase64 = Map<String, dynamic>.from(
-        rawOverrideImages as Map? ?? const <String, dynamic>{},
-      );
-      for (final entry in overrideBase64.entries) {
-        if (entry.value == null) {
-          final legacyValue = legacyOverrides[entry.key];
-          if (legacyOverrides.containsKey(entry.key) && legacyValue != null) {
-            final adoptedPath = await _adoptExistingImagePath(legacyValue);
-            if (adoptedPath != null) {
-              overridePaths[entry.key] = adoptedPath;
-            }
-          } else {
-            overridePaths[entry.key] = null;
-          }
-          continue;
-        }
-        if (entry.value is! String || (entry.value as String).isEmpty) {
-          continue;
-        }
-        final savedPath = await ImageUtils.saveBase64Image(
-          entry.value as String,
-          prefix: 'task_bg_override',
-        );
-        if (savedPath != null) {
-          overridePaths[entry.key] = savedPath;
-        }
-      }
-      for (final entry in legacyOverrides.entries) {
-        if (overridePaths.containsKey(entry.key)) {
-          continue;
-        }
-        if (entry.value == null) {
-          overridePaths[entry.key] = null;
-          continue;
-        }
-        final adoptedPath = await _adoptExistingImagePath(entry.value);
-        if (adoptedPath != null) {
-          overridePaths[entry.key] = adoptedPath;
-        }
-      }
-      json['backgroundImageOverrides'] = overridePaths;
-
-      tasks.add(Task.fromJson(json));
-    }
-    return tasks;
+    return [
+      for (final item in rawTasks)
+        Task.fromJson(
+          await _restoreItemImages(
+            item,
+            prefix: 'task_bg',
+            imagePaths: imagePaths,
+          ),
+        ),
+    ];
   }
 
   Future<List<Event>> _deserializeEvents(
     List<Map<String, dynamic>> rawEvents,
+    Map<String, String> imagePaths,
   ) async {
-    final events = <Event>[];
-    for (final item in rawEvents) {
-      final rawBackgroundImage = item.remove('backgroundImageBase64');
-      final rawOverrideImages = item.remove('backgroundImageOverrideBase64');
-      final json = Map<String, dynamic>.from(item);
-      final backgroundImageBase64 = rawBackgroundImage is String
-          ? rawBackgroundImage
-          : null;
-      final legacyBackgroundImage = json.remove('backgroundImagePath');
+    return [
+      for (final item in rawEvents)
+        Event.fromJson(
+          await _restoreItemImages(
+            item,
+            prefix: 'event_bg',
+            imagePaths: imagePaths,
+          ),
+        ),
+    ];
+  }
 
-      final legacyOverrides = Map<String, dynamic>.from(
-        json.remove('backgroundImageOverrides') as Map? ??
-            const <String, dynamic>{},
+  /// Картинки элемента в любой из форм: ссылками (файлы уже скачаны в
+  /// [imagePaths]), в Base64 или путями из очень старых версий.
+  Future<Map<String, dynamic>> _restoreItemImages(
+    Map<String, dynamic> item, {
+    required String prefix,
+    required Map<String, String> imagePaths,
+  }) async {
+    final json = Map<String, dynamic>.from(item);
+    final rawRef = json.remove(_referencedImageFields.single);
+    final rawOverrideRefs = json.remove(_referencedImageFields.overrides);
+    final rawBackgroundImage = json.remove(_embeddedImageFields.single);
+    final rawOverrideImages = json.remove(_embeddedImageFields.overrides);
+    final legacyBackgroundImage = json.remove('backgroundImagePath');
+    final legacyOverrides = Map<String, dynamic>.from(
+      json.remove('backgroundImageOverrides') as Map? ??
+          const <String, dynamic>{},
+    );
+
+    var backgroundImagePath = rawRef is String ? imagePaths[rawRef] : null;
+    if (backgroundImagePath == null &&
+        rawBackgroundImage is String &&
+        rawBackgroundImage.isNotEmpty) {
+      backgroundImagePath = await ImageUtils.saveBase64Image(
+        rawBackgroundImage,
+        prefix: prefix,
       );
-      final overridePaths = <String, String?>{};
-
-      String? backgroundImagePath;
-      if (backgroundImageBase64 != null && backgroundImageBase64.isNotEmpty) {
-        backgroundImagePath = await ImageUtils.saveBase64Image(
-          backgroundImageBase64,
-          prefix: 'event_bg',
-        );
-      }
-      backgroundImagePath ??= await _adoptExistingImagePath(
-        legacyBackgroundImage,
-      );
-      if (backgroundImagePath != null) {
-        json['backgroundImagePath'] = backgroundImagePath;
-      }
-
-      final overrideBase64 = Map<String, dynamic>.from(
-        rawOverrideImages as Map? ?? const <String, dynamic>{},
-      );
-      for (final entry in overrideBase64.entries) {
-        if (entry.value == null) {
-          final legacyValue = legacyOverrides[entry.key];
-          if (legacyOverrides.containsKey(entry.key) && legacyValue != null) {
-            final adoptedPath = await _adoptExistingImagePath(legacyValue);
-            if (adoptedPath != null) {
-              overridePaths[entry.key] = adoptedPath;
-            }
-          } else {
-            overridePaths[entry.key] = null;
-          }
-          continue;
-        }
-        if (entry.value is! String || (entry.value as String).isEmpty) {
-          continue;
-        }
-        final savedPath = await ImageUtils.saveBase64Image(
-          entry.value as String,
-          prefix: 'event_bg_override',
-        );
-        if (savedPath != null) {
-          overridePaths[entry.key] = savedPath;
-        }
-      }
-      for (final entry in legacyOverrides.entries) {
-        if (overridePaths.containsKey(entry.key)) {
-          continue;
-        }
-        if (entry.value == null) {
-          overridePaths[entry.key] = null;
-          continue;
-        }
-        final adoptedPath = await _adoptExistingImagePath(entry.value);
-        if (adoptedPath != null) {
-          overridePaths[entry.key] = adoptedPath;
-        }
-      }
-      json['backgroundImageOverrides'] = overridePaths;
-
-      events.add(Event.fromJson(json));
     }
-    return events;
+    backgroundImagePath ??= await _adoptExistingImagePath(
+      legacyBackgroundImage,
+    );
+    if (backgroundImagePath != null) {
+      json['backgroundImagePath'] = backgroundImagePath;
+    }
+
+    // Значение `null` — «в этот день без картинки».
+    final overridePaths = <String, String?>{};
+    Future<void> restoreOverride(
+      String key,
+      Object? value,
+      Future<String?> Function(String value) resolve,
+    ) async {
+      if (value == null) {
+        final legacyValue = legacyOverrides[key];
+        if (legacyOverrides.containsKey(key) && legacyValue != null) {
+          final adoptedPath = await _adoptExistingImagePath(legacyValue);
+          if (adoptedPath != null) {
+            overridePaths[key] = adoptedPath;
+          }
+        } else {
+          overridePaths[key] = null;
+        }
+        return;
+      }
+      if (value is! String || value.isEmpty) {
+        return;
+      }
+      final path = await resolve(value);
+      if (path != null) {
+        overridePaths[key] = path;
+      }
+    }
+
+    if (rawOverrideRefs is Map) {
+      for (final entry in rawOverrideRefs.entries) {
+        await restoreOverride(
+          '${entry.key}',
+          entry.value,
+          (ref) async => imagePaths[ref],
+        );
+      }
+    } else if (rawOverrideImages is Map) {
+      for (final entry in rawOverrideImages.entries) {
+        await restoreOverride(
+          '${entry.key}',
+          entry.value,
+          (data) =>
+              ImageUtils.saveBase64Image(data, prefix: '${prefix}_override'),
+        );
+      }
+    }
+    for (final entry in legacyOverrides.entries) {
+      if (overridePaths.containsKey(entry.key)) {
+        continue;
+      }
+      if (entry.value == null) {
+        overridePaths[entry.key] = null;
+        continue;
+      }
+      final adoptedPath = await _adoptExistingImagePath(entry.value);
+      if (adoptedPath != null) {
+        overridePaths[entry.key] = adoptedPath;
+      }
+    }
+    json['backgroundImageOverrides'] = overridePaths;
+    return json;
   }
 
   Future<String?> _adoptExistingImagePath(Object? rawPath) async {

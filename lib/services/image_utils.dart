@@ -165,6 +165,61 @@ class ImageUtils {
     }
   }
 
+  /// Сохраняет байты картинки (например, скачанные с сервера) как файл
+  /// `<sha256>.img`; такой же файл уже на месте — возвращается он.
+  static Future<String?> saveImageBytes(
+    Uint8List bytes, {
+    String prefix = 'img_sync',
+    Directory? targetDirectory,
+  }) async {
+    try {
+      return await _saveManagedBytes(
+        bytes,
+        prefix: prefix,
+        targetDirectory: targetDirectory,
+      );
+    } catch (e) {
+      if (kDebugMode) debugPrint('saveImageBytes error: $e');
+      return null;
+    }
+  }
+
+  /// Готовый файл с таким SHA-256 содержимого, если он уже есть.
+  static Future<String?> managedImageForHash(
+    String hash, {
+    Directory? targetDirectory,
+  }) async {
+    if (!_managedImageName.hasMatch('$hash.img')) {
+      return null;
+    }
+    final directory = await _resolveManagedDirectory(targetDirectory);
+    final file = File(_join(directory.path, '$hash.img'));
+    return await file.exists() ? file.path : null;
+  }
+
+  /// SHA-256 содержимого файла. Управляемые файлы названы по нему, поэтому
+  /// читать их не нужно.
+  static Future<String?> contentHash(String? path) async {
+    try {
+      final trimmedPath = path?.trim() ?? '';
+      if (trimmedPath.isEmpty) {
+        return null;
+      }
+      final file = File(trimmedPath);
+      if (!await file.exists() || await file.length() == 0) {
+        return null;
+      }
+      final name = _fileName(trimmedPath);
+      if (_managedImageName.hasMatch(name)) {
+        return name.substring(0, 64);
+      }
+      return (await sha256.bind(file.openRead()).first).toString();
+    } catch (e) {
+      if (kDebugMode) debugPrint('contentHash error: $e');
+      return null;
+    }
+  }
+
   static Future<String?> adoptImageFile(
     String? sourcePath, {
     Directory? targetDirectory,
