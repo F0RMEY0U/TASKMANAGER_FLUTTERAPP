@@ -45,4 +45,13 @@ app.*.map.json
 /android/app/release
 /android/app/google-services.json
 /ios/Runner/GoogleService-Info.plist
+/lib/firebase_options.dart
 /backend_api/credentials/*.json
+
+# Local tool caches and build output
+/.appdata/
+/.gradle-home/
+/android/build/
+
+# Signing certificates
+*.pem
